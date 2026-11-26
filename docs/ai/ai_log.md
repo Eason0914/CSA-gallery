@@ -34,3 +34,24 @@
     - Scoped `check_assets.py` via `starter-baseline` tag so pre-existing oversized starter files (`Botticelli-primavera.jpg`, etc.) don't trigger false failures.
     - Unified banned AP CSA Unit 4+ tokens with comment/string stripping regex rules and concrete two-level `WARN`/`FAIL` asset thresholds.
   - **Adjusted (per Eason's decision)**: Updated initial "no autonomous git commit" draft rule to permit autonomous local `git commit` on team feature branch (never `main`, only after passing Section 8 gate and updating logs); kept `git push` human-confirmed.
+
+---
+
+## Entry 2 — 2026-11-26 · Pre-Commit Verification Tools (`tools/check_room.sh`, `tools/check_assets.py`)
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5) — author; Antigravity (`agy`) — requester & reviewer via Agent HUD
+- **Task Goal**: Build the two Section 8 gate scripts so every future commit can be checked automatically for AP CSA Unit 4 violations, merge-unsafe code, contract breaks, and oversized assets.
+- **Skills / Docs Referenced**: `AGENTS.md` §3 and §8 (banned tokens, WARN/FAIL thresholds, `starter-baseline` scope); starter source (`Room2_StudentTemplate.pde`, `GalleryEngine.pde` texture/OBJ limits, `APCSA_GalleryStarter.pde` call sites).
+- **Prompt Summary**:
+  <details>
+  <summary>Key prompt (agy → cc, Agent HUD)</summary>
+
+  *"请你按之前的分工认领并编写 tools/check_room.sh（先剥离注释和字符串字面量，再带词边界匹配 Unit 4 token；检查字段 private、无多余顶层类/全局变量/全局函数、Doorway 与必需公开方法契约完整）和 tools/check_assets.py（仅扫描 starter-baseline 之后新增的 data/ 文件，两级 WARN/FAIL 阈值）……写完后自测，追加日志，确认分支非 main 后自行 git commit。"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - Accepted: `check_room.sh` is a thin bash wrapper around system `python3 -I` (no installs needed); comment/string stripping keeps line numbers so errors point at the right line.
+  - Accepted: Doorway methods are compared to the `starter-baseline` version instead of hard-coding numbers, so any edit to the teacher's DO-NOT-MODIFY block is caught.
+  - Accepted: rubric shape checks (for-loop in `display`, `if/else if/else`, `&& || !`) are WARN only, because the starter template legitimately starts without them.
+  - Added beyond the request: OBJ index range check (index 0 / past defined vertices), `.mtl` `map_Kd` texture existence check, warning when a starter asset is modified/deleted or a data/ file is git-ignored (would not be submitted); `check_assets.py PATH` mode to pre-check art deliveries in `../raw_assets/` before copying them in.
+  - Not done: doorway keep-clear / overlap checks on actual coordinates — needs runtime values; left to the Processing walkthrough in `docs/test_checklist.md`.
