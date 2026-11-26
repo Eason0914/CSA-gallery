@@ -1,0 +1,26 @@
+# Verification & Walkthrough Test Checklist
+
+Run this checklist before every milestone commit (automated checks) and before the Dec 12 feature freeze / Dec 16 exhibition / Dec 23 submission (full runtime walkthrough).
+
+## 1. Automated Gate (Pre-Commit)
+- [ ] Branch check: `git branch --show-current` is NOT `main`
+- [ ] Static AP CSA & namespace check: `bash tools/check_room.sh` passes with 0 failures
+- [ ] Asset budget check: `python3 tools/check_assets.py` passes with 0 failures
+- [ ] CLI compile check: `/Applications/Processing.app/Contents/MacOS/Processing cli --sketch="$(pwd)" --output=/tmp/csa_build_check --force --build` exits `0`
+- [ ] Repo hygiene: `git status` clean (no `.DS_Store`, `out/`, raw assets, or unintended teacher-file edits)
+
+## 2. Processing 4 Runtime Walkthrough (`4096 MB` Heap)
+- [ ] Launches cleanly with zero console errors or warnings
+- [ ] Controls verified: `W/A/S/D` & `Up/Down` move, mouse-drag & `Q/E`/`Left/Right` look, `[L]`/`[`/`-`/`]`/`=`/`+` light, `[I]` HUD toggle, `[H]` help toggle, `[1]`/`[2]` teleport
+- [ ] Standing in Room 1 looking North: Room 2 artworks & rotating statues visible through open archway
+- [ ] Seamless walkthrough Room 1 → North archway → Room 2, and Room 2 → South archway → Room 1
+- [ ] All 4 paintings render sharp, properly proportioned (no stretching), no z-fighting, no glare/whiteout
+- [ ] All 4 painting HUD cards display full `formAndContent` and `historicalContext` with zero text clipping
+- [ ] Both floor statues render upright, textured/shaded properly, and rotate smoothly
+- [ ] Both statue HUD cards display cleanly without hijacking adjacent wall paintings
+- [ ] Wall collision solid on all 4 walls; circular pedestal collision (`radius 72`) blocks walking through both statues
+
+## 3. Test Execution Log
+| Date | Commit / Milestone | Automated Gate | Runtime Walkthrough | Notes / Issues Found |
+| :--- | :--- | :--- | :--- | :--- |
+| 2026-11-26 | Baseline starter build verification | CLI `--build` verified | Pending Eason 4096 MB memory setting & visual test | `Processing 4.5.8` installed; `preferences.txt` still at 512 MB default |
