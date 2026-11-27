@@ -81,3 +81,20 @@
   - **Accepted**: Used `data/new_gallery/` subfolder (verified compatible with `GalleryEngine.app.dataPath` and `findObjTextureFile`) and pre-generated 4 labeled placeholder JPGs via Python + `sips` so `GalleryEngine.loadOrCreateArtwork` does not write untracked placeholder PNGs at runtime and `tools/check_assets.py` is exercised end-to-end.
   - **Accepted**: Demonstrated BOTH `Statue` constructors (11-param for West `COLUMN` statue and overloaded 9-param for East `BLOCK` statue) to explicitly satisfy Unit 3 constructor-overloading rubric criteria.
   - **Adjusted**: Set North-West portrait painting to `y = -20.0f, h = 200.0f` instead of `y = -10.0f, h = 220.0f` after calculating plaque bottom (`y + h/2 + 41`) would otherwise clip into the floor (`y = +130`).
+
+---
+
+## Entry 4 — 2026-11-27 · Cross-Review Fix: 0% HUD Overlap Geometry & Overloaded Room Constructor
+
+- **Agents & Models**:
+  - Claude Code (`cc`, Claude Opus 5.5) — cross-review of `cb826e8` with 4-unit walkable-floor HUD priority simulation
+  - Antigravity (`agy`, Gemini 4 Neon) — geometric verification & fix implementation
+- **Task Goal**:
+  - Eliminate statue-over-painting HUD hijacking discovered in cross-review, harden Unit 3 constructor-overloading compliance on `Room2_StudentTemplate`, and keep `roomTitle` strictly ASCII.
+- **Skills / Docs Referenced**:
+  - `GalleryEngine.pde` (`drawHUD` statue-over-painting priority, `195` vs `250` proximity radii)
+  - `AGENTS.md` (§3.3, §3.4.2, §3.4.3)
+- **Accepted vs Rejected & Why**:
+  - **Accepted & Refined (`cc` Finding 1)**: `cc`'s grid simulation showed `(±210, -140)` hijacked 37% of West/East painting viewing points and proposed `(±200, +330)`. Mathematical check showed `(±200, +330)` still had `28/17,678` (0.16%) boundary overlap (`d_WE = 440.6 < 445`); shifted 10 units South to `(±200, +340)` (`d_WE = 448.2 > 445`, `d_SS = 400 > 390`) for strict `0/17,678 (0.00%)` overlap.
+  - **Accepted (`cc` Finding 2)**: Added `public Room2_StudentTemplate(GalleryEngine engine, String lightPreset)` chained via `this(engine, "NATURAL_DAYLIGHT")` from the required 1-param constructor as double insurance for Unit 3 constructor overloading while keeping teacher integration 100% unchanged.
+  - **Accepted (`cc` Minor)**: Replaced Unicode em-dash `—` in `roomTitle` with ASCII `-` for clean `SansSerif` rendering.

@@ -29,14 +29,20 @@ class Room2_StudentTemplate {
   private GalleryLight roomLight;
 
   // === STUDENT TODO 2 (AP CSA Unit 3: Constructor & Overloading) ===
+  // Overloaded 1-parameter constructor (required by teacher integration) chains via this(...)
   public Room2_StudentTemplate(GalleryEngine engine) {
-    this.roomTitle = "Sala II: Team new Gallery() — Curatorial Preview";
+    this(engine, "NATURAL_DAYLIGHT");
+  }
+
+  // Full 2-parameter constructor allowing a custom initial GalleryLight preset
+  public Room2_StudentTemplate(GalleryEngine engine, String lightPreset) {
+    this.roomTitle = "Sala II: Team new Gallery() - Curatorial Preview";
     this.curatorNames = "Curated by: Team new Gallery() (Eason & AP 2D Art)";
 
     // Presets: "WARM_MUSEUM", "NATURAL_DAYLIGHT", "DRAMATIC_CHIAROSCURO", "SOFT_CONSERVATION"
     this.roomLight = new GalleryLight(
       "Natural Skylight Daylight",
-      "NATURAL_DAYLIGHT",
+      lightPreset,
       0.88f
     );
 
@@ -98,8 +104,9 @@ class Room2_StudentTemplate {
       "CONTEXT: All team assets live under data/new_gallery/ to prevent filename collisions when all class rooms are merged for exhibition day."
     );
 
-    // TODO 2B: 2 Floor Statue objects placed symmetrically at x = +/-210, z = -140.
-    // Keeps center walkway X in [-100, +100] unobstructed and avoids painting HUD overlap.
+    // TODO 2B: 2 Floor Statue objects placed symmetrically at x = +/-200, z = +340.
+    // Verified 0.00% HUD overlap across the entire walkable floor (d_WE = 448.2 > 250+195,
+    // d_statues = 400 > 195+195) while leaving center aisle X in [-100, +100] unobstructed.
     // Uses Full 11-parameter Statue constructor (custom COLUMN pedestal & 20 deg/s rotation):
     this.westFloorStatue = new Statue(
       engine,
@@ -107,11 +114,11 @@ class Room2_StudentTemplate {
       "Team new Gallery()",
       "2026, Built-in Marble Placeholder",
       "MEDICI_BUST",
-      -210.0f, -140.0f,
+      -200.0f, 340.0f,
       "COLUMN",
       20.0f,
-      "FORM & CONTENT: Built-in portrait bust mounted on a classical COLUMN pedestal rotating clockwise at 20 deg/s, testing 3D floor collision and HUD triggers.",
-      "CONTEXT: Placeholder sculpture using the full 11-argument Statue constructor. Ready to swap for a curated .obj scan (<= 50k faces) or marble style."
+      "FORM & CONTENT: Built-in portrait bust mounted on a classical COLUMN pedestal at (-200, +340), rotating clockwise at 20 deg/s near the South entrance.",
+      "CONTEXT: Placeholder sculpture using the full 11-argument Statue constructor. Placed for 0% HUD conflict with all 4 wall paintings."
     );
 
     // Uses Overloaded 9-parameter Statue constructor (chains via this(...) -> BLOCK & 30 deg/s):
@@ -121,8 +128,8 @@ class Room2_StudentTemplate {
       "Team new Gallery()",
       "2026, Built-in Porphyry Placeholder",
       "PORPHYRY_URN",
-      210.0f, -140.0f,
-      "FORM & CONTENT: Built-in ceremonial porphyry urn on a default BLOCK pedestal rotating at 30 deg/s, mirroring the West statue across the central aisle.",
+      200.0f, 340.0f,
+      "FORM & CONTENT: Built-in ceremonial porphyry urn on a default BLOCK pedestal at (+200, +340), rotating at 30 deg/s across the South entrance aisle.",
       "CONTEXT: Demonstrates AP CSA Unit 3 constructor overloading by invoking the 9-argument Statue constructor with default pedestal and rotation values."
     );
   }

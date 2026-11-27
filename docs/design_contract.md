@@ -7,7 +7,7 @@
 - **Git Branch**: `team-new-gallery`
 - **Asset Subfolder**: `data/new_gallery/`
 - **Room Class Name**: `Room2_StudentTemplate` *(keep starter contract name unless teacher requests rename)*
-- **Room Title**: `Sala II: Team new Gallery() — Curatorial Preview` *(awaiting Art Team final theme title)*
+- **Room Title**: `Sala II: Team new Gallery() - Curatorial Preview` *(awaiting Art Team final theme title; ASCII only)*
 - **Curator Names**: `Curated by: Team new Gallery() (Eason & AP 2D Art)` *(awaiting Art Team member names)*
 - **Art-Side Final Decision Maker**: `<TBD>`
 - **Curatorial Theme**: `<TBD — awaiting Art Team delivery>`
@@ -22,8 +22,8 @@
 | East Wall | Painting | `East Wall Preview (Slot 2)` *(TBD)* | `new_gallery/placeholder_east.jpg` | `1200×800` (3:2) | `(+492, -15, 0)` `EAST` | `270 × 180` | Placeholder |
 | North-West | Painting | `North-West Preview (Slot 3)` *(TBD)* | `new_gallery/placeholder_north_left.jpg` | `800×1000` (4:5) | `(-295, -20, -592)` `NORTH` | `160 × 200` | Placeholder |
 | North-East | Painting | `North-East Preview (Slot 4)` *(TBD)* | `new_gallery/placeholder_north_right.jpg` | `1200×800` (3:2) | `(+295, -10, -592)` `NORTH` | `225 × 150` | Placeholder |
-| West Floor | Statue | `West Sculpture Preview` *(TBD)* | `MEDICI_BUST` *(placeholder)* | Built-in marble | `(-210, floor, -140)` | `COLUMN`, `+20 deg/s` | Built-in |
-| East Floor | Statue | `East Sculpture Preview` *(TBD)* | `PORPHYRY_URN` *(placeholder)* | Built-in porphyry | `(+210, floor, -140)` | `BLOCK`, `+30 deg/s` *(overloaded ctor)* | Built-in |
+| West Floor | Statue | `West Sculpture Preview` *(TBD)* | `MEDICI_BUST` *(placeholder)* | Built-in marble | `(-200, floor, +340)` | `COLUMN`, `+20 deg/s` | Built-in |
+| East Floor | Statue | `East Sculpture Preview` *(TBD)* | `PORPHYRY_URN` *(placeholder)* | Built-in porphyry | `(+200, floor, +340)` | `BLOCK`, `+30 deg/s` *(overloaded ctor)* | Built-in |
 
 ## 3. Customization Requests & Tier Decisions (L1 / L2 / L3)
 | Date | Requested By | Request Description | Tier (`L1`/`L2`/`L3`) | Decision & Compromise | Status |
