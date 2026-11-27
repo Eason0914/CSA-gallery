@@ -55,3 +55,29 @@
   - Accepted: rubric shape checks (for-loop in `display`, `if/else if/else`, `&& || !`) are WARN only, because the starter template legitimately starts without them.
   - Added beyond the request: OBJ index range check (index 0 / past defined vertices), `.mtl` `map_Kd` texture existence check, warning when a starter asset is modified/deleted or a data/ file is git-ignored (would not be submitted); `check_assets.py PATH` mode to pre-check art deliveries in `../raw_assets/` before copying them in.
   - Not done: doorway keep-clear / overlap checks on actual coordinates — needs runtime values; left to the Processing walkthrough in `docs/test_checklist.md`.
+
+---
+
+## Entry 3 — 2026-11-27 · Team `new Gallery()` Skeleton & Placeholder Asset Pipeline
+
+- **Agents & Models**:
+  - Antigravity (`agy`, Gemini 4 Neon) — claimed `team-new-gallery` branch and implemented Day 2 Room2 skeleton + placeholder asset pipeline
+- **Task Goal**:
+  - Lock in team identity (`new Gallery()`, branch `team-new-gallery`, asset subfolder `data/new_gallery/`).
+  - Implement a complete, runnable, AP CSA Units 1–3 compliant `Room2_StudentTemplate.pde` skeleton before art theme delivery so iterative SDLC commits progress cleanly.
+- **Skills / Docs Referenced**:
+  - `AGENTS.md` (§3.1–§3.4, §5, §8)
+  - `GalleryEngine.pde` (plaque positioning `y + h*0.5f + 26`, `dataPath` subfolder resolution, HUD priority)
+  - `Statue.pde` (full 11-param & overloaded 9-param constructors)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompts</summary>
+
+  1. User decision (2026-11-26): *"3 和 4 建文件夹和本地分支+推到 github"*
+  2. User kickoff for Day 2 (2026-11-27): *"我说实话，这两个问题不重要，我们组叫new Gallery()，老师也还没回复，先继续吧"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: Used `data/new_gallery/` subfolder (verified compatible with `GalleryEngine.app.dataPath` and `findObjTextureFile`) and pre-generated 4 labeled placeholder JPGs via Python + `sips` so `GalleryEngine.loadOrCreateArtwork` does not write untracked placeholder PNGs at runtime and `tools/check_assets.py` is exercised end-to-end.
+  - **Accepted**: Demonstrated BOTH `Statue` constructors (11-param for West `COLUMN` statue and overloaded 9-param for East `BLOCK` statue) to explicitly satisfy Unit 3 constructor-overloading rubric criteria.
+  - **Adjusted**: Set North-West portrait painting to `y = -20.0f, h = 200.0f` instead of `y = -10.0f, h = 220.0f` after calculating plaque bottom (`y + h/2 + 41`) would otherwise clip into the floor (`y = +130`).

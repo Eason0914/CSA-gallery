@@ -23,4 +23,5 @@ Run this checklist before every milestone commit (automated checks) and before t
 ## 3. Test Execution Log
 | Date | Commit / Milestone | Automated Gate | Runtime Walkthrough | Notes / Issues Found |
 | :--- | :--- | :--- | :--- | :--- |
-| 2026-11-26 | Baseline starter build verification | CLI `--build` verified | Pending Eason 4096 MB memory setting & visual test | `Processing 4.5.8` installed; `preferences.txt` still at 512 MB default |
+| 2026-11-26 | Baseline starter build verification | CLI `--build` verified | Confirmed by Eason (`4096 MB` set, starter gallery runs cleanly) | `Processing 4.5.8` verified |
+| 2026-11-27 | Day 2 Room2 skeleton & `data/new_gallery/` placeholders | `check_room.sh` + `check_assets.py` + CLI `--build` | Pending Eason interactive walkthrough of Room 2 | 4 placeholder paintings (3:2 & 4:5), 2 statues (full + overloaded ctors), 2 `for`-loops |

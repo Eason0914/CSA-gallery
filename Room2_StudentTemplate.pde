@@ -1,15 +1,13 @@
 // ============================================================================
-// Room2_StudentTemplate.pde — Student Starter Template (AP CSA Units 1-3)
-// Theme: Sala II — Room Under Construction (Empty Room Ready for Student Team)
+// Room2_StudentTemplate.pde — Team new Gallery() Curated Room (AP CSA Units 1-3)
+// Theme: Sala II — Team new Gallery() (Skeleton & Placeholder Layout Ready)
 // ============================================================================
-// STUDENT INSTRUCTIONS:
-// 1. Copy or rename this class for your team (e.g., Team2_HighRenaissance).
-// 2. Drop your 4 artwork images (.png or .jpg) and any 3D statue (.obj) files
-//    into the sketch's "data/" folder.
-// 3. Complete the TODO sections below using AP CSA Units 1-3 (Paintings + Statues + Light).
-// 4. DO NOT block the North (z = -600, x in [-90, 90]) or South (z = +600,
-//    x in [-90, 90]) center doorway slots so the teacher's Doorway class can
-//    connect your room to the rest of the museum!
+// AP CSA UNITS 1-3 COMPLIANCE (NO UNIT 4 ARRAYS / ARRAYLISTS):
+// - Unit 1: Primitives, Math, String, calling object methods
+// - Unit 2: for-loops (ceiling beams & floor medallions), if/else-if/else
+//           proximity selection, compound booleans (&&, ||, !) for collision
+// - Unit 3: Private encapsulation, composition (4 Paintings, 2 Statues,
+//           1 GalleryLight), full & overloaded Statue constructors
 // ============================================================================
 
 class Room2_StudentTemplate {
@@ -17,23 +15,23 @@ class Room2_StudentTemplate {
   private String roomTitle;
   private String curatorNames;
 
-  // Declare 4 Wall Paintings (currently null — instantiate yours in the constructor!)
+  // 4 Individual Wall Paintings (no Unit 4 arrays)
   private Painting westPainting;
   private Painting eastPainting;
   private Painting northLeftPainting;
   private Painting northRightPainting;
 
-  // Declare 2 Floor Statues (currently null — instantiate yours in the constructor!)
+  // 2 Individual Floor Statues placed at (x, z) coordinates
   private Statue westFloorStatue;
   private Statue eastFloorStatue;
 
   // 1 GalleryLight Object Reference encapsulating the room's lighting condition
   private GalleryLight roomLight;
 
-  // === STUDENT TODO 2 (AP CSA Unit 3: Constructor) ===
+  // === STUDENT TODO 2 (AP CSA Unit 3: Constructor & Overloading) ===
   public Room2_StudentTemplate(GalleryEngine engine) {
-    this.roomTitle = "Sala II: Room Under Construction";
-    this.curatorNames = "Curated by: Your Names Here (AP CSA & AP 2D Art)";
+    this.roomTitle = "Sala II: Team new Gallery() — Curatorial Preview";
+    this.curatorNames = "Curated by: Team new Gallery() (Eason & AP 2D Art)";
 
     // Presets: "WARM_MUSEUM", "NATURAL_DAYLIGHT", "DRAMATIC_CHIAROSCURO", "SOFT_CONSERVATION"
     this.roomLight = new GalleryLight(
@@ -42,15 +40,91 @@ class Room2_StudentTemplate {
       0.88f
     );
 
-    // TODO 2A: Instantiate your 4 Wall Painting objects here (see Room1_Mythology.pde for examples):
-    this.westPainting = null;
-    this.eastPainting = null;
-    this.northLeftPainting = null;
-    this.northRightPainting = null;
+    // TODO 2A: 4 Wall Painting objects in canonical slots matching the room minimap.
+    // Aspect ratios match the placeholder textures in data/new_gallery/ (3:2 and 4:5).
+    this.westPainting = new Painting(
+      engine,
+      "West Wall Preview (Slot 1)",
+      "Team new Gallery()",
+      "2026, Digital Placeholder (3:2)",
+      "new_gallery/placeholder_west.jpg",
+      "WEST",
+      -492.0f, -15.0f, 0.0f,
+      270.0f, 180.0f,
+      false,
+      "FORM & CONTENT: Placeholder 3:2 landscape canvas mounted on the West wall at (-492, -15, 0) to verify framing, lighting exposure, and sightlines.",
+      "CONTEXT: Team new Gallery() Day 2 architectural skeleton. Will be replaced once our AP 2D Art teammates deliver final artwork files and FFCC text."
+    );
 
-    // TODO 2B: Instantiate your 2 Floor Statue objects here (see Room1_Mythology.pde for examples):
-    this.westFloorStatue = null;
-    this.eastFloorStatue = null;
+    this.eastPainting = new Painting(
+      engine,
+      "East Wall Preview (Slot 2)",
+      "Team new Gallery()",
+      "2026, Digital Placeholder (3:2)",
+      "new_gallery/placeholder_east.jpg",
+      "EAST",
+      492.0f, -15.0f, 0.0f,
+      270.0f, 180.0f,
+      false,
+      "FORM & CONTENT: Placeholder 3:2 landscape canvas mounted on the East wall at (+492, -15, 0), balancing the West centerpiece across the gallery hall.",
+      "CONTEXT: Frame width and height (270 x 180) lock to the 1200 x 800 pixel aspect ratio so artwork textures display with zero distortion."
+    );
+
+    this.northLeftPainting = new Painting(
+      engine,
+      "North-West Preview (Slot 3)",
+      "Team new Gallery()",
+      "2026, Digital Placeholder (4:5)",
+      "new_gallery/placeholder_north_left.jpg",
+      "NORTH",
+      -295.0f, -20.0f, -592.0f,
+      160.0f, 200.0f,
+      false,
+      "FORM & CONTENT: Placeholder 4:5 vertical portrait canvas on the North-West wing at (-295, -20, -592), leaving the North doorway slot completely clear.",
+      "CONTEXT: Positioned at y = -20 with height 200 so the lower brass wall plaque stays cleanly above the floor plane at y = +130."
+    );
+
+    this.northRightPainting = new Painting(
+      engine,
+      "North-East Preview (Slot 4)",
+      "Team new Gallery()",
+      "2026, Digital Placeholder (3:2)",
+      "new_gallery/placeholder_north_right.jpg",
+      "NORTH",
+      295.0f, -10.0f, -592.0f,
+      225.0f, 150.0f,
+      false,
+      "FORM & CONTENT: Placeholder 3:2 canvas on the North-East wing at (+295, -10, -592), framed safely between the North archway and East corner pilaster.",
+      "CONTEXT: All team assets live under data/new_gallery/ to prevent filename collisions when all class rooms are merged for exhibition day."
+    );
+
+    // TODO 2B: 2 Floor Statue objects placed symmetrically at x = +/-210, z = -140.
+    // Keeps center walkway X in [-100, +100] unobstructed and avoids painting HUD overlap.
+    // Uses Full 11-parameter Statue constructor (custom COLUMN pedestal & 20 deg/s rotation):
+    this.westFloorStatue = new Statue(
+      engine,
+      "West Sculpture Preview",
+      "Team new Gallery()",
+      "2026, Built-in Marble Placeholder",
+      "MEDICI_BUST",
+      -210.0f, -140.0f,
+      "COLUMN",
+      20.0f,
+      "FORM & CONTENT: Built-in portrait bust mounted on a classical COLUMN pedestal rotating clockwise at 20 deg/s, testing 3D floor collision and HUD triggers.",
+      "CONTEXT: Placeholder sculpture using the full 11-argument Statue constructor. Ready to swap for a curated .obj scan (<= 50k faces) or marble style."
+    );
+
+    // Uses Overloaded 9-parameter Statue constructor (chains via this(...) -> BLOCK & 30 deg/s):
+    this.eastFloorStatue = new Statue(
+      engine,
+      "East Sculpture Preview",
+      "Team new Gallery()",
+      "2026, Built-in Porphyry Placeholder",
+      "PORPHYRY_URN",
+      210.0f, -140.0f,
+      "FORM & CONTENT: Built-in ceremonial porphyry urn on a default BLOCK pedestal rotating at 30 deg/s, mirroring the West statue across the central aisle.",
+      "CONTEXT: Demonstrates AP CSA Unit 3 constructor overloading by invoking the 9-argument Statue constructor with default pedestal and rotation values."
+    );
   }
 
   // === STUDENT TODO 3 (AP CSA Unit 2: Loops & Unit 3: Method Calls) ===
@@ -59,26 +133,39 @@ class Room2_StudentTemplate {
       this.roomLight.display(engine);
     }
 
-    // Bare gallery walls with South archway open to Room 1
+    // Standard gallery walls with South archway open to Room 1
     engine.drawStandardRoomWalls(false, true);
 
-    // TODO 3A (AP CSA Unit 2: for-loop): Add ceiling beams using engine.drawCeilingBeam(zPos);
-    // TODO 3B (AP CSA Unit 2: for-loop): Add floor decorations using engine.drawFloorMedallion(xPos, zPos);
+    // TODO 3A (AP CSA Unit 2: for-loop): Draw 9 ceiling beams spaced every 140 units
+    for (int zPos = -560; zPos <= 560; zPos += 140) {
+      engine.drawCeilingBeam(zPos);
+    }
 
-    // Display your 4 Wall Paintings once instantiated
+    // TODO 3B (AP CSA Unit 2: for-loop): Draw central floor inlay medallions along the walkway
+    for (int zTile = -360; zTile <= 360; zTile += 240) {
+      engine.drawFloorMedallion(0, zTile);
+    }
 
+    // Display all 4 Wall Paintings
+    if (this.westPainting != null) {
+      this.westPainting.display(engine);
+    }
+    if (this.eastPainting != null) {
+      this.eastPainting.display(engine);
+    }
+    if (this.northLeftPainting != null) {
+      this.northLeftPainting.display(engine);
+    }
+    if (this.northRightPainting != null) {
+      this.northRightPainting.display(engine);
+    }
 
-    // Display your 2 Floor Statues once instantiated
-
-    // Show "ROOM UNDER CONSTRUCTION" sign in the center while the room is empty
-    boolean isEmptyRoom = (this.westPainting == null && this.eastPainting == null
-                        && this.northLeftPainting == null && this.northRightPainting == null
-                        && this.westFloorStatue == null && this.eastFloorStatue == null);
-    if (isEmptyRoom) {
-      engine.drawUnderConstructionSign(
-        "ROOM UNDER CONSTRUCTION",
-        "Add your Paintings, Statues & Decor in Room2_StudentTemplate!"
-      );
+    // Display both 3D Floor Statues
+    if (this.westFloorStatue != null) {
+      this.westFloorStatue.display(engine);
+    }
+    if (this.eastFloorStatue != null) {
+      this.eastFloorStatue.display(engine);
     }
   }
 
