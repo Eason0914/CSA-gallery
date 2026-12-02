@@ -208,7 +208,7 @@ class Room2_StudentTemplate {
       this.paintShader = loadShader("new_gallery/paint_frag.glsl", "new_gallery/paint_vert.glsl");
     }
     this.sunsetAmount = 0.0f;
-    this.meadowGround = buildMeadowGround();
+    this.meadowGround = buildMeadowGround(paintMeadowGround());
     this.meadowProps = buildMeadowProps();
     this.grassBand0 = buildGrassField(0);
     this.grassBand1 = buildGrassField(1);
@@ -351,22 +351,48 @@ class Room2_StudentTemplate {
     }
   }
 
-  // Bright spring meadow color at (x, z): blotchy greens, a worn dirt path along
-  // the centre line (fading out past the room), and darker speckles.
-  private int groundColor(float x, float z) {
-    float blotch = (float) (0.5 + 0.5 * Math.sin(x * 0.011 + 0.7) * Math.cos(z * 0.009 + 1.9));
-    float streak = (float) (0.5 + 0.5 * Math.sin((x - z) * 0.023 + 2.3));
-    int c = lerpColor(color(78, 140, 48), color(104, 170, 60), blotch);
-    c = lerpColor(c, color(160, 204, 86), streak * 0.35f);
+  // ---- One shared meadow color field -----------------------------------------
+  // Ground, grass and the nearby land all take their color from here, so every
+  // grass tuft grows out of ground of the same hue (no visible two-layer look).
+  // Big soft patches: deep green, fresh green, sunny yellow-green, dry olive.
+  private int meadowColor(float x, float z) {
+    float big = brushNoise(x / 160.0f + 3.0f, z / 160.0f + 3.0f, 91);
+    float sunny = valueNoise(x / 60.0f + 5.0f, z / 60.0f + 5.0f, 92);
+    int c = lerpColor(color(74, 132, 48), color(112, 170, 60), big);
+    c = lerpColor(c, color(156, 184, 74), smooth01(0.55f, 0.85f, sunny) * 0.6f);
+    c = lerpColor(c, color(178, 174, 98), meadowDry(x, z) * 0.65f);
 
     float path = (1.0f - smooth01(18.0f, 58.0f, Math.abs(x))) * (1.0f - smooth01(600.0f, 900.0f, Math.abs(z)));
-    c = lerpColor(c, color(176, 160, 116), path * 0.8f);
+    return lerpColor(c, color(170, 152, 110), path * 0.85f);
+  }
 
-    float speck = hash01((int) Math.floor(x / 9.0f), (int) Math.floor(z / 9.0f));
-    if (speck > 0.88f) {
-      c = lerpColor(c, color(62, 118, 42), 0.3f);
-    }
-    return c;
+  // 0..1: how dry / straw-colored the meadow is around (x, z).
+  private float meadowDry(float x, float z) {
+    return smooth01(0.62f, 0.85f, valueNoise(x / 110.0f + 7.0f, z / 110.0f + 7.0f, 93));
+  }
+
+  private int scaleColor(int c, float f) {
+    return color(red(c) * f, green(c) * f, blue(c) * f);
+  }
+
+  // Ground = meadow color a bit darker (it sits in the grass's shade).
+  private int groundColor(float x, float z) {
+    return scaleColor(meadowColor(x, z), 0.82f);
+  }
+
+  // Gentle mounds in the meadow (units UP from the floor). Flat on the path,
+  // at the doorways, under pedestals and screens, and toward the room edge,
+  // so nothing sinks or floats and the far land meets the meadow cleanly.
+  private float meadowBump(float x, float z) {
+    float mound = valueNoise(x / 70.0f + 11.0f, z / 70.0f + 11.0f, 94) * 0.7f
+                + valueNoise(x / 28.0f + 13.0f, z / 28.0f + 13.0f, 95) * 0.3f;
+    float edgeFade = (1.0f - smooth01(430.0f, 490.0f, Math.abs(x))) * (1.0f - smooth01(530.0f, 590.0f, Math.abs(z)));
+    float pathFlat = smooth01(30.0f, 75.0f, Math.abs(x));
+    float pedestalFlat = smooth01(55.0f, 90.0f, Math.min(dist(x, z, -200.0f, 340.0f), dist(x, z, 200.0f, 340.0f)));
+    boolean screenZone = (Math.abs(x) > 380.0f && Math.abs(z) < 260.0f)
+                      || (z < -470.0f && Math.abs(Math.abs(x) - 295.0f) < 200.0f);
+    float screenFlat = screenZone ? 0.0f : 1.0f;
+    return 9.0f * mound * edgeFade * pathFlat * pedestalFlat * screenFlat;
   }
 
   // True when a compass angle points at one of the snowy peaks, so big clouds
@@ -1332,26 +1358,69 @@ class Room2_StudentTemplate {
     addToonBlob(s, x, y, z, rx, ry, rz, color(158, 158, 166), x, y + ry, z, 0.3f, true, 8, 12);
   }
 
-  // Meadow ground inside our own footprint, 0.5 above the standard floor plane.
-  private PShape buildMeadowGround() {
-    float step = 20.0f;
+  // Meadow ground inside our footprint: a mesh that follows the gentle mounds,
+  // covered with a painted ground texture (meadow color + diagonal brush
+  // strokes + dark grass-shadow dabs). Flat parts sit at y = 129.5, 0.5 above
+  // the standard floor plane.
+  private PShape buildMeadowGround(PImage tex) {
+    float step = 10.0f;
     PShape s = createShape();
     s.beginShape(QUADS);
+    s.texture(tex);
     s.noStroke();
     for (float x = -500.0f; x < 500.0f; x += step) {
       for (float z = -600.0f; z < 600.0f; z += step) {
-        s.fill(groundColor(x, z));
-        s.vertex(x, 129.5f, z);
-        s.fill(groundColor(x + step, z));
-        s.vertex(x + step, 129.5f, z);
-        s.fill(groundColor(x + step, z + step));
-        s.vertex(x + step, 129.5f, z + step);
-        s.fill(groundColor(x, z + step));
-        s.vertex(x, 129.5f, z + step);
+        addGroundVertex(s, x, z);
+        addGroundVertex(s, x + step, z);
+        addGroundVertex(s, x + step, z + step);
+        addGroundVertex(s, x, z + step);
       }
     }
     s.endShape();
     return s;
+  }
+
+  private void addGroundVertex(PShape s, float x, float z) {
+    s.vertex(x, 129.5f - meadowBump(x, z), z, (x + 500.0f) / 1000.0f, (z + 600.0f) / 1200.0f);
+  }
+
+  // 800 x 960 pixels for the 1000 x 1200 floor (about 1.25 units per pixel).
+  private PImage paintMeadowGround() {
+    int w = 800;
+    int h = 960;
+    PImage img = createImage(w, h, RGB);
+    for (int py = 0; py < h; py++) {
+      for (int px = 0; px < w; px++) {
+        float x = -500.0f + (px + 0.5f) * 1000.0f / w;
+        float z = -600.0f + (py + 0.5f) * 1200.0f / h;
+        int c = groundColor(x, z);
+        // Long diagonal brush strokes
+        float along = (x * 0.8f + z * 0.6f) / 14.0f;
+        float across = (-x * 0.6f + z * 0.8f) / 3.5f;
+        float stroke = valueNoise(along, across, 96);
+        float f = 0.92f + 0.16f * stroke;
+        // Small dark dabs, like the shadows of grass tufts
+        if (valueNoise(x / 7.0f, z / 7.0f, 97) > 0.7f) {
+          f = f * 0.9f;
+        }
+        img.set(px, py, scaleColor(c, f));
+      }
+    }
+    return img;
+  }
+
+  // Draw the painted ground unlit (paint shader warms it at sunset).
+  private void drawMeadowGround(boolean useShader) {
+    noLights();
+    if (useShader) {
+      shader(this.paintShader);
+      this.paintShader.set("uMode", 0);
+      this.paintShader.set("uSunset", this.sunsetAmount);
+    }
+    shape(this.meadowGround);
+    if (useShader) {
+      resetShader();
+    }
   }
 
   // Which wind band a tuft belongs to: diagonal stripes 160 units wide, numbered
@@ -1362,7 +1431,7 @@ class Room2_StudentTemplate {
     return stripe % 4;
   }
 
-  // Soft, dense grass: tufts of 3 long thin blades on a jittered 10-unit grid,
+  // Soft, dense grass: tufts of 2-5 blunt blades on a jittered 10-unit grid,
   // with small wildflowers scattered through it. Only tufts in the given wind
   // band are added to this shape.
   private PShape buildGrassField(int band) {
@@ -1390,6 +1459,11 @@ class Room2_StudentTemplate {
     return s;
   }
 
+  // One grass tuft, Ghibli style: 2-5 blades fanning out from a centre like a
+  // small fountain, the whole tuft combed a little in the local wind direction.
+  // A low-frequency "growth" field makes lush tall clumps in some places and
+  // short, thin grass (showing the ground) in others. Colors come from the
+  // shared meadow color field: dark root = ground tone, lighter middle, sunlit tip.
   private void addTuft(PShape s, float x, float z, int gx, int gz) {
     // Short grass in front of the screens so it never hides a painting's plaque;
     // tall wild grass in the edge band visitors cannot walk into.
@@ -1401,40 +1475,55 @@ class Room2_StudentTemplate {
     boolean tall = edgeBand && !nearScreen && !nearGate;
     boolean pathEdge = Math.abs(x) < 64.0f;
 
-    float dryPatch = 0.6f * smooth01(0.65f, 0.95f, (float) (0.5 + 0.5 * Math.sin(x * 0.013 + z * 0.007 + 1.1)));
-    if (tall) {
-      dryPatch = Math.max(dryPatch, 0.4f);
+    float growth = valueNoise(x / 45.0f + 17.0f, z / 45.0f + 17.0f, 98);
+    boolean bare = growth < 0.38f && hash01(gx * 5 + 1, gz * 3 + 2) < 0.65f;
+    if (bare && !tall) {
+      return;
     }
+    float heightScale = 0.55f + 0.85f * growth;
+
+    int ground = meadowColor(x, z);
+    float dry = meadowDry(x, z);
+    float tuftShade = 0.9f + 0.2f * hash01(gx * 7 + 3, gz * 11 + 5);
+    if (hash01(gx * 13 + 7, gz * 3 + 9) < 0.15f) {
+      tuftShade = tuftShade * 0.78f;   // some darker clumps, like the reference
+    }
+    int baseC = scaleColor(ground, 0.72f * tuftShade);
+    int midC = scaleColor(ground, 1.02f * tuftShade);
+    int tipC = lerpColor(scaleColor(ground, 1.18f * tuftShade), color(232, 226, 150), 0.2f + 0.35f * dry);
+
+    float combAngle = 0.8f + 1.2f * valueNoise(x / 200.0f + 19.0f, z / 200.0f + 19.0f, 99);
+    float baseY = 129.5f - meadowBump(x, z);
+    int blades = 2 + (int) (2.0f * hash01(gx * 3 + 11, gz * 5 + 13)) + ((growth > 0.65f) ? 1 : 0);
+    float startAngle = TWO_PI * hash01(gx * 17 + 1, gz * 19 + 3);
 
     float tallest = 0.0f;
-    for (int b = 0; b < 3; b++) {
+    for (int b = 0; b < blades; b++) {
       float h1 = hash01(gx * 13 + b, gz * 17 + 3);
       float h2 = hash01(gz * 11 + b * 5, gx * 19 + 7);
-      float h3 = hash01(gx * 23 + b * 9, gz * 29 + 11);
 
       float height;
       if (tall) {
-        height = 42.0f + 36.0f * h1;
+        height = 40.0f + 36.0f * h1;
       } else if (pathEdge || nearScreen) {
         height = 6.0f + 8.0f * h1;
       } else {
-        height = 16.0f + 16.0f * h1;
+        height = (14.0f + 14.0f * h1) * heightScale;
       }
       tallest = Math.max(tallest, height);
+
+      // Fan out around the tuft centre, then comb toward the local wind
+      float out = startAngle + TWO_PI * b / blades + (h2 - 0.5f) * 0.8f;
+      float lean = height * (0.25f + 0.25f * h1);
+      float leanX = (float) Math.cos(out) * lean * 0.65f + (float) Math.cos(combAngle) * lean * 0.45f;
+      float leanZ = (float) Math.sin(out) * lean * 0.65f + (float) Math.sin(combAngle) * lean * 0.45f;
+      float leanDir = (float) Math.atan2(leanZ, leanX);
       float width = 1.8f + 1.0f * h2;
-      float faceAngle = TWO_PI * h3;
-      float leanAngle = TWO_PI * h2 + 0.8f;
-      float lean = height * (0.2f + 0.3f * h1);
 
-      int baseC = color(62, 122, 40);
-      int midC = lerpColor(color(118, 186, 62), color(170, 176, 86), dryPatch * h3);
-      int tipC = lerpColor(color(190, 226, 110), color(228, 222, 150), dryPatch * (0.4f + 0.6f * h2));
-
-      float bx = x + (h1 - 0.5f) * 5.0f;
-      float bz = z + (h3 - 0.5f) * 5.0f;
-      addBlade(s, bx, bz, height, width, faceAngle,
-               lean * (float) Math.cos(leanAngle), lean * (float) Math.sin(leanAngle),
-               baseC, midC, tipC);
+      float bx = x + (float) Math.cos(out) * 1.5f;
+      float bz = z + (float) Math.sin(out) * 1.5f;
+      int bladeMid = scaleColor(midC, 0.94f + 0.12f * h2);
+      addBlade(s, bx, bz, baseY, height, width, leanDir + HALF_PI, leanX, leanZ, baseC, bladeMid, tipC);
     }
 
     // About 1 tuft in 20 carries a tiny white, yellow or pink wildflower.
@@ -1449,7 +1538,7 @@ class Room2_StudentTemplate {
       } else {
         petal = color(240, 190, 210);
       }
-      addFlower(s, x, 129.5f - tallest * 0.8f, z, 1.5f, petal);
+      addFlower(s, x, baseY - tallest * 0.8f, z, 1.5f, petal);
     }
   }
 
@@ -1470,7 +1559,7 @@ class Room2_StudentTemplate {
   // (lean grows with t * t). It stays almost equally wide all the way up and
   // ends in a small rounded cap: a blunt tip, as the art team asked, instead of
   // a sharp point.
-  private void addBlade(PShape s, float bx, float bz, float height, float width, float faceAngle,
+  private void addBlade(PShape s, float bx, float bz, float baseY, float height, float width, float faceAngle,
                         float leanX, float leanZ, int baseC, int midC, int tipC) {
     float px = (float) Math.cos(faceAngle) * width * 0.5f;
     float pz = (float) Math.sin(faceAngle) * width * 0.5f;
@@ -1484,8 +1573,8 @@ class Room2_StudentTemplate {
       float z0 = bz + leanZ * t0 * t0;
       float x1 = bx + leanX * t1 * t1;
       float z1 = bz + leanZ * t1 * t1;
-      float y0 = 129.5f - height * t0;
-      float y1 = 129.5f - height * t1;
+      float y0 = baseY - height * t0;
+      float y1 = baseY - height * t1;
 
       s.fill(bladeColor(t0, baseC, midC, tipC));
       s.vertex(x0 - px * w0, y0, z0 - pz * w0);
@@ -1497,7 +1586,7 @@ class Room2_StudentTemplate {
 
     // Rounded cap: a half circle continuing in the direction the tip points
     float topX = bx + leanX;
-    float topY = 129.5f - height;
+    float topY = baseY - height;
     float topZ = bz + leanZ;
     float dx = 2.0f * leanX;
     float dy = -height;
@@ -1618,6 +1707,7 @@ class Room2_StudentTemplate {
       drawSun();
     }
     drawMountainRanges(north, south, true);
+    drawMeadowGround(true);
     this.roomLight.display(engine);
 
     // Painted surfaces: keep their vertex colors (only the sunset tint applies)
@@ -1629,7 +1719,6 @@ class Room2_StudentTemplate {
     if (south) {
       shape(this.landSouth);
     }
-    shape(this.meadowGround);
     drawGrassInWind(this.grassBand0, 0);
     drawGrassInWind(this.grassBand1, 1);
     drawGrassInWind(this.grassBand2, 2);
@@ -1693,7 +1782,7 @@ class Room2_StudentTemplate {
     if (south) {
       shape(this.landSouth);
     }
-    shape(this.meadowGround);
+    drawMeadowGround(false);
     drawGrassInWind(this.grassBand0, 0);
     drawGrassInWind(this.grassBand1, 1);
     drawGrassInWind(this.grassBand2, 2);

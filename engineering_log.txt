@@ -63,3 +63,9 @@ Day 7 Follow-up 6 (2026-12-02) | Milestone: Blunt Grass Blades (Art Team Request
 - Technical Setbacks & Fixes: The cap has to follow the bent blade, so its direction is the blade's tangent at the tip (derivative of the t*t lean curve), not straight up.
 - Collaboration Notes: Request came from an AP 2D Art teammate through Eason; implemented the same day and recorded in docs/design_contract.md.
 - Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; Processing CLI --build exit 0; 12-view screenshot run ~55 fps.
+
+Day 7 Follow-up 7 (2026-12-02) | Milestone: Ghibli-Style Meadow (Ground + Grass Blend)
+- Done: Per the art team's feedback (grass/ground color mismatch, too even), added one shared meadow color field used by the ground, every grass tuft and the nearby land; painted the ground as a texture with diagonal brush strokes and tuft-shadow dabs, laid on a mesh with gentle mounds; grass now grows in clumps (growth field: tall lush clumps, short thin patches that show the ground), each tuft fans 2-5 blades out like a small fountain and is combed by a slowly varying wind direction; some darker clumps for depth.
+- Technical Setbacks & Fixes: Mounds must not lift or bury anything: the bump height fades to zero on the path, at the doorways, around pedestals and screens, and toward the room edge (so the outside land still meets the meadow). Grass and flowers sit on the bumped ground height. The ground texture is drawn unlit through the paint shader so it also warms at sunset.
+- Collaboration Notes: Request and two reference images came from an AP 2D Art teammate via Eason; logged in docs/design_contract.md.
+- Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; Processing CLI --build exit 0; 12-view screenshot run ~55 fps; fallback without shader files OK. Start-up ~6-7 s.

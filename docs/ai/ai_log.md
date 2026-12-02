@@ -235,3 +235,22 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: near-constant blade width (taper 15% instead of 70%) + a 2-quad rounded cap aimed along the tip's tangent; wider blades so the field reads as fewer, fuller strips.
   - **Kept**: density, colors, wind bands, flowers.
+
+---
+
+## Entry 12 — 2026-12-02 · Ghibli-Style Meadow: Ground/Grass Blend, Clumps, Mounds
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"就感觉这个草和地面有很明显的色差，然后草长势和地面平整度可能过于齐整了（可以尝试拷打ai让它弄个吉卜力风格类似的草？"* (+ 2 stylized-grass reference images from the art team)
+
+  </details>
+- **Analysis of the references**: grass roots share the ground's color; growth is clumpy (tall/short, dense/thin, some dark clumps); ground is painted with brush strokes and is not flat; tufts fan out and lean together.
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: single `meadowColor()` field for ground + grass + land (removes the two-layer look at the source).
+  - **Accepted**: painted ground texture + bumped mesh, with bumps forced flat wherever objects stand or visitors walk on the path/doorways (no collision or placement change).
+  - **Accepted**: growth field, fan-out + comb leaning, blade face turned perpendicular to its lean so blades bend over their flat side.
+  - **Not done**: grass collision / walking through clumps (visual only, as before).
