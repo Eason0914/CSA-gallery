@@ -46,6 +46,10 @@ class Room2_StudentTemplate {
   private PShape skySouth;
   private PShape landNorth;
   private PShape landSouth;
+  private PShape farRangeNorth;
+  private PShape farRangeSouth;
+  private PShape midRangeNorth;
+  private PShape midRangeSouth;
   private PShape cloudsNorth;
   private PShape cloudsSouth;
   private PShape treesNorth;
@@ -60,7 +64,7 @@ class Room2_StudentTemplate {
   private PShape grassBand3;
   private boolean showDistantLandscape = true;
   private PShader toonShader;
-  private PShader cloudShader;
+  private PShader paintShader;
   private boolean shaderReady;
   private float sunsetAmount;   // 0 = midday, 1 = full sunset
 
@@ -178,6 +182,12 @@ class Room2_StudentTemplate {
     this.skySouth = buildSkyDome(1);
     this.landNorth = buildDistantLand(-1);
     this.landSouth = buildDistantLand(1);
+    PImage farRange = paintMountainRange(true);
+    PImage midRange = paintMountainRange(false);
+    this.farRangeNorth = buildRangeBand(-1, farRange, 2150.0f, -1350.0f, 400.0f);
+    this.farRangeSouth = buildRangeBand(1, farRange, 2150.0f, -1350.0f, 400.0f);
+    this.midRangeNorth = buildRangeBand(-1, midRange, 1900.0f, -430.0f, 400.0f);
+    this.midRangeSouth = buildRangeBand(1, midRange, 1900.0f, -430.0f, 400.0f);
     PImage cloudAtlas = buildCloudAtlas();
     this.cloudsNorth = buildCloudCards(-1, cloudAtlas);
     this.cloudsSouth = buildCloudCards(1, cloudAtlas);
@@ -190,12 +200,12 @@ class Room2_StudentTemplate {
     // room falls back to plain lighting instead of crashing the merged museum)
     File toonFrag = new File(engine.app.dataPath("new_gallery/toon_frag.glsl"));
     File toonVert = new File(engine.app.dataPath("new_gallery/toon_vert.glsl"));
-    File cloudFrag = new File(engine.app.dataPath("new_gallery/cloud_frag.glsl"));
-    File cloudVert = new File(engine.app.dataPath("new_gallery/cloud_vert.glsl"));
-    this.shaderReady = toonFrag.exists() && toonVert.exists() && cloudFrag.exists() && cloudVert.exists();
+    File paintFrag = new File(engine.app.dataPath("new_gallery/paint_frag.glsl"));
+    File paintVert = new File(engine.app.dataPath("new_gallery/paint_vert.glsl"));
+    this.shaderReady = toonFrag.exists() && toonVert.exists() && paintFrag.exists() && paintVert.exists();
     if (this.shaderReady) {
       this.toonShader = loadShader("new_gallery/toon_frag.glsl", "new_gallery/toon_vert.glsl");
-      this.cloudShader = loadShader("new_gallery/cloud_frag.glsl", "new_gallery/cloud_vert.glsl");
+      this.paintShader = loadShader("new_gallery/paint_frag.glsl", "new_gallery/paint_vert.glsl");
     }
     this.sunsetAmount = 0.0f;
     this.meadowGround = buildMeadowGround();
@@ -329,7 +339,8 @@ class Room2_StudentTemplate {
   // mountains -> snowy peaks, under a saturated blue sky with big cumulus clouds.
   // Trees, rocks and houses are drawn through a small toon shader
   // (data/new_gallery/toon_*.glsl): hard light/shadow edges + ink outlines.
-  // Clouds are painted textures on flat cards (data/new_gallery/cloud_*.glsl).
+  // Clouds and the two mountain ranges are painted textures generated at start-up
+  // (data/new_gallery/paint_*.glsl recolors them for sunset).
   // ==========================================================================
 
   private boolean inHalf(float z, int half) {
@@ -373,6 +384,8 @@ class Room2_StudentTemplate {
   }
 
   // Height of the land around the room (positive = up, negative = valley).
+  // The real mountains are the painted ranges further out; this is the valley
+  // and its foothills.
   // Neighbour rooms sit in the North/South corridor (|x| < 510) up to |z| = 1812,
   // so inside the corridor the land stays flat until r > 1900 (|z| > 1830).
   private float landHeight(float x, float z) {
@@ -380,22 +393,18 @@ class Room2_StudentTemplate {
     float corridorSafe = Math.max(smooth01(560.0f, 1200.0f, Math.abs(x)), smooth01(1900.0f, 2000.0f, r));
 
     float nearZone = smooth01(650.0f, 1100.0f, r);
-    float mountainZone = smooth01(1350.0f, 1800.0f, r) * (1.0f - 0.3f * smooth01(1950.0f, 2050.0f, r));
+    float footZone = smooth01(1250.0f, 1750.0f, r);
     float rolling = (float) (0.55 + 0.22 * Math.sin(x * 0.0024 + 1.3)
                                   + 0.18 * Math.sin(z * 0.0019 + 0.4)
                                   + 0.12 * Math.sin((x + z) * 0.0041 + 2.1));
-    float valleyDrop = 170.0f * nearZone * (1.0f - mountainZone);
+    float valleyDrop = 170.0f * nearZone * (1.0f - footZone);
     float undulation = 45.0f * rolling * nearZone;
 
+    // Gentle foothills that lead up to the painted mountain ranges
     float angle = (float) Math.atan2(z, x);
-    float peaks = (float) (0.55 + 0.25 * Math.sin(angle * 3.0 + 1.0)
-                                + 0.20 * Math.sin(angle * 7.0 + 2.0)
-                                + 0.12 * Math.sin(angle * 13.0 + 0.5));
-    float mountains = (280.0f + 380.0f * peaks) * mountainZone;
-    float snow = (snowPeak(angle, -1.85f) + snowPeak(angle, -1.2f) + snowPeak(angle, 0.35f) + snowPeak(angle, 2.6f))
-               * smooth01(1750.0f, 1950.0f, r);
+    float foothills = (90.0f + 70.0f * (float) Math.sin(angle * 5.0 + 0.7)) * footZone;
 
-    return (undulation - valleyDrop + mountains + snow) * corridorSafe;
+    return (undulation - valleyDrop + foothills) * corridorSafe;
   }
 
   // Land color: meadow near the room, patchwork fields in the valley, dark forest
@@ -443,7 +452,7 @@ class Room2_StudentTemplate {
   // Half of a saturated blue sky dome (radius 2200): half = +1 is the South half
   // (z >= 0), half = -1 the North half.
   private PShape buildSkyDome(int half) {
-    float radius = 2200.0f;
+    float radius = 2300.0f;
     int rings = 18;
     int slices = 24;
     float startAngle = (half > 0) ? 0.0f : PI;
@@ -597,6 +606,195 @@ class Room2_StudentTemplate {
 
     s.normal(nx / nLen, ny / nLen, nz / nLen);
     s.vertex(px, py, pz);
+  }
+
+  // ---- Painted mountain ranges ----------------------------------------------
+  // Like the layered background boards of an anime film, two painted panoramas
+  // circle the gallery: a far range of sharp snowy peaks (r = 2150, 3 ridge
+  // layers) and a near range of forested green mountains (r = 1900, 2 layers).
+  // Both are painted pixel by pixel at start-up into a 4096-pixel-wide texture
+  // covering 360 degrees; nearer layers are clearer, farther ones hazier.
+  // Both stay beyond r = 1900, past the far wall of any neighbour room.
+
+  // Seamless noise around the circle: sample 2D noise on a circle of radius k,
+  // so angle 0 and angle 2*PI give the same value (no seam in the panorama).
+  private float ringNoise(float angle, float k, int seed) {
+    return valueNoise((float) Math.cos(angle) * k + 50.0f, (float) Math.sin(angle) * k + 50.0f, seed);
+  }
+
+  // Ridge altitude (units above the meadow floor) of one layer of a range.
+  // Far range: layer 0 = tallest back ridge with the snowy peaks, 1 and 2 = lower
+  // ridges in front. Near (forest) range: layer 0 = back hills, 1 = front hills.
+  private float rangeHeight(float angle, boolean far, int layer) {
+    if (far) {
+      if (layer == 0) {
+        float ridge = 400.0f + 220.0f * ringNoise(angle, 1.0f, 51) + 110.0f * ringNoise(angle, 2.6f, 52)
+                    + 45.0f * ringNoise(angle, 7.0f, 53);
+        float peaks = snowPeak(angle, -1.85f) + snowPeak(angle, -1.2f) + snowPeak(angle, 0.35f) + snowPeak(angle, 2.6f);
+        return ridge + peaks * (1.05f + 0.2f * ringNoise(angle, 16.0f, 54));
+      } else if (layer == 1) {
+        return 300.0f + 180.0f * ringNoise(angle, 1.3f, 55) + 90.0f * ringNoise(angle, 3.1f, 56)
+             + 35.0f * ringNoise(angle, 8.0f, 57);
+      } else {
+        return 170.0f + 150.0f * ringNoise(angle, 1.6f, 58) + 70.0f * ringNoise(angle, 3.7f, 59)
+             + 30.0f * ringNoise(angle, 9.0f, 60);
+      }
+    } else {
+      if (layer == 0) {
+        return 260.0f + 150.0f * ringNoise(angle, 1.2f, 61) + 70.0f * ringNoise(angle, 3.0f, 62)
+             + 25.0f * ringNoise(angle, 8.0f, 63);
+      } else {
+        return 150.0f + 120.0f * ringNoise(angle, 1.5f, 64) + 60.0f * ringNoise(angle, 3.5f, 65)
+             + 20.0f * ringNoise(angle, 9.0f, 66);
+      }
+    }
+  }
+
+  // Ridge slope (height change per unit of distance along the ring), measured
+  // over a window of +/- delta radians: a wide window follows the big mountain
+  // mass, a narrow one follows small ridges near the top.
+  private float rangeSlope(float angle, boolean far, int layer, float delta, float radius) {
+    return (rangeHeight(angle + delta, far, layer) - rangeHeight(angle - delta, far, layer)) / (2.0f * delta * radius);
+  }
+
+  // Paint a whole range, back layer first; each nearer layer paints over it.
+  private PImage paintMountainRange(boolean far) {
+    int w = 4096;
+    int h = far ? 416 : 256;
+    float topY = far ? -1350.0f : -430.0f;
+    float bottomY = 400.0f;
+    float radius = far ? 2150.0f : 1900.0f;
+    float unitsPerPx = (bottomY - topY) / h;
+    float sunAx = (float) Math.cos(PI * 0.68f);
+    float sunAz = (float) Math.sin(PI * 0.68f);
+    int haze = far ? color(176, 204, 226) : color(162, 198, 210);
+    int layers = far ? 3 : 2;
+
+    PImage img = createImage(w, h, ARGB);
+    for (int y = 0; y < h; y++) {
+      for (int x = 0; x < w; x++) {
+        img.set(x, y, color(red(haze), green(haze), blue(haze), 0));
+      }
+    }
+
+    for (int layer = 0; layer < layers; layer++) {
+      float layerHaze;
+      if (far) {
+        layerHaze = 0.46f - 0.1f * layer;
+      } else {
+        layerHaze = 0.2f - 0.1f * layer;
+      }
+      for (int x = 0; x < w; x++) {
+        float a = TWO_PI * x / w;
+        float ridge = rangeHeight(a, far, layer);
+        float slopeTop = rangeSlope(a, far, layer, 0.004f, radius);
+        float slopeMid = rangeSlope(a, far, layer, 0.02f, radius);
+        float slopeLow = rangeSlope(a, far, layer, 0.06f, radius);
+        float radialDotSun = (float) Math.cos(a) * sunAx + (float) Math.sin(a) * sunAz;
+        float tangentDotSun = -(float) Math.sin(a) * sunAx + (float) Math.cos(a) * sunAz;
+
+        for (int y = 0; y < h; y++) {
+          float alt = 130.0f - (topY + (y + 0.5f) * unitsPerPx);
+          float treeBumps = far ? 0.0f : (valueNoise(x / 1.6f, layer * 7.0f, 70 + layer) - 0.5f) * 9.0f;
+          float edgeWobble = (valueNoise(x / 3.0f, y / 3.0f, 11 + layer) - 0.5f) * 4.0f;
+          float below = ridge + treeBumps - alt;
+          float cover = smooth01(-unitsPerPx * 0.7f, unitsPerPx * 0.7f, below + edgeWobble);
+          if (cover > 0.0f) {
+            // Ridges near the top, whole mountain masses lower down
+            float slope;
+            if (below < 60.0f) {
+              slope = lerp(slopeTop, slopeMid, below / 60.0f);
+            } else {
+              slope = lerp(slopeMid, slopeLow, constrain((below - 60.0f) / 300.0f, 0.0f, 1.0f));
+            }
+            float facing = -0.5f * radialDotSun - 1.6f * slope * tangentDotSun;
+            float brush = (valueNoise(x / 10.0f, below / 26.0f, 21 + layer) * 0.65f
+                         + valueNoise(x / 4.0f, below / 9.0f, 31 + layer) * 0.35f) - 0.5f;
+            float v = facing + brush * 0.3f + ((below < 10.0f) ? 0.08f : 0.0f);
+            float lit = 0.7f * smooth01(-0.05f, 0.05f, v) + 0.3f * smooth01(-0.45f, 0.45f, v);
+
+            int c;
+            if (far) {
+              float snowLine = 640.0f + (ringNoise(a, 9.0f, 41) - 0.5f) * 160.0f;
+              float rockLine = 450.0f + (ringNoise(a, 5.0f, 42) - 0.5f) * 120.0f;
+              if (alt > snowLine) {
+                c = lerpColor(color(170, 182, 224), color(252, 252, 255), lit);
+                float crack = valueNoise(x / 2.2f, below / 40.0f, 43);
+                if (crack > 0.78f) {
+                  c = lerpColor(c, color(120, 120, 156), 0.6f);
+                }
+              } else if (alt > rockLine) {
+                c = lerpColor(color(102, 104, 142), color(176, 170, 184), lit);
+              } else {
+                c = lerpColor(color(54, 92, 94), color(104, 150, 100), lit);
+              }
+            } else {
+              c = lerpColor(color(50, 98, 82), color(112, 166, 84), lit);
+              if (valueNoise(x / 2.2f, y / 2.2f, 44 + layer) > 0.72f) {
+                c = lerpColor(c, color(34, 74, 62), 0.25f);
+              }
+            }
+            float fog = layerHaze + (far ? 0.32f : 0.3f) * (1.0f - smooth01(0.0f, far ? 500.0f : 300.0f, alt));
+            c = lerpColor(c, haze, constrain(fog, 0.0f, 0.85f));
+
+            // Blend over whatever farther layer is already painted here
+            int under = img.get(x, y);
+            float underAlpha = alpha(under) / 255.0f;
+            int mixed = (underAlpha > 0.0f) ? lerpColor(under, c, cover) : c;
+            float outAlpha = Math.max(underAlpha, cover);
+            img.set(x, y, color(red(mixed), green(mixed), blue(mixed), outAlpha * 255.0f));
+          }
+        }
+      }
+    }
+    return img;
+  }
+
+  // Half of a painted range as a ring of flat panels (u = angle / 2*PI).
+  private PShape buildRangeBand(int half, PImage tex, float radius, float topY, float bottomY) {
+    PShape s = createShape();
+    s.beginShape(QUADS);
+    s.texture(tex);
+    s.noStroke();
+    int segments = 96;
+    float start = (half > 0) ? 0.0f : PI;
+    for (int j = 0; j < segments; j++) {
+      float a0 = start + PI * j / segments;
+      float a1 = start + PI * (j + 1) / segments;
+      float u0 = a0 / TWO_PI;
+      float u1 = a1 / TWO_PI;
+      float x0 = radius * (float) Math.cos(a0);
+      float z0 = radius * (float) Math.sin(a0);
+      float x1 = radius * (float) Math.cos(a1);
+      float z1 = radius * (float) Math.sin(a1);
+      s.vertex(x0, topY, z0, u0, 0.0f);
+      s.vertex(x1, topY, z1, u1, 0.0f);
+      s.vertex(x1, bottomY, z1, u1, 1.0f);
+      s.vertex(x0, bottomY, z0, u0, 1.0f);
+    }
+    s.endShape();
+    return s;
+  }
+
+  // Draw far range then near range, unlit, through the paint shader.
+  private void drawMountainRanges(boolean north, boolean south, boolean useShader) {
+    noLights();
+    if (useShader) {
+      shader(this.paintShader);
+      this.paintShader.set("uMode", 0);
+      this.paintShader.set("uSunset", this.sunsetAmount);
+    }
+    if (north) {
+      shape(this.farRangeNorth);
+      shape(this.midRangeNorth);
+    }
+    if (south) {
+      shape(this.farRangeSouth);
+      shape(this.midRangeSouth);
+    }
+    if (useShader) {
+      resetShader();
+    }
   }
 
   // ---- Painted clouds --------------------------------------------------------
@@ -803,7 +1001,7 @@ class Room2_StudentTemplate {
       float a = TWO_PI * i / 10 + 0.2f;
       boolean gap = hash01(i, 401) < 0.3f;
       if (!gap && inHalf((float) Math.sin(a), half)) {
-        addCloudCard(s, a, radians(13.6f), 1960.0f, 900.0f, 6, i);
+        addCloudCard(s, a, radians(13.6f), 2040.0f, 800.0f, 6, i);
       }
     }
     for (int i = 0; i < 12; i++) {
@@ -811,7 +1009,7 @@ class Room2_StudentTemplate {
       if (inHalf((float) Math.sin(a), half) && !nearSnowPeak(a)) {
         int k = (int) (6.0f * hash01(i, 405));
         float w = 760.0f + 240.0f * hash01(i, 407);
-        addCloudCard(s, a, radians(13.5f + 3.5f * hash01(i, 409)), 1880.0f, w, k, i + 20);
+        addCloudCard(s, a, radians(13.5f + 3.5f * hash01(i, 409)), 1800.0f, w, k, i + 20);
       }
     }
     for (int i = 0; i < 8; i++) {
@@ -857,8 +1055,9 @@ class Room2_StudentTemplate {
   private void drawCloudCards(boolean north, boolean south, boolean useShader) {
     noLights();
     if (useShader) {
-      shader(this.cloudShader);
-      this.cloudShader.set("uSunset", this.sunsetAmount);
+      shader(this.paintShader);
+      this.paintShader.set("uMode", 1);
+      this.paintShader.set("uSunset", this.sunsetAmount);
     }
     hint(DISABLE_DEPTH_MASK);
     if (north) {
@@ -880,6 +1079,9 @@ class Room2_StudentTemplate {
     float e = radians(32.0f - 24.0f * this.sunsetAmount);
     float d = 2050.0f;
     noStroke();
+    // Drawn right after the sky with depth testing off: it never writes depth,
+    // so the mountains and clouds drawn later always cover it.
+    hint(DISABLE_DEPTH_TEST);
     pushMatrix();
     translate(d * (float) (Math.cos(e) * Math.cos(a)), 130.0f - d * (float) Math.sin(e), d * (float) (Math.cos(e) * Math.sin(a)));
     fill(lerpColor(color(255, 250, 226), color(255, 172, 96), this.sunsetAmount));
@@ -887,6 +1089,7 @@ class Room2_StudentTemplate {
     fill(lerpColor(color(255, 246, 210), color(255, 150, 90), this.sunsetAmount), 70);
     sphere(105 + 40 * this.sunsetAmount);
     popMatrix();
+    hint(ENABLE_DEPTH_TEST);
   }
 
   private float groundY(float x, float z) {
@@ -1368,15 +1571,19 @@ class Room2_StudentTemplate {
     this.toonShader.set("uLightTint", lerp(1.12f, 1.25f, t), lerp(1.10f, 0.92f, t), lerp(1.0f, 0.66f, t));
     this.toonShader.set("uShadowTint", lerp(0.66f, 0.66f, t), lerp(0.70f, 0.54f, t), lerp(0.88f, 0.80f, t));
 
-    // Sky: day colors from the shape, sunset gradient from the shader
+    // Sky: day colors from the shape, sunset gradient from the shader. It is
+    // pure background, so it writes no depth: anything drawn later (even
+    // mountain tips beyond the dome's radius) paints over it.
     shader(this.toonShader);
     this.toonShader.set("uMode", 2);
+    hint(DISABLE_DEPTH_MASK);
     if (north) {
       shape(this.skyNorth);
     }
     if (south) {
       shape(this.skySouth);
     }
+    hint(ENABLE_DEPTH_MASK);
     resetShader();
 
     // Sun right after the sky so its glow blends with the sky
@@ -1384,6 +1591,7 @@ class Room2_StudentTemplate {
     if (south) {
       drawSun();
     }
+    drawMountainRanges(north, south, true);
     this.roomLight.display(engine);
 
     // Painted surfaces: keep their vertex colors (only the sunset tint applies)
@@ -1440,13 +1648,19 @@ class Room2_StudentTemplate {
     boolean north = this.showDistantLandscape && wantNorthHalf();
     boolean south = this.showDistantLandscape && wantSouthHalf();
     noLights();
+    hint(DISABLE_DEPTH_MASK);
     if (north) {
       shape(this.skyNorth);
     }
     if (south) {
       shape(this.skySouth);
+    }
+    hint(ENABLE_DEPTH_MASK);
+    if (south) {
       drawSun();
     }
+    drawMountainRanges(north, south, false);
+    noLights();
     if (north) {
       shape(this.landNorth);
     }

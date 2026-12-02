@@ -1,4 +1,4 @@
-// Team new Gallery() - painted cloud billboards for Room 2 (vertex part).
+// Team new Gallery() - painted textures (clouds, mountain ranges) for Room 2 (vertex part).
 #define PROCESSING_TEXTURE_SHADER
 
 uniform mat4 transformMatrix;

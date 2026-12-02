@@ -201,3 +201,21 @@
   - **Accepted**: clouds as procedurally painted textures on camera-facing cards (how anime backgrounds treat clouds) instead of more 3D puffs; generated in code so no image asset is needed.
   - **Accepted**: no arrays — density stored in a `PImage`, read with `get()`.
   - **Rejected**: drawing density with Java2D `blendMode(ADD)` sprites (renderer-dependent); manual stamping is deterministic.
+
+---
+
+## Entry 10 — 2026-12-02 · Painted Mountain Ranges
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"我觉得现在云挺好的了，就是山那个贴图实在是太丑了"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: mountains as painted panorama rings (same idea as the clouds) instead of a vertex-colored 3D mesh, because a painted backdrop can carry crisp ridgelines, snow, rock streaks and haze layers.
+  - **Accepted**: "widening window" slope for shading so light/shadow follows small ridges at the top and big masses below (first attempt with one slope per column looked like folded paper — rejected after screenshot review).
+  - **Accepted**: back-to-front layer painting into one `PImage` (no arrays) with per-layer haze.
+  - **Accepted**: sky dome without depth writes (fixes peaks hidden beyond the dome radius); renamed `cloud_*.glsl` to `paint_*.glsl` since it now serves clouds and mountains.
