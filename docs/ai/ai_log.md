@@ -120,3 +120,23 @@
   - **Rejected**: adding `getY()` / frame-size getters to `Painting.pde` — the teacher's merged `Painting` would not have them, so our room would stop compiling; sizes are passed to `drawFoldingScreen(...)` instead.
   - **Rejected**: trees as painting holders for now (more modelling work, might cover the art); possible later.
   - **Verified by tool, not by eye only**: a scratch copy of the sketch with a screenshot-only main file captured 8 viewpoints and printed fps (~55); the repo's main sketch was not modified.
+
+---
+
+## Entry 6 — 2026-12-02 · Meadow v2: Strip Grass, Sunny Sky, Clouds, Mountains
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Task Goal**: Revise the v1 meadow per Eason's review and keep the scene merge-safe.
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"草要做的更细腻柔和，密一些，就比较像长条形的，不要三角形。而且现在天气雾蒙蒙的，我想要比较阳光的蓝天白云，背景是绿色的群山"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: blades as 4-segment strips (`QUADS`) whose lean grows with `t*t` for a natural bend and whose width narrows to 30% (soft tip); 10-unit grid; colors with smaller dry/green contrast. Still built once as `PShape`s, measured ~55 fps.
+  - **Accepted**: sky as a 4-stop gradient, clouds as rows of flat-bottomed squashed-sphere puffs (white top, blue-gray underside), all generated with `for` loops and `Math`, no image assets needed.
+  - **Accepted (bug found by `cc` while planning mountains)**: v1's full sky dome would cut through the room two doors away in a 4+ room chain. Fixed with neighbour detection via `modelX/modelZ` and half-shapes (`skyNorth/skySouth`, `landNorth/landSouth`, `cloudsNorth/cloudsSouth`). Mountains are allowed in the N/S corridor only beyond `|z| = 1830`.
+  - **Fixed after screenshot review**: bright streak on the north valley wall (path color leaking to the mountains + steep sun-facing slope).
+  - **Not done**: drifting clouds (would move clouds across the half boundary); can revisit if wanted.

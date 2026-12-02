@@ -12,7 +12,7 @@
 - **Art-Side Final Decision Maker**: `<TBD>`
 - **Curatorial Theme** *(direction agreed 2026-12-02, details may shift)*: a semi-open **meadow gallery** with no surrounding walls. Story arc: human overdevelopment takes over nature -> over time plants swallow what humans built -> a mysterious process -> symbiosis and balance.
 - **Scene Style**: stylized grass like the art team's reference picture (dark green roots, yellow-green / dry tips, soft blue-gray sky, rolling hills); artworks on freestanding V-shaped folding screens and statues on cube plinths (Lacey's sketch). Screenshots: `docs/screenshots/20261202_*.jpg`.
-- **Lighting Mood / Preset**: custom overcast daylight (11-arg `GalleryLight`, ambient `152,154,148`, sun `172,166,144`, sun at `y = -1500`, intensity `0.95f`)
+- **Lighting Mood / Preset**: sunny daylight (11-arg `GalleryLight`, ambient `166,168,160`, sun `196,186,156`, light at `y = -1500`, intensity `0.95f`); blue sky with white cumulus clouds, a sun in the South-West, green mountains around the horizon (revised 2026-12-02 per Eason)
 
 ## 2. Room Coordinate Map (`X ∈ [-500, +500]`, `Z ∈ [-600, +600]`)
 > Keep North (`Z=-600, X∈[-90,+90]`) & South (`Z=+600, X∈[-90,+90]`) doorway openings and center aisle (`X∈[-100,+100]`) completely unobstructed.
@@ -31,6 +31,7 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 2026-12-02 | Art Team (incl. Lacey) | Semi-open world on a meadow, no surrounding walls; artworks shown on boards/trees in the grass | L1 code (only `Room2_StudentTemplate.pde`, zero teacher-file edits) with merge risk: sky dome + hills extend outside our footprint | Eason chose the true open sky over an in-footprint sky backdrop. Risk control: hills flat in the N/S neighbour corridor, far ground at `y=130.5` under neighbour floors, one-line fallback `showDistantLandscape = false`. Walkable bounds unchanged (invisible edge marked by tall grass + ruined stumps). | Built v1 (procedural sky/grass); awaiting art team review |
 | 2026-12-02 | Art Team | Grass texture like reference picture 2 | L1 | ~5.5k tufts of 3 bent blades built once as a `PShape` (~55 fps measured), unlit vertex colors, gentle wind sway. Art team may later paint a sky panorama / ground texture to replace procedural colors. | Built v1 |
+| 2026-12-02 | Eason | Grass finer, softer and denser, long strips not triangles; sunny blue sky with white clouds; green mountains in the background | L1 (same file) | Blades are now thin 4-segment curved strips with soft rounded tips on a 10-unit grid (~33k blades, ~55 fps); new sky gradient, 18 puffy clouds, sun, ring of green mountains. Fixed a merge gap found while doing it: in a 4+ room chain the full sky dome would cut through the room two doors away, so a neighbour-drawn copy now only draws its far half. | Built v2 |
 | 2026-12-02 | Art Team | Sculpture idea: birds/fish hung from above by threads hitting a man-made object | Pending | Engine scales every `.obj` to 115 units on a floor pedestal, so a hanging piece must be scanned/modelled as ONE object including its frame. To discuss before Dec 5. | Open |
 
 ## 4. Key Milestones (Agreed)
