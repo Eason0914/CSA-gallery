@@ -219,3 +219,19 @@
   - **Accepted**: "widening window" slope for shading so light/shadow follows small ridges at the top and big masses below (first attempt with one slope per column looked like folded paper — rejected after screenshot review).
   - **Accepted**: back-to-front layer painting into one `PImage` (no arrays) with per-layer haze.
   - **Accepted**: sky dome without depth writes (fixes peaks hidden beyond the dome radius); renamed `cloud_*.glsl` to `paint_*.glsl` since it now serves clouds and mountains.
+
+---
+
+## Entry 11 — 2026-12-02 · Blunt Grass Blades
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"那个艺术生问能弄成钝头的草吗（尖头的草看起来太碎了"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: near-constant blade width (taper 15% instead of 70%) + a 2-quad rounded cap aimed along the tip's tangent; wider blades so the field reads as fewer, fuller strips.
+  - **Kept**: density, colors, wind bands, flowers.

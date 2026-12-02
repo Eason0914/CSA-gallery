@@ -1421,7 +1421,7 @@ class Room2_StudentTemplate {
         height = 16.0f + 16.0f * h1;
       }
       tallest = Math.max(tallest, height);
-      float width = 1.1f + 0.8f * h2;
+      float width = 1.8f + 1.0f * h2;
       float faceAngle = TWO_PI * h3;
       float leanAngle = TWO_PI * h2 + 0.8f;
       float lean = height * (0.2f + 0.3f * h1);
@@ -1466,8 +1466,10 @@ class Room2_StudentTemplate {
     s.vertex(x, y, z - r);
   }
 
-  // One blade = a long thin strip of 4 segments that bends more toward the top
-  // (lean grows with t * t) and narrows to a soft rounded tip (not a sharp point).
+  // One blade = a leaf strip of 4 segments that bends more toward the top
+  // (lean grows with t * t). It stays almost equally wide all the way up and
+  // ends in a small rounded cap: a blunt tip, as the art team asked, instead of
+  // a sharp point.
   private void addBlade(PShape s, float bx, float bz, float height, float width, float faceAngle,
                         float leanX, float leanZ, int baseC, int midC, int tipC) {
     float px = (float) Math.cos(faceAngle) * width * 0.5f;
@@ -1476,8 +1478,8 @@ class Room2_StudentTemplate {
     for (int k = 0; k < segments; k++) {
       float t0 = (float) k / segments;
       float t1 = (float) (k + 1) / segments;
-      float w0 = 1.0f - 0.7f * (float) Math.pow(t0, 1.5);
-      float w1 = 1.0f - 0.7f * (float) Math.pow(t1, 1.5);
+      float w0 = 1.0f - 0.15f * t0;
+      float w1 = 1.0f - 0.15f * t1;
       float x0 = bx + leanX * t0 * t0;
       float z0 = bz + leanZ * t0 * t0;
       float x1 = bx + leanX * t1 * t1;
@@ -1492,6 +1494,30 @@ class Room2_StudentTemplate {
       s.vertex(x1 + px * w1, y1, z1 + pz * w1);
       s.vertex(x1 - px * w1, y1, z1 - pz * w1);
     }
+
+    // Rounded cap: a half circle continuing in the direction the tip points
+    float topX = bx + leanX;
+    float topY = 129.5f - height;
+    float topZ = bz + leanZ;
+    float dx = 2.0f * leanX;
+    float dy = -height;
+    float dz = 2.0f * leanZ;
+    float dLen = Math.max(0.001f, (float) Math.sqrt(dx * dx + dy * dy + dz * dz));
+    float capR = width * 0.5f * 0.85f;
+    float ux = dx / dLen * capR;
+    float uy = dy / dLen * capR;
+    float uz = dz / dLen * capR;
+    float edge = 0.85f;
+    s.fill(tipC);
+    s.vertex(topX - px * edge, topY, topZ - pz * edge);
+    s.vertex(topX + px * edge, topY, topZ + pz * edge);
+    s.vertex(topX + px * edge * 0.7f + ux * 0.7f, topY + uy * 0.7f, topZ + pz * edge * 0.7f + uz * 0.7f);
+    s.vertex(topX - px * edge * 0.7f + ux * 0.7f, topY + uy * 0.7f, topZ - pz * edge * 0.7f + uz * 0.7f);
+
+    s.vertex(topX - px * edge * 0.7f + ux * 0.7f, topY + uy * 0.7f, topZ - pz * edge * 0.7f + uz * 0.7f);
+    s.vertex(topX + px * edge * 0.7f + ux * 0.7f, topY + uy * 0.7f, topZ + pz * edge * 0.7f + uz * 0.7f);
+    s.vertex(topX + ux, topY + uy, topZ + uz);
+    s.vertex(topX + ux, topY + uy, topZ + uz);
   }
 
   // Smooth color along a blade: dark root -> green middle -> light tip.
