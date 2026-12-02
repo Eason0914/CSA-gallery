@@ -10,8 +10,9 @@
 - **Room Title**: `Sala II: Team new Gallery() - Curatorial Preview` *(awaiting Art Team final theme title; ASCII only)*
 - **Curator Names**: `Curated by: Team new Gallery() (Eason & AP 2D Art)` *(awaiting Art Team member names)*
 - **Art-Side Final Decision Maker**: `<TBD>`
-- **Curatorial Theme**: `<TBD — awaiting Art Team delivery>`
-- **Lighting Mood / Preset**: `NATURAL_DAYLIGHT` (Intensity: `0.88f`, placeholder; ready to adjust once Art Team selects mood)
+- **Curatorial Theme** *(direction agreed 2026-12-02, details may shift)*: a semi-open **meadow gallery** with no surrounding walls. Story arc: human overdevelopment takes over nature -> over time plants swallow what humans built -> a mysterious process -> symbiosis and balance.
+- **Scene Style**: stylized grass like the art team's reference picture (dark green roots, yellow-green / dry tips, soft blue-gray sky, rolling hills); artworks on freestanding V-shaped folding screens and statues on cube plinths (Lacey's sketch). Screenshots: `docs/screenshots/20261202_*.jpg`.
+- **Lighting Mood / Preset**: custom overcast daylight (11-arg `GalleryLight`, ambient `152,154,148`, sun `172,166,144`, sun at `y = -1500`, intensity `0.95f`)
 
 ## 2. Room Coordinate Map (`X ∈ [-500, +500]`, `Z ∈ [-600, +600]`)
 > Keep North (`Z=-600, X∈[-90,+90]`) & South (`Z=+600, X∈[-90,+90]`) doorway openings and center aisle (`X∈[-100,+100]`) completely unobstructed.
@@ -22,13 +23,15 @@
 | East Wall | Painting | `East Wall Preview (Slot 2)` *(TBD)* | `new_gallery/placeholder_east.jpg` | `1200×800` (3:2) | `(+492, -15, 0)` `EAST` | `270 × 180` | Placeholder |
 | North-West | Painting | `North-West Preview (Slot 3)` *(TBD)* | `new_gallery/placeholder_north_left.jpg` | `800×1000` (4:5) | `(-295, -20, -592)` `NORTH` | `160 × 200` | Placeholder |
 | North-East | Painting | `North-East Preview (Slot 4)` *(TBD)* | `new_gallery/placeholder_north_right.jpg` | `1200×800` (3:2) | `(+295, -10, -592)` `NORTH` | `225 × 150` | Placeholder |
-| West Floor | Statue | `West Sculpture Preview` *(TBD)* | `MEDICI_BUST` *(placeholder)* | Built-in marble | `(-200, floor, +340)` | `COLUMN`, `+20 deg/s` | Built-in |
+| West Floor | Statue | `West Sculpture Preview` *(TBD)* | `MEDICI_BUST` *(placeholder)* | Built-in marble | `(-200, floor, +340)` | `BLOCK`, `+20 deg/s` | Built-in |
 | East Floor | Statue | `East Sculpture Preview` *(TBD)* | `PORPHYRY_URN` *(placeholder)* | Built-in porphyry | `(+200, floor, +340)` | `BLOCK`, `+30 deg/s` *(overloaded ctor)* | Built-in |
 
 ## 3. Customization Requests & Tier Decisions (L1 / L2 / L3)
 | Date | Requested By | Request Description | Tier (`L1`/`L2`/`L3`) | Decision & Compromise | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| — | — | *(Log every visual/decor request from group chat here)* | — | — | — |
+| 2026-12-02 | Art Team (incl. Lacey) | Semi-open world on a meadow, no surrounding walls; artworks shown on boards/trees in the grass | L1 code (only `Room2_StudentTemplate.pde`, zero teacher-file edits) with merge risk: sky dome + hills extend outside our footprint | Eason chose the true open sky over an in-footprint sky backdrop. Risk control: hills flat in the N/S neighbour corridor, far ground at `y=130.5` under neighbour floors, one-line fallback `showDistantLandscape = false`. Walkable bounds unchanged (invisible edge marked by tall grass + ruined stumps). | Built v1 (procedural sky/grass); awaiting art team review |
+| 2026-12-02 | Art Team | Grass texture like reference picture 2 | L1 | ~5.5k tufts of 3 bent blades built once as a `PShape` (~55 fps measured), unlit vertex colors, gentle wind sway. Art team may later paint a sky panorama / ground texture to replace procedural colors. | Built v1 |
+| 2026-12-02 | Art Team | Sculpture idea: birds/fish hung from above by threads hitting a man-made object | Pending | Engine scales every `.obj` to 115 units on a floor pedestal, so a hanging piece must be scanned/modelled as ONE object including its frame. To discuss before Dec 5. | Open |
 
 ## 4. Key Milestones (Agreed)
 - **2026-12-05**: Final artwork images, 3D `.obj` models (or built-in selections), and English FFCC copy delivered.

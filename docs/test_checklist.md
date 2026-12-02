@@ -25,3 +25,4 @@ Run this checklist before every milestone commit (automated checks) and before t
 | :--- | :--- | :--- | :--- | :--- |
 | 2026-11-26 | Baseline starter build verification | CLI `--build` verified | Confirmed by Eason (`4096 MB` set, starter gallery runs cleanly) | `Processing 4.5.8` verified |
 | 2026-11-27 | Day 2 Room2 skeleton & `data/new_gallery/` placeholders | `check_room.sh` + `check_assets.py` + CLI `--build` | Pending Eason interactive walkthrough of Room 2 | 4 placeholder paintings (3:2 & 4:5), 2 statues (full + overloaded ctors), 2 `for`-loops |
+| 2026-12-02 | Open meadow scene v1 (sky dome, hills, grass, folding screens) | `check_room.sh` + `check_assets.py` + CLI `--build` | Automated 8-view screenshot run on a scratch copy (~55 fps, no sky gaps, Room 1 -> North archway shows meadow); Eason walkthrough pending | Screenshots in `docs/screenshots/20261202_*.jpg`; check `[L]` presets still look OK outdoors |

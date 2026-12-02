@@ -98,3 +98,25 @@
   - **Accepted & Refined (`cc` Finding 1)**: `cc`'s grid simulation showed `(±210, -140)` hijacked 37% of West/East painting viewing points and proposed `(±200, +330)`. Mathematical check showed `(±200, +330)` still had `28/17,678` (0.16%) boundary overlap (`d_WE = 440.6 < 445`); shifted 10 units South to `(±200, +340)` (`d_WE = 448.2 > 445`, `d_SS = 400 > 390`) for strict `0/17,678 (0.00%)` overlap.
   - **Accepted (`cc` Finding 2)**: Added `public Room2_StudentTemplate(GalleryEngine engine, String lightPreset)` chained via `this(engine, "NATURAL_DAYLIGHT")` from the required 1-param constructor as double insurance for Unit 3 constructor overloading while keeping teacher integration 100% unchanged.
   - **Accepted (`cc` Minor)**: Replaced Unicode em-dash `—` in `roomTitle` with ASCII `-` for clean `SansSerif` rendering.
+
+---
+
+## Entry 5 — 2026-12-02 · Open Meadow Gallery Scene (v1)
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5) — planning, implementation, screenshot verification. (No `agy` session was active on this project, so no Agent HUD claim was needed.)
+- **Task Goal**: Turn the art team's first scene discussion (open meadow, no walls, artworks on boards/trees, stylized grass like their reference picture) into a runnable Room 2 without touching teacher files or breaking the merge contract.
+- **Skills / Docs Referenced**: `AGENTS.md` §3.3–§3.4, §4 (L1/L2/L3), §8; `GalleryEngine.pde` (`begin3DScene` background + far clip, `handleMouseDragged` pitch limit, `drawStandardRoomWalls`, `drawFramedPaintingOnWall`, `drawTexturedQuad`, light fixture in `drawCeilingLightFixture`); `APCSA_GalleryStarter.pde` (neighbour room drawn at `z ± 1208`); `GalleryLight.pde` (11-arg custom constructor).
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompts</summary>
+
+  1. Eason (2026-12-02), with Lacey's Procreate sketch + a stylized grass reference image: *"我跟艺术生稍微讨论一下这个博物馆的场景，我觉得可以先搭一下，以下是聊天记录：我有个idea就是把这个博物馆做成一个半开放的世界，比如说在一个草地上，四周没有围墙，那些艺术品就用一些牌子，或者树什么的放在那边展示……从人类过度开发侵占自然，到长时间过后自然植物吞没人造物品……最后达到一种共生于平衡吧……我们想要你做出来第二张图片这种草地的质感"*
+  2. Eason's answers in plan mode: boundary = **"真正的开放天空"** (not the recommended in-room sky backdrop); painting holders = **"独立折叠展板 (推荐)"**.
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted (Eason's choice)**: true open sky with a dome and hills beyond our footprint, with the merge risk written down plus mitigations (flat N/S corridor, far ground at `y = 130.5`, `showDistantLandscape` fallback). `cc` had recommended the safer in-room sky backdrop; Eason preferred the immersion.
+  - **Accepted**: all scenery built once as `PShape`s with deterministic `Math.sin` hashing (no global `random/noise` seeds that would affect other rooms); unlit vertex colors for a painterly look; stepping-stone and ruined-stump `for` loops replace the ceiling-beam / floor-medallion loops so the Unit 2 loop requirement stays in `display()`.
+  - **Rejected**: adding `getY()` / frame-size getters to `Painting.pde` — the teacher's merged `Painting` would not have them, so our room would stop compiling; sizes are passed to `drawFoldingScreen(...)` instead.
+  - **Rejected**: trees as painting holders for now (more modelling work, might cover the art); possible later.
+  - **Verified by tool, not by eye only**: a scratch copy of the sketch with a screenshot-only main file captured 8 viewpoints and printed fps (~55); the repo's main sketch was not modified.
