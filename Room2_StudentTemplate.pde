@@ -48,8 +48,10 @@ class Room2_StudentTemplate {
   private PShape landSouth;
   private PShape cloudsNorth;
   private PShape cloudsSouth;
-  private PShape valleyNorth;
-  private PShape valleySouth;
+  private PShape treesNorth;
+  private PShape treesSouth;
+  private PShape buildingsNorth;
+  private PShape buildingsSouth;
   private PShape meadowGround;
   private PShape meadowProps;
   private PShape grassBand0;
@@ -57,6 +59,9 @@ class Room2_StudentTemplate {
   private PShape grassBand2;
   private PShape grassBand3;
   private boolean showDistantLandscape = true;
+  private PShader toonShader;
+  private boolean shaderReady;
+  private float sunsetAmount;   // 0 = midday, 1 = full sunset
 
   // === STUDENT TODO 2 (AP CSA Unit 3: Constructor & Overloading) ===
   // Overloaded 1-parameter constructor (required by teacher integration) chains via this(...)
@@ -174,8 +179,20 @@ class Room2_StudentTemplate {
     this.landSouth = buildDistantLand(1);
     this.cloudsNorth = buildClouds(-1);
     this.cloudsSouth = buildClouds(1);
-    this.valleyNorth = buildValley(-1);
-    this.valleySouth = buildValley(1);
+    this.treesNorth = buildTrees(-1);
+    this.treesSouth = buildTrees(1);
+    this.buildingsNorth = buildBuildings(-1);
+    this.buildingsSouth = buildBuildings(1);
+
+    // Comic shader: only used if both files are really there (otherwise the
+    // room falls back to plain lighting instead of crashing the merged museum)
+    File toonFrag = new File(engine.app.dataPath("new_gallery/toon_frag.glsl"));
+    File toonVert = new File(engine.app.dataPath("new_gallery/toon_vert.glsl"));
+    this.shaderReady = toonFrag.exists() && toonVert.exists();
+    if (this.shaderReady) {
+      this.toonShader = loadShader("new_gallery/toon_frag.glsl", "new_gallery/toon_vert.glsl");
+    }
+    this.sunsetAmount = 0.0f;
     this.meadowGround = buildMeadowGround();
     this.meadowProps = buildMeadowProps();
     this.grassBand0 = buildGrassField(0);
@@ -186,21 +203,15 @@ class Room2_StudentTemplate {
 
   // === STUDENT TODO 3 (AP CSA Unit 2: Loops & Unit 3: Method Calls) ===
   public void display(GalleryEngine engine) {
-    // 1. Unlit painterly scenery (sky, mountains, ground, grass keep their own colors)
-    noLights();
-    if (this.showDistantLandscape) {
-      drawDistantLandscape();
-    }
-    shape(this.meadowGround);
-    shape(this.meadowProps);
-    drawGrassInWind(this.grassBand0, 0);
-    drawGrassInWind(this.grassBand1, 1);
-    drawGrassInWind(this.grassBand2, 2);
-    drawGrassInWind(this.grassBand3, 3);
-
-    // 2. Turn the room's daylight back on for the solid 3D objects
+    // 1. Daylight on, then the landscape (sky, mountains, valley, meadow, grass)
     if (this.roomLight != null) {
       this.roomLight.display(engine);
+    }
+    updateTimeOfDay();
+    if (this.shaderReady) {
+      drawSceneryComic(engine);
+    } else {
+      drawSceneryPlain(engine);
     }
 
     // TODO 3A (AP CSA Unit 2: for-loop): stepping stones every 80 units along the meadow path
@@ -311,22 +322,9 @@ class Room2_StudentTemplate {
   // ANIME-STYLE LANDSCAPE (reference video): bright meadow -> valley with
   // patchwork fields, trees, a village and a windmill -> forested green
   // mountains -> snowy peaks, under a saturated blue sky with big cumulus clouds.
-  // Everything is "cel shaded": a few flat color steps chosen by how much a
-  // surface faces the sun, instead of the engine's smooth 3D lighting.
+  // Clouds, trees, rocks and houses are drawn through a small toon shader
+  // (data/new_gallery/toon_*.glsl): hard light/shadow edges + ink outlines.
   // ==========================================================================
-
-  // How much a surface with normal (nx, ny, nz) faces the sun, from 0 to 1.
-  // The sun sits in the South-West sky (y points DOWN, so "up" is -y).
-  private float sunFacing(float nx, float ny, float nz) {
-    float d = nx * -0.46f + ny * -0.53f + nz * 0.71f;
-    return constrain(d * 0.5f + 0.5f, 0.0f, 1.0f);
-  }
-
-  // Cel shading: shadow / middle / lit color steps with short soft edges.
-  private int celColor(float shade, int dark, int mid, int light) {
-    int c = lerpColor(dark, mid, smooth01(0.28f, 0.38f, shade));
-    return lerpColor(c, light, smooth01(0.6f, 0.7f, shade));
-  }
 
   private boolean inHalf(float z, int half) {
     if (half > 0) {
@@ -429,7 +427,7 @@ class Room2_StudentTemplate {
     c = lerpColor(c, color(136, 134, 156), smooth01(620.0f, 700.0f, h));
     c = lerpColor(c, color(248, 250, 255), smooth01(720.0f, 770.0f, h));
 
-    float lit = constrain(1.0f + (landHeight(x - 20.0f, z + 20.0f) - landHeight(x + 20.0f, z - 20.0f)) * 0.004f, 0.82f, 1.15f);
+    float lit = constrain(1.0f + (landHeight(x - 20.0f, z + 20.0f) - landHeight(x + 20.0f, z - 20.0f)) * 0.003f, 0.88f, 1.08f);
     c = color(red(c) * lit, green(c) * lit, blue(c) * lit);
 
     float haze = (float) Math.pow(smooth01(700.0f, 2050.0f, r), 1.3) * 0.4f;
@@ -537,51 +535,73 @@ class Room2_StudentTemplate {
     s.vertex(x, 130.5f - h, z);
   }
 
-  // A squashed sphere ("blob") used for cloud puffs, tree crowns and rocks.
-  // upWeight = how much the top/bottom position decides the shade (clouds: white
-  // tops, lavender bellies) versus facing the sun (trees, rocks).
-  private void addBlob(PShape s, float cx, float cy, float cz, float rx, float ry, float rz,
-                       int dark, int mid, int light, float upWeight, boolean flatBottom, int detail) {
-    int rings = detail;
-    int slices = detail + 4;
+  // ---- Comic-style objects (clouds, trees, rocks, houses) --------------------
+  // These shapes store a plain base color plus a NORMAL (the direction each
+  // point of the surface faces). The toon shader turns that into a hard
+  // light/shadow edge with an ink outline. Without the shader file, Processing's
+  // normal lighting still shades them smoothly (graceful fallback).
+
+  // A squashed sphere. Its normals are "bent" toward (bendX, bendY, bendZ) by
+  // `bend` (0..1), so many small lumps light up like ONE big round mass, which
+  // is how painted anime trees and clouds read.
+  private void addToonBlob(PShape s, float cx, float cy, float cz, float rx, float ry, float rz, int baseC,
+                           float bendX, float bendY, float bendZ, float bend, boolean flatBottom, int rings, int slices) {
+    s.fill(baseC);
     for (int i = 0; i < rings; i++) {
       float u0 = -HALF_PI + PI * i / rings;
       float u1 = -HALF_PI + PI * (i + 1) / rings;
       for (int j = 0; j < slices; j++) {
         float v0 = TWO_PI * j / slices;
         float v1 = TWO_PI * (j + 1) / slices;
-        addBlobVertex(s, cx, cy, cz, rx, ry, rz, u0, v0, dark, mid, light, upWeight, flatBottom);
-        addBlobVertex(s, cx, cy, cz, rx, ry, rz, u0, v1, dark, mid, light, upWeight, flatBottom);
-        addBlobVertex(s, cx, cy, cz, rx, ry, rz, u1, v1, dark, mid, light, upWeight, flatBottom);
-        addBlobVertex(s, cx, cy, cz, rx, ry, rz, u1, v0, dark, mid, light, upWeight, flatBottom);
+        addToonBlobVertex(s, cx, cy, cz, rx, ry, rz, u0, v0, bendX, bendY, bendZ, bend, flatBottom);
+        addToonBlobVertex(s, cx, cy, cz, rx, ry, rz, u0, v1, bendX, bendY, bendZ, bend, flatBottom);
+        addToonBlobVertex(s, cx, cy, cz, rx, ry, rz, u1, v1, bendX, bendY, bendZ, bend, flatBottom);
+        addToonBlobVertex(s, cx, cy, cz, rx, ry, rz, u1, v0, bendX, bendY, bendZ, bend, flatBottom);
       }
     }
   }
 
-  private void addBlobVertex(PShape s, float cx, float cy, float cz, float rx, float ry, float rz,
-                             float u, float v, int dark, int mid, int light, float upWeight, boolean flatBottom) {
+  private void addToonBlobVertex(PShape s, float cx, float cy, float cz, float rx, float ry, float rz,
+                                 float u, float v, float bendX, float bendY, float bendZ, float bend,
+                                 boolean flatBottom) {
     float up = (float) Math.sin(u);
-    if (flatBottom) {
-      up = Math.max(up, -0.3f);
-    }
     float ring = (float) Math.cos(u);
     float nx = ring * (float) Math.cos(v);
+    float ny = -up;
     float nz = ring * (float) Math.sin(v);
-    float shade = upWeight * (up * 0.5f + 0.5f) + (1.0f - upWeight) * sunFacing(nx, -up, nz);
-    s.fill(celColor(shade, dark, mid, light));
-    s.vertex(cx + nx * rx, cy - up * ry, cz + nz * rz);
+    if (flatBottom && up < -0.3f) {
+      up = -0.3f;
+      nx = nx * 0.3f;
+      ny = 1.0f;
+      nz = nz * 0.3f;
+    }
+    float px = cx + ring * (float) Math.cos(v) * rx;
+    float py = cy - up * ry;
+    float pz = cz + ring * (float) Math.sin(v) * rz;
+
+    // Bend the normal toward "away from the bend centre"
+    float ox = px - bendX;
+    float oy = py - bendY;
+    float oz = pz - bendZ;
+    float oLen = Math.max(0.001f, (float) Math.sqrt(ox * ox + oy * oy + oz * oz));
+    nx = nx * (1.0f - bend) + (ox / oLen) * bend;
+    ny = ny * (1.0f - bend) + (oy / oLen) * bend;
+    nz = nz * (1.0f - bend) + (oz / oLen) * bend;
+    float nLen = Math.max(0.001f, (float) Math.sqrt(nx * nx + ny * ny + nz * nz));
+
+    s.normal(nx / nLen, ny / nLen, nz / nLen);
+    s.vertex(px, py, pz);
   }
 
-  // Big anime cumulus clouds in one half of the sky: a wide base row of puffs,
-  // a second tier and a towering top. All puffs stay above y = -300 (higher than
-  // any room) and inside the sky dome.
+  // Big anime cumulus clouds in one half of the sky. Each cloud = a wide base row,
+  // a second tier and a towering top, every puff covered in small "cauliflower"
+  // bumps on the side facing the gallery. All puffs stay above y = -258 (higher
+  // than any room) and inside the sky dome.
   private PShape buildClouds(int half) {
     PShape s = createShape();
     s.beginShape(QUADS);
     s.noStroke();
-    int belly = color(178, 180, 216);
-    int body = color(224, 228, 246);
-    int top = color(255, 255, 255);
+    int white = color(250, 250, 255);
 
     int bigCount = 12;
     for (int c = 0; c < bigCount; c++) {
@@ -590,11 +610,11 @@ class Room2_StudentTemplate {
         float e = radians(14.5f + 7.0f * hash01(c, 7));
         float d = 1860.0f + 60.0f * hash01(c, 11);
         float size = 120.0f + 60.0f * hash01(c, 13);
-        addCumulus(s, a, e, d, size, c, belly, body, top);
+        addCumulus(s, a, e, d, size, c, white);
       }
     }
 
-    // Low flat cloud bank resting on the mountains (bottoms still above y = -258)
+    // Low flat cloud bank resting on the mountains
     for (int k = 0; k < 36; k++) {
       float a = TWO_PI * k / 36 + 0.05f;
       boolean gap = hash01(k, 51) < 0.35f;
@@ -602,8 +622,10 @@ class Room2_StudentTemplate {
         float e = radians(14.0f + 1.5f * hash01(k, 53));
         float d = 1920.0f;
         float r = 95.0f + 40.0f * hash01(k, 57);
-        addBlob(s, d * (float) (Math.cos(e) * Math.cos(a)), 130.0f - d * (float) Math.sin(e), d * (float) (Math.cos(e) * Math.sin(a)),
-                r * 1.4f, r * 0.42f, r * 1.4f, belly, body, top, 0.7f, true, 7);
+        float cx = d * (float) (Math.cos(e) * Math.cos(a));
+        float cy = 130.0f - d * (float) Math.sin(e);
+        float cz = d * (float) (Math.cos(e) * Math.sin(a));
+        addToonBlob(s, cx, cy, cz, r * 1.4f, r * 0.42f, r * 1.4f, white, cx, cy + r, cz, 0.3f, true, 10, 16);
       }
     }
 
@@ -619,8 +641,9 @@ class Room2_StudentTemplate {
         float cz = d * (float) (Math.cos(e) * Math.sin(a));
         for (int p = 0; p < 3; p++) {
           float along = (p - 1) * 55.0f;
-          addBlob(s, cx - (float) Math.sin(a) * along, cy - (p == 1 ? 12.0f : 0.0f), cz + (float) Math.cos(a) * along,
-                  60.0f, 26.0f, 45.0f, belly, body, top, 0.75f, true, 7);
+          float py = cy - ((p == 1) ? 14.0f : 0.0f);
+          addToonBlob(s, cx - (float) Math.sin(a) * along, py, cz + (float) Math.cos(a) * along,
+                      60.0f, 28.0f, 45.0f, white, cx, cy + 20.0f, cz, 0.35f, true, 8, 12);
         }
       }
     }
@@ -628,56 +651,75 @@ class Room2_StudentTemplate {
     return s;
   }
 
-  private void addCumulus(PShape s, float a, float e, float d, float size, int seed, int belly, int body, int top) {
+  private void addCumulus(PShape s, float a, float e, float d, float size, int seed, int white) {
     float cx = d * (float) (Math.cos(e) * Math.cos(a));
     float cy = 130.0f - d * (float) Math.sin(e);
     float cz = d * (float) (Math.cos(e) * Math.sin(a));
     float tx = -(float) Math.sin(a);
     float tz = (float) Math.cos(a);
+    float bendY = cy - size * 0.4f;
 
     int basePuffs = 5 + (int) (3.0f * hash01(seed, 17));
     for (int p = 0; p < basePuffs; p++) {
       float fromMiddle = Math.abs(p - (basePuffs - 1) * 0.5f) / basePuffs;
       float along = (p - (basePuffs - 1) * 0.5f) * size * 0.8f;
       float r = size * (0.75f + 0.3f * hash01(seed * 5 + p, 19)) * (1.0f - 0.35f * fromMiddle);
-      addBlob(s, cx + tx * along, cy, cz + tz * along, r * 1.2f, r * 0.72f, r, belly, body, top, 0.6f, true, 8);
+      addCloudPuff(s, cx + tx * along, cy, cz + tz * along, r, a, seed * 13 + p, cx, bendY, cz, white);
     }
-    int midPuffs = 3;
-    for (int p = 0; p < midPuffs; p++) {
+    for (int p = 0; p < 3; p++) {
       float along = (p - 1) * size * 0.75f + (hash01(seed * 7 + p, 23) - 0.5f) * size * 0.4f;
       float r = size * (0.7f + 0.25f * hash01(seed * 11 + p, 29));
-      addBlob(s, cx + tx * along, cy - size * 0.75f, cz + tz * along, r * 1.1f, r * 0.8f, r, belly, body, top, 0.6f, true, 8);
+      addCloudPuff(s, cx + tx * along, cy - size * 0.75f, cz + tz * along, r, a, seed * 17 + p, cx, bendY, cz, white);
     }
     if (hash01(seed, 31) > 0.35f) {
       float r = size * 0.7f;
-      addBlob(s, cx + tx * size * 0.2f, cy - size * 1.45f, cz + tz * size * 0.2f, r, r * 0.85f, r * 0.9f, belly, body, top, 0.6f, true, 8);
+      addCloudPuff(s, cx + tx * size * 0.2f, cy - size * 1.45f, cz + tz * size * 0.2f, r, a, seed * 19, cx, bendY, cz, white);
     }
   }
 
-  // Sun in the South-West sky (the same side the engine's light comes from).
+  // One puff plus 4 smaller bumps on its upper side that faces the gallery.
+  private void addCloudPuff(PShape s, float px, float py, float pz, float r, float a, int seed,
+                            float bendX, float bendY, float bendZ, int white) {
+    addToonBlob(s, px, py, pz, r * 1.2f, r * 0.72f, r, white, bendX, bendY, bendZ, 0.35f, true, 12, 16);
+    float inX = -(float) Math.cos(a);
+    float inZ = -(float) Math.sin(a);
+    for (int b = 0; b < 4; b++) {
+      float side = (b - 1.5f) * 0.55f + (hash01(seed, b) - 0.5f) * 0.3f;
+      float lift = 0.35f + 0.45f * hash01(seed + 3, b);
+      float bx = px + (inX * 0.55f - inZ * side) * r;
+      float bz = pz + (inZ * 0.55f + inX * side) * r;
+      float by = py - lift * r * 0.6f;
+      float br = r * (0.38f + 0.14f * hash01(seed + 7, b));
+      addToonBlob(s, bx, by, bz, br * 1.1f, br * 0.8f, br, white, bendX, bendY, bendZ, 0.35f, false, 8, 12);
+    }
+  }
+
+  // Sun: moves from high in the South-West (day) down toward the horizon and
+  // turns orange as the sunset amount rises.
   private void drawSun() {
-    float a = PI * 0.68f;
-    float e = radians(32);
+    float a = PI * (0.68f + 0.07f * this.sunsetAmount);
+    float e = radians(32.0f - 24.0f * this.sunsetAmount);
     float d = 2050.0f;
     noStroke();
     pushMatrix();
     translate(d * (float) (Math.cos(e) * Math.cos(a)), 130.0f - d * (float) Math.sin(e), d * (float) (Math.cos(e) * Math.sin(a)));
-    fill(255, 250, 226);
+    fill(lerpColor(color(255, 250, 226), color(255, 172, 96), this.sunsetAmount));
     sphere(60);
-    fill(255, 246, 210, 70);
-    sphere(105);
+    fill(lerpColor(color(255, 246, 210), color(255, 150, 90), this.sunsetAmount), 70);
+    sphere(105 + 40 * this.sunsetAmount);
     popMatrix();
   }
 
-  // Valley life in one half: small round trees, a few big framing trees near
-  // the meadow edge, villages with orange roofs, a pond and the windmill tower.
-  // Everything here stands at |x| > 560, outside the corridor where rooms sit.
-  private PShape buildValley(int half) {
+  private float groundY(float x, float z) {
+    return 130.5f - landHeight(x, z);
+  }
+
+  // Valley trees in one half: ~200 small round trees plus 2 big framing trees.
+  // Everything stands at |x| > 560, outside the corridor where rooms sit.
+  private PShape buildTrees(int half) {
     PShape s = createShape();
     s.beginShape(QUADS);
     s.noStroke();
-
-    // Small valley trees
     for (int i = 0; i < 220; i++) {
       float r = 760.0f + 700.0f * hash01(i, 101);
       float a = TWO_PI * hash01(i, 103);
@@ -685,22 +727,78 @@ class Room2_StudentTemplate {
       float z = r * (float) Math.sin(a);
       boolean clearOfCorridor = Math.abs(x) > 640.0f;
       boolean clearOfVillages = dist(x, z, -1080.0f, -1080.0f) > 170.0f && dist(x, z, 1150.0f, -760.0f) > 150.0f
-                             && dist(x, z, -1150.0f, 700.0f) > 150.0f;
+                             && dist(x, z, -1150.0f, 700.0f) > 150.0f && dist(x, z, -900.0f, -760.0f) > 90.0f;
       if (clearOfCorridor && clearOfVillages && inHalf(z, half)) {
-        addTree(s, x, z, 14.0f + 14.0f * hash01(i, 107), i);
+        addCartoonTree(s, x, z, 14.0f + 14.0f * hash01(i, 107), i, false);
       }
     }
-
-    // Big trees framing the meadow (like the large tree in the reference video)
     if (half > 0) {
-      addTree(s, -660.0f, 430.0f, 62.0f, 501);
-      addTree(s, 680.0f, 540.0f, 50.0f, 502);
+      addCartoonTree(s, -660.0f, 430.0f, 62.0f, 501, true);
+      addCartoonTree(s, 680.0f, 540.0f, 50.0f, 502, true);
     } else {
-      addTree(s, 700.0f, -260.0f, 58.0f, 503);
-      addTree(s, -720.0f, -420.0f, 48.0f, 504);
+      addCartoonTree(s, 700.0f, -260.0f, 58.0f, 503, true);
+      addCartoonTree(s, -720.0f, -420.0f, 48.0f, 504, true);
     }
+    s.endShape();
+    return s;
+  }
 
-    // Villages
+  // Cartoon tree: tapered trunk + a crown made of a core and many leaf clumps.
+  // Clump normals bend toward the crown centre, so the crown gets one big lit
+  // side and one big shadow side with bumpy edges, like a painted anime tree.
+  private void addCartoonTree(PShape s, float x, float z, float size, int seed, boolean big) {
+    float baseY = groundY(x, z) + 4.0f;
+    float trunkH = size * 2.0f;
+    addToonPrism(s, x, baseY, z, size * 0.2f, size * 0.12f, trunkH, color(104, 88, 72), 6);
+
+    float crownX = x;
+    float crownY = baseY - trunkH - size * 0.55f;
+    float crownZ = z;
+    float spreadXZ = size * 1.15f;
+    float spreadY = size * 0.9f;
+    int leafA = color(74, 148, 58);
+    int leafB = color(104, 172, 66);
+    int rings = big ? 9 : 5;
+    int slices = big ? 12 : 8;
+
+    addToonBlob(s, crownX, crownY, crownZ, spreadXZ * 0.85f, spreadY * 0.8f, spreadXZ * 0.85f, leafA,
+                crownX, crownY, crownZ, 0.7f, false, rings, slices);
+    int clumps = big ? 24 : 5;
+    for (int k = 0; k < clumps; k++) {
+      float u = -0.35f + 1.6f * hash01(seed * 3 + k, 61);
+      float v = TWO_PI * hash01(seed * 5 + k, 67);
+      float px = crownX + (float) (Math.cos(u) * Math.cos(v)) * spreadXZ * 0.8f;
+      float py = crownY - (float) Math.sin(u) * spreadY * 0.8f;
+      float pz = crownZ + (float) (Math.cos(u) * Math.sin(v)) * spreadXZ * 0.8f;
+      float cr = size * (big ? (0.36f + 0.2f * hash01(seed + k, 71)) : (0.5f + 0.15f * hash01(seed + k, 71)));
+      int leaf = lerpColor(leafA, leafB, 0.7f * hash01(seed + k, 73));
+      addToonBlob(s, px, py, pz, cr, cr * 0.85f, cr, leaf, crownX, crownY, crownZ, 0.6f, false, rings, slices);
+    }
+  }
+
+  // Upright prism (trunk / windmill tower) with outward side normals.
+  private void addToonPrism(PShape s, float x, float baseY, float z, float bottomR, float topR, float height,
+                            int baseC, int sides) {
+    float topY = baseY - height;
+    s.fill(baseC);
+    for (int side = 0; side < sides; side++) {
+      float a0 = TWO_PI * side / sides;
+      float a1 = TWO_PI * (side + 1) / sides;
+      s.normal((float) Math.cos(a0), 0, (float) Math.sin(a0));
+      s.vertex(x + (float) Math.cos(a0) * bottomR, baseY, z + (float) Math.sin(a0) * bottomR);
+      s.normal((float) Math.cos(a1), 0, (float) Math.sin(a1));
+      s.vertex(x + (float) Math.cos(a1) * bottomR, baseY, z + (float) Math.sin(a1) * bottomR);
+      s.vertex(x + (float) Math.cos(a1) * topR, topY, z + (float) Math.sin(a1) * topR);
+      s.normal((float) Math.cos(a0), 0, (float) Math.sin(a0));
+      s.vertex(x + (float) Math.cos(a0) * topR, topY, z + (float) Math.sin(a0) * topR);
+    }
+  }
+
+  // Villages, a pond and the windmill tower in one half.
+  private PShape buildBuildings(int half) {
+    PShape s = createShape();
+    s.beginShape(QUADS);
+    s.noStroke();
     if (half > 0) {
       addVillage(s, -1150.0f, 700.0f, 6, 61);
     } else {
@@ -711,47 +809,6 @@ class Room2_StudentTemplate {
     }
     s.endShape();
     return s;
-  }
-
-  private float groundY(float x, float z) {
-    return 130.5f - landHeight(x, z);
-  }
-
-  // Tree: tapered trunk + a crown of 3-9 cel-shaded blobs.
-  private void addTree(PShape s, float x, float z, float size, int seed) {
-    float baseY = groundY(x, z) + 4.0f;
-    float trunkH = size * 2.2f;
-    addTrunk(s, x, baseY, z, size * 0.22f, size * 0.13f, trunkH);
-
-    int leafDark = color(40, 96, 44);
-    int leafMid = color(70, 140, 56);
-    int leafLight = color(132, 190, 76);
-    int blobs = (size > 40.0f) ? 9 : 3;
-    for (int b = 0; b < blobs; b++) {
-      float ang = TWO_PI * b / blobs + hash01(seed, b);
-      float spread = (b == 0) ? 0.0f : size * (0.55f + 0.35f * hash01(seed + b, 7));
-      float bx = x + (float) Math.cos(ang) * spread;
-      float bz = z + (float) Math.sin(ang) * spread;
-      float by = baseY - trunkH - size * (0.3f + 0.6f * hash01(seed + b, 9));
-      float br = size * (0.75f + 0.35f * hash01(seed + b, 11));
-      addBlob(s, bx, by, bz, br, br * 0.85f, br, leafDark, leafMid, leafLight, 0.35f, false, (size > 40.0f) ? 7 : 5);
-    }
-  }
-
-  // Four-sided tapered trunk (no top/bottom needed: hidden by crown and ground).
-  private void addTrunk(PShape s, float x, float baseY, float z, float bottomHalf, float topHalf, float height) {
-    float topY = baseY - height;
-    for (int side = 0; side < 4; side++) {
-      float a0 = HALF_PI * side + QUARTER_PI;
-      float a1 = HALF_PI * (side + 1) + QUARTER_PI;
-      float nx = (float) Math.cos((a0 + a1) * 0.5f);
-      float nz = (float) Math.sin((a0 + a1) * 0.5f);
-      s.fill(celColor(sunFacing(nx, 0.0f, nz), color(70, 50, 38), color(104, 76, 54), color(140, 106, 74)));
-      s.vertex(x + (float) Math.cos(a0) * bottomHalf * 1.41f, baseY, z + (float) Math.sin(a0) * bottomHalf * 1.41f);
-      s.vertex(x + (float) Math.cos(a1) * bottomHalf * 1.41f, baseY, z + (float) Math.sin(a1) * bottomHalf * 1.41f);
-      s.vertex(x + (float) Math.cos(a1) * topHalf * 1.41f, topY, z + (float) Math.sin(a1) * topHalf * 1.41f);
-      s.vertex(x + (float) Math.cos(a0) * topHalf * 1.41f, topY, z + (float) Math.sin(a0) * topHalf * 1.41f);
-    }
   }
 
   private void addVillage(PShape s, float vx, float vz, int houses, int seed) {
@@ -768,7 +825,8 @@ class Room2_StudentTemplate {
     }
   }
 
-  // House: cream walls + orange-red gable roof, corners rotated by hand (cos/sin).
+  // House: cream walls + orange-red gable roof. Corners are rotated by hand
+  // with cos/sin (local x along the ridge, local z across it).
   private void addHouse(PShape s, float x, float z, float w, float depth, float wallH, float rot) {
     float baseY = groundY(x, z) + 8.0f;
     float eaveY = baseY - 8.0f - wallH;
@@ -778,30 +836,23 @@ class Room2_StudentTemplate {
     float hw = w * 0.5f;
     float hd = depth * 0.5f;
 
-    int wallDark = color(196, 178, 152);
-    int wallMid = color(228, 214, 186);
-    int wallLight = color(248, 240, 220);
-    // 4 walls: local normals +x, -x, +z, -z
-    addWall(s, x, z, c, sn, hw, -hd, hw, hd, baseY, eaveY, 1.0f, 0.0f, wallDark, wallMid, wallLight);
-    addWall(s, x, z, c, sn, -hw, hd, -hw, -hd, baseY, eaveY, -1.0f, 0.0f, wallDark, wallMid, wallLight);
-    addWall(s, x, z, c, sn, hw, hd, -hw, hd, baseY, eaveY, 0.0f, 1.0f, wallDark, wallMid, wallLight);
-    addWall(s, x, z, c, sn, -hw, -hd, hw, -hd, baseY, eaveY, 0.0f, -1.0f, wallDark, wallMid, wallLight);
-    // Gable ends (triangles drawn as quads with a repeated top point)
-    addGable(s, x, z, c, sn, hw, hd, eaveY, ridgeY, wallDark, wallMid, wallLight);
-    addGable(s, x, z, c, sn, hw, -hd, eaveY, ridgeY, wallDark, wallMid, wallLight);
+    int wall = color(238, 226, 200);
+    addWall(s, x, z, c, sn, hw, -hd, hw, hd, baseY, eaveY, 1.0f, 0.0f, wall);
+    addWall(s, x, z, c, sn, -hw, hd, -hw, -hd, baseY, eaveY, -1.0f, 0.0f, wall);
+    addWall(s, x, z, c, sn, hw, hd, -hw, hd, baseY, eaveY, 0.0f, 1.0f, wall);
+    addWall(s, x, z, c, sn, -hw, -hd, hw, -hd, baseY, eaveY, 0.0f, -1.0f, wall);
+    addGable(s, x, z, c, sn, hw, hd, eaveY, ridgeY, wall);
+    addGable(s, x, z, c, sn, -hw, hd, eaveY, ridgeY, wall);
 
-    // Roof slopes, overhanging a little
-    int roofDark = color(150, 60, 44);
-    int roofMid = color(196, 84, 54);
-    int roofLight = color(232, 116, 70);
+    // Two roof slopes, overhanging a little
+    s.fill(color(214, 96, 60));
     float ox = hw + 4.0f;
     for (int side = -1; side <= 1; side += 2) {
-      float nzLocal = side * 0.7f;
-      float nx = -sn * nzLocal;
-      float nz = c * nzLocal;
-      s.fill(celColor(sunFacing(nx, -0.7f, nz), roofDark, roofMid, roofLight));
-      s.vertex(x + c * -ox - sn * (side * (hd + 4.0f)), eaveY + 2.0f, z + sn * -ox + c * (side * (hd + 4.0f)));
-      s.vertex(x + c * ox - sn * (side * (hd + 4.0f)), eaveY + 2.0f, z + sn * ox + c * (side * (hd + 4.0f)));
+      float slopeZ = side * (hd + 4.0f);
+      float nLocalZ = side * 0.6f;
+      s.normal(-sn * nLocalZ, -0.8f, c * nLocalZ);
+      s.vertex(x + c * -ox - sn * slopeZ, eaveY + 2.0f, z + sn * -ox + c * slopeZ);
+      s.vertex(x + c * ox - sn * slopeZ, eaveY + 2.0f, z + sn * ox + c * slopeZ);
       s.vertex(x + c * ox, ridgeY, z + sn * ox);
       s.vertex(x + c * -ox, ridgeY, z + sn * -ox);
     }
@@ -809,23 +860,22 @@ class Room2_StudentTemplate {
 
   private void addWall(PShape s, float x, float z, float c, float sn,
                        float lx0, float lz0, float lx1, float lz1, float baseY, float topY,
-                       float nxLocal, float nzLocal, int dark, int mid, int light) {
-    float nx = c * nxLocal - sn * nzLocal;
-    float nz = sn * nxLocal + c * nzLocal;
-    s.fill(celColor(sunFacing(nx, 0.0f, nz), dark, mid, light));
+                       float nxLocal, float nzLocal, int wall) {
+    s.fill(wall);
+    s.normal(c * nxLocal - sn * nzLocal, 0, sn * nxLocal + c * nzLocal);
     s.vertex(x + c * lx0 - sn * lz0, baseY, z + sn * lx0 + c * lz0);
     s.vertex(x + c * lx1 - sn * lz1, baseY, z + sn * lx1 + c * lz1);
     s.vertex(x + c * lx1 - sn * lz1, topY, z + sn * lx1 + c * lz1);
     s.vertex(x + c * lx0 - sn * lz0, topY, z + sn * lx0 + c * lz0);
   }
 
-  private void addGable(PShape s, float x, float z, float c, float sn, float hw, float lz,
-                        float eaveY, float ridgeY, int dark, int mid, int light) {
-    // The gable sits on an end of the ridge: local x = +/-hw, spanning z
-    float gx = (lz > 0) ? hw : -hw;
-    float sideSign = (lz > 0) ? 1.0f : -1.0f;
-    s.fill(celColor(sunFacing(c * sideSign, 0.0f, sn * sideSign), dark, mid, light));
-    float hd = Math.abs(lz);
+  // Triangular gable at one end of the ridge (local x = gx), drawn as a quad
+  // whose last two corners meet at the ridge point.
+  private void addGable(PShape s, float x, float z, float c, float sn, float gx, float hd,
+                        float eaveY, float ridgeY, int wall) {
+    float sideSign = (gx > 0) ? 1.0f : -1.0f;
+    s.fill(wall);
+    s.normal(c * sideSign, 0, sn * sideSign);
     s.vertex(x + c * gx - sn * -hd, eaveY, z + sn * gx + c * -hd);
     s.vertex(x + c * gx - sn * hd, eaveY, z + sn * gx + c * hd);
     s.vertex(x + c * gx, ridgeY, z + sn * gx);
@@ -835,13 +885,13 @@ class Room2_StudentTemplate {
   private void addPond(PShape s, float px, float pz, float rx, float rz) {
     float y = groundY(px, pz) - 1.0f;
     int steps = 24;
+    s.fill(color(112, 168, 214));
     for (int i = 0; i < steps; i++) {
       float a0 = TWO_PI * i / steps;
       float a1 = TWO_PI * (i + 1) / steps;
-      s.fill(color(150, 196, 226));
+      s.normal(0, -1, 0);
       s.vertex(px, y, pz);
       s.vertex(px, y, pz);
-      s.fill(color(104, 158, 204));
       s.vertex(px + rx * (float) Math.cos(a1), y, pz + rz * (float) Math.sin(a1));
       s.vertex(px + rx * (float) Math.cos(a0), y, pz + rz * (float) Math.sin(a0));
     }
@@ -849,24 +899,9 @@ class Room2_StudentTemplate {
 
   private void addWindmillTower(PShape s, float x, float z) {
     float baseY = groundY(x, z) + 6.0f;
-    addTrunkColored(s, x, baseY, z, 16.0f, 9.0f, 92.0f, color(196, 190, 178), color(232, 228, 216), color(252, 250, 242));
-    addBlob(s, x, baseY - 96.0f, z, 13.0f, 10.0f, 13.0f, color(90, 60, 46), color(126, 84, 60), color(160, 110, 76), 0.4f, false, 5);
-  }
-
-  private void addTrunkColored(PShape s, float x, float baseY, float z, float bottomHalf, float topHalf, float height,
-                               int dark, int mid, int light) {
-    float topY = baseY - height;
-    for (int side = 0; side < 6; side++) {
-      float a0 = TWO_PI * side / 6;
-      float a1 = TWO_PI * (side + 1) / 6;
-      float nx = (float) Math.cos((a0 + a1) * 0.5f);
-      float nz = (float) Math.sin((a0 + a1) * 0.5f);
-      s.fill(celColor(sunFacing(nx, 0.0f, nz), dark, mid, light));
-      s.vertex(x + (float) Math.cos(a0) * bottomHalf, baseY, z + (float) Math.sin(a0) * bottomHalf);
-      s.vertex(x + (float) Math.cos(a1) * bottomHalf, baseY, z + (float) Math.sin(a1) * bottomHalf);
-      s.vertex(x + (float) Math.cos(a1) * topHalf, topY, z + (float) Math.sin(a1) * topHalf);
-      s.vertex(x + (float) Math.cos(a0) * topHalf, topY, z + (float) Math.sin(a0) * topHalf);
-    }
+    addToonPrism(s, x, baseY, z, 16.0f, 9.0f, 92.0f, color(240, 236, 226), 8);
+    float capY = baseY - 96.0f;
+    addToonBlob(s, x, capY, z, 13.0f, 10.0f, 13.0f, color(130, 86, 62), x, capY, z, 0.0f, false, 6, 10);
   }
 
   // Windmill sails: 4 slowly turning blades facing the room, redrawn each frame.
@@ -901,17 +936,18 @@ class Room2_StudentTemplate {
     PShape s = createShape();
     s.beginShape(QUADS);
     s.noStroke();
-    int dark = color(98, 100, 112);
-    int mid = color(140, 142, 150);
-    int light = color(190, 192, 198);
-    addBlob(s, -472.0f, 126.0f, -270.0f, 26.0f, 18.0f, 22.0f, dark, mid, light, 0.3f, true, 6);
-    addBlob(s, 476.0f, 126.0f, 270.0f, 22.0f, 15.0f, 26.0f, dark, mid, light, 0.3f, true, 6);
-    addBlob(s, -458.0f, 127.0f, 470.0f, 18.0f, 12.0f, 16.0f, dark, mid, light, 0.3f, true, 6);
-    addBlob(s, 150.0f, 127.0f, -566.0f, 20.0f, 13.0f, 16.0f, dark, mid, light, 0.3f, true, 6);
-    addBlob(s, 60.0f, 128.5f, -180.0f, 12.0f, 7.0f, 10.0f, dark, mid, light, 0.3f, true, 5);
-    addBlob(s, -64.0f, 128.5f, 200.0f, 10.0f, 6.0f, 12.0f, dark, mid, light, 0.3f, true, 5);
+    addRock(s, -472.0f, 126.0f, -270.0f, 26.0f, 18.0f, 22.0f);
+    addRock(s, 476.0f, 126.0f, 270.0f, 22.0f, 15.0f, 26.0f);
+    addRock(s, -458.0f, 127.0f, 470.0f, 18.0f, 12.0f, 16.0f);
+    addRock(s, 150.0f, 127.0f, -566.0f, 20.0f, 13.0f, 16.0f);
+    addRock(s, 60.0f, 128.5f, -180.0f, 12.0f, 7.0f, 10.0f);
+    addRock(s, -64.0f, 128.5f, 200.0f, 10.0f, 6.0f, 12.0f);
     s.endShape();
     return s;
+  }
+
+  private void addRock(PShape s, float x, float y, float z, float rx, float ry, float rz) {
+    addToonBlob(s, x, y, z, rx, ry, rz, color(158, 158, 166), x, y + ry, z, 0.3f, true, 8, 12);
   }
 
   // Meadow ground inside our own footprint, 0.5 above the standard floor plane.
@@ -1101,31 +1137,165 @@ class Room2_StudentTemplate {
     popMatrix();
   }
 
-  // Where is our room's centre compared with the visitor's room centre?
-  // modelX/modelZ give (0, 0) when we ARE the visitor's room, and e.g.
-  // z = -1208 when we are drawn as the neighbour beyond its North doorway.
-  private void drawDistantLandscape() {
+  // ---- Time of day ----------------------------------------------------------
+  // Pressing [L] cycles the GalleryLight presets (teacher code). We read the
+  // current preset and slide the whole landscape toward its time of day:
+  // CUSTOM / NATURAL_DAYLIGHT = day, WARM_MUSEUM = golden hour,
+  // DRAMATIC_CHIAROSCURO = sunset, SOFT_CONSERVATION = late dusk.
+  private void updateTimeOfDay() {
+    String preset = (this.roomLight != null) ? this.roomLight.getPresetStyle() : "CUSTOM";
+    float target;
+    if ("DRAMATIC_CHIAROSCURO".equals(preset)) {
+      target = 1.0f;
+    } else if ("SOFT_CONSERVATION".equals(preset)) {
+      target = 0.8f;
+    } else if ("WARM_MUSEUM".equals(preset)) {
+      target = 0.45f;
+    } else {
+      target = 0.0f;
+    }
+    // Ease toward the target a little every frame (a ~2 second fade)
+    this.sunsetAmount = this.sunsetAmount + (target - this.sunsetAmount) * 0.03f;
+  }
+
+  // Is our room the visitor's room, or a neighbour drawn beyond a doorway?
+  // modelX/modelZ give (0, 0) for the visitor's room, z = -1208 for the
+  // neighbour beyond its North doorway, z = +1208 beyond its South doorway.
+  private boolean wantNorthHalf() {
     float offsetX = modelX(0, 0, 0);
     float offsetZ = modelZ(0, 0, 0);
-    boolean sameX = Math.abs(offsetX) < 1.0f;
-    boolean isVisitorRoom = sameX && Math.abs(offsetZ) < 1.0f;
-    boolean drawNorth = isVisitorRoom || (sameX && offsetZ < 0.0f);
-    boolean drawSouth = isVisitorRoom || (sameX && offsetZ > 0.0f);
+    return Math.abs(offsetX) < 1.0f && offsetZ < 1.0f;
+  }
 
-    if (drawNorth) {
+  private boolean wantSouthHalf() {
+    float offsetX = modelX(0, 0, 0);
+    float offsetZ = modelZ(0, 0, 0);
+    return Math.abs(offsetX) < 1.0f && offsetZ > -1.0f;
+  }
+
+  // Comic-style scenery through the toon shader (lights must be on so Processing
+  // hands the shader the surface normals).
+  private void drawSceneryComic(GalleryEngine engine) {
+    boolean north = this.showDistantLandscape && wantNorthHalf();
+    boolean south = this.showDistantLandscape && wantSouthHalf();
+    float t = this.sunsetAmount;
+
+    shader(this.toonShader);
+    float sx = lerp(-0.46f, -0.70f, t);
+    float sy = lerp(-0.53f, -0.14f, t);
+    float sz = lerp(0.71f, 0.70f, t);
+    float sLen = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+    this.toonShader.set("uSun", sx / sLen, sy / sLen, sz / sLen);
+    this.toonShader.set("uSunset", t);
+    this.toonShader.set("uLightTint", lerp(1.12f, 1.25f, t), lerp(1.10f, 0.92f, t), lerp(1.0f, 0.66f, t));
+    this.toonShader.set("uShadowTint", lerp(0.66f, 0.66f, t), lerp(0.70f, 0.54f, t), lerp(0.88f, 0.80f, t));
+
+    // Sky: day colors from the shape, sunset gradient from the shader
+    this.toonShader.set("uMode", 2);
+    if (north) {
       shape(this.skyNorth);
+    }
+    if (south) {
+      shape(this.skySouth);
+    }
+
+    // Painted surfaces: keep their vertex colors (only the sunset tint applies)
+    this.toonShader.set("uMode", 0);
+    if (north) {
       shape(this.landNorth);
-      shape(this.valleyNorth);
+    }
+    if (south) {
+      shape(this.landSouth);
+    }
+    shape(this.meadowGround);
+    drawGrassInWind(this.grassBand0, 0);
+    drawGrassInWind(this.grassBand1, 1);
+    drawGrassInWind(this.grassBand2, 2);
+    drawGrassInWind(this.grassBand3, 3);
+
+    // Comic objects: hard light/shadow edge + ink outline
+    this.toonShader.set("uMode", 1);
+    // Clouds: lit mostly from above (white tops, lavender bellies), faint outline
+    this.toonShader.set("uUpWeight", 0.8f);
+    this.toonShader.set("uLitBias", -0.3f);
+    this.toonShader.set("uInk", 0.8f, 0.8f, 0.95f);
+    this.toonShader.set("uInkWidth", 0.08f);
+    if (north) {
       shape(this.cloudsNorth);
+    }
+    if (south) {
+      shape(this.cloudsSouth);
+    }
+
+    // Trees: lit by the sun's direction, darker green outline
+    this.toonShader.set("uUpWeight", 0.25f);
+    this.toonShader.set("uLitBias", 0.0f);
+    this.toonShader.set("uInk", 0.35f, 0.42f, 0.38f);
+    this.toonShader.set("uInkWidth", 0.2f);
+    if (north) {
+      shape(this.treesNorth);
+    }
+    if (south) {
+      shape(this.treesSouth);
+    }
+
+    this.toonShader.set("uUpWeight", 0.1f);
+    this.toonShader.set("uInkWidth", 0.0f);
+    if (north) {
+      shape(this.buildingsNorth);
+    }
+    if (south) {
+      shape(this.buildingsSouth);
+    }
+    shape(this.meadowProps);
+    resetShader();
+
+    // Sun (unlit, drawn after the sky so its glow blends with the sky)
+    noLights();
+    if (south) {
+      drawSun();
+    }
+    this.roomLight.display(engine);
+    if (north) {
       drawWindmillSails();
     }
-    if (drawSouth) {
+  }
+
+  // Fallback without the shader file: painted parts and clouds unlit (plain
+  // white), trees/houses/rocks shaded by Processing's normal lights.
+  // No sunset colors, but nothing breaks.
+  private void drawSceneryPlain(GalleryEngine engine) {
+    boolean north = this.showDistantLandscape && wantNorthHalf();
+    boolean south = this.showDistantLandscape && wantSouthHalf();
+    noLights();
+    if (north) {
+      shape(this.skyNorth);
+      shape(this.landNorth);
+      shape(this.cloudsNorth);
+    }
+    if (south) {
       shape(this.skySouth);
       shape(this.landSouth);
-      shape(this.valleySouth);
       shape(this.cloudsSouth);
       drawSun();
     }
+    shape(this.meadowGround);
+    drawGrassInWind(this.grassBand0, 0);
+    drawGrassInWind(this.grassBand1, 1);
+    drawGrassInWind(this.grassBand2, 2);
+    drawGrassInWind(this.grassBand3, 3);
+
+    this.roomLight.display(engine);
+    if (north) {
+      shape(this.treesNorth);
+      shape(this.buildingsNorth);
+      drawWindmillSails();
+    }
+    if (south) {
+      shape(this.treesSouth);
+      shape(this.buildingsSouth);
+    }
+    shape(this.meadowProps);
   }
 
   private void drawSteppingStone(int zPos) {

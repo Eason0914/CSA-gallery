@@ -296,6 +296,8 @@ def main():
             check_obj(path, size, report)
         elif ext in (".mtl",):
             report.ok("material file (checked together with its .obj)")
+        elif ext in (".glsl", ".vert", ".frag"):
+            report.ok("GLSL shader file (text, loaded with loadShader)")
         else:
             report.warn("unexpected file type '%s' in exhibition assets" % ext)
 

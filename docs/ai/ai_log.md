@@ -163,3 +163,23 @@
   - **Accepted**: 4 wind bands (`windBand()`), each swaying a quarter-cycle later, to imitate rolling gusts.
   - **Rejected**: copying the video's character (not ours, and not needed for a gallery); committing frames from the video (someone else's content).
   - **Deferred**: the sunset/lavender phase (would need a second pre-built color set or a time-of-day system).
+
+---
+
+## Entry 8 — 2026-12-02 · Meadow v4: Toon Shader, Comic Clouds/Trees, Sunset Switch
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"加上晚霞切换，还有，你这个云朵跟树木也太糙了吧？能不能学下视频那种漫画风的感觉？"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: a GLSL toon shader in `data/new_gallery/` (allowed team asset folder) instead of more polygons, because the comic look depends on crisp per-pixel light/shadow edges, which vertex colors cannot give. The Java side only uses `loadShader`, `shader`, `PShader.set` and `resetShader` — no arrays, no new top-level code.
+  - **Accepted**: normal bending toward the crown/cloud centre (common stylized-tree trick) so many small lumps read as one big shaded volume.
+  - **Accepted**: reuse the existing `[L]` key (teacher code calls `cyclePreset()`) as the time-of-day switch by reading `getPresetStyle()`; no teacher-file edits.
+  - **Accepted**: `File.exists()` guard + plain-lighting fallback so a merge without the `data/` folder cannot crash the museum; tested by deleting the shader files in a scratch copy.
+  - **Rejected**: inverted-hull outlines (needs face-culling through low-level OpenGL calls; rim-based ink in the shader is simpler and safe).
+  - **Tuned after screenshots**: fish-scale cloud outlines, mostly-lavender backlit clouds, muddy sunset trees, red trunks, storm-gray fallback clouds.
