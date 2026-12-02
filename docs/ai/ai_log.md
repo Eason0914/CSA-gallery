@@ -140,3 +140,26 @@
   - **Accepted (bug found by `cc` while planning mountains)**: v1's full sky dome would cut through the room two doors away in a 4+ room chain. Fixed with neighbour detection via `modelX/modelZ` and half-shapes (`skyNorth/skySouth`, `landNorth/landSouth`, `cloudsNorth/cloudsSouth`). Mountains are allowed in the N/S corridor only beyond `|z| = 1830`.
   - **Fixed after screenshot review**: bright streak on the north valley wall (path color leaking to the mountains + steep sun-facing slope).
   - **Not done**: drifting clouds (would move clouds across the half boundary); can revisit if wanted.
+
+---
+
+## Entry 7 — 2026-12-02 · Meadow v3: Reproducing a Reference Video's Look
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Task Goal**: Analyse a reference video and reproduce its feel in Room 2 as closely as Processing (Units 1-3, no teacher-file edits) allows.
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompts</summary>
+
+  1. *"我想要这个视频里这种感觉，你拆解分析一下，然后尽量复刻"* (video sent from WeChat)
+  2. *"你下载一个 FFMPEG 呗，以后也用得上"* → `cc` explained ffmpeg would not get past the macOS app-folder block and asked before downloading a third-party arm64 build; no download happened.
+  3. *"我把这个视频另存为到桌面了"*
+
+  </details>
+- **Breakdown used** (16 frames extracted with a Swift + AVFoundation script into the session scratchpad, not the repo): saturated cerulean sky with towering cel-shaded cumulus (white tops, lavender bellies) and a low cloud bank; layered depth (snowy rocky peak -> bluish far range -> dark forested green mountains); a valley lower than the viewer with patchwork fields, round trees, orange-roofed village, windmill, pond; foreground of very bright lush grass with white/yellow wildflowers, a dirt path, boulders, a big framing tree; wind waves; a day-to-sunset color shift.
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: cel shading via `sunFacing()` + `celColor()` (flat color steps) applied to all new geometry; one reusable `addBlob()` for clouds, tree crowns, rocks and the windmill cap.
+  - **Accepted**: land height rewritten as valley drop + mountains + 4 `snowPeak()` terms; corridor rule kept so neighbour rooms stay untouched.
+  - **Accepted**: 4 wind bands (`windBand()`), each swaying a quarter-cycle later, to imitate rolling gusts.
+  - **Rejected**: copying the video's character (not ours, and not needed for a gallery); committing frames from the video (someone else's content).
+  - **Deferred**: the sunset/lavender phase (would need a second pre-built color set or a time-of-day system).
