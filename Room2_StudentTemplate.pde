@@ -60,6 +60,7 @@ class Room2_StudentTemplate {
   private PShape grassBand3;
   private boolean showDistantLandscape = true;
   private PShader toonShader;
+  private PShader cloudShader;
   private boolean shaderReady;
   private float sunsetAmount;   // 0 = midday, 1 = full sunset
 
@@ -177,8 +178,9 @@ class Room2_StudentTemplate {
     this.skySouth = buildSkyDome(1);
     this.landNorth = buildDistantLand(-1);
     this.landSouth = buildDistantLand(1);
-    this.cloudsNorth = buildClouds(-1);
-    this.cloudsSouth = buildClouds(1);
+    PImage cloudAtlas = buildCloudAtlas();
+    this.cloudsNorth = buildCloudCards(-1, cloudAtlas);
+    this.cloudsSouth = buildCloudCards(1, cloudAtlas);
     this.treesNorth = buildTrees(-1);
     this.treesSouth = buildTrees(1);
     this.buildingsNorth = buildBuildings(-1);
@@ -188,9 +190,12 @@ class Room2_StudentTemplate {
     // room falls back to plain lighting instead of crashing the merged museum)
     File toonFrag = new File(engine.app.dataPath("new_gallery/toon_frag.glsl"));
     File toonVert = new File(engine.app.dataPath("new_gallery/toon_vert.glsl"));
-    this.shaderReady = toonFrag.exists() && toonVert.exists();
+    File cloudFrag = new File(engine.app.dataPath("new_gallery/cloud_frag.glsl"));
+    File cloudVert = new File(engine.app.dataPath("new_gallery/cloud_vert.glsl"));
+    this.shaderReady = toonFrag.exists() && toonVert.exists() && cloudFrag.exists() && cloudVert.exists();
     if (this.shaderReady) {
       this.toonShader = loadShader("new_gallery/toon_frag.glsl", "new_gallery/toon_vert.glsl");
+      this.cloudShader = loadShader("new_gallery/cloud_frag.glsl", "new_gallery/cloud_vert.glsl");
     }
     this.sunsetAmount = 0.0f;
     this.meadowGround = buildMeadowGround();
@@ -322,8 +327,9 @@ class Room2_StudentTemplate {
   // ANIME-STYLE LANDSCAPE (reference video): bright meadow -> valley with
   // patchwork fields, trees, a village and a windmill -> forested green
   // mountains -> snowy peaks, under a saturated blue sky with big cumulus clouds.
-  // Clouds, trees, rocks and houses are drawn through a small toon shader
+  // Trees, rocks and houses are drawn through a small toon shader
   // (data/new_gallery/toon_*.glsl): hard light/shadow edges + ink outlines.
+  // Clouds are painted textures on flat cards (data/new_gallery/cloud_*.glsl).
   // ==========================================================================
 
   private boolean inHalf(float z, int half) {
@@ -593,104 +599,277 @@ class Room2_StudentTemplate {
     s.vertex(px, py, pz);
   }
 
-  // Big anime cumulus clouds in one half of the sky. Each cloud = a wide base row,
-  // a second tier and a towering top, every puff covered in small "cauliflower"
-  // bumps on the side facing the gallery. All puffs stay above y = -258 (higher
-  // than any room) and inside the sky dome.
-  private PShape buildClouds(int half) {
+  // ---- Painted clouds --------------------------------------------------------
+  // Anime background clouds are PAINTINGS, not 3D balls. So at start-up we paint
+  // 8 cloud pictures into one 1024 x 1024 texture ("atlas", 2 columns x 4 rows
+  // of 512 x 256 cells) and show them on big flat cards that face the gallery.
+  // Clouds are ~1900 units away, so walking around never reveals that they are
+  // flat. Steps for each cloud picture:
+  //   1. stamp soft round "puffs" into a density image (they melt into one shape)
+  //   2. alpha = density above a threshold, with noise so the edge looks brushed
+  //   3. light = brighter where there is empty sky above, darker toward the flat
+  //      bottom, softly blended from lavender shadow to white.
+  // Cells: 0-3 towering cumulus, 4-5 wide cumulus, 6 low cloud bank, 7 small cloud.
+
+  // Smooth value noise in [0, 1] (bilinear blend of hashed grid corners).
+  private float valueNoise(float x, float y, int seed) {
+    int xi = (int) Math.floor(x);
+    int yi = (int) Math.floor(y);
+    float fx = x - xi;
+    float fy = y - yi;
+    float ux = fx * fx * (3.0f - 2.0f * fx);
+    float uy = fy * fy * (3.0f - 2.0f * fy);
+    float a = hash01(xi + seed * 131, yi + seed * 17);
+    float b = hash01(xi + 1 + seed * 131, yi + seed * 17);
+    float c = hash01(xi + seed * 131, yi + 1 + seed * 17);
+    float d = hash01(xi + 1 + seed * 131, yi + 1 + seed * 17);
+    return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
+  }
+
+  // Layered noise (4 octaves): big wobbles plus fine brush grain.
+  private float brushNoise(float x, float y, int seed) {
+    float sum = 0.0f;
+    float amp = 0.5f;
+    float freq = 1.0f;
+    for (int o = 0; o < 4; o++) {
+      sum += amp * valueNoise(x * freq, y * freq, seed + o * 7);
+      amp *= 0.5f;
+      freq *= 2.0f;
+    }
+    return sum / 0.9375f;
+  }
+
+  // Add one soft puff into the density image (gray value 0..255 in red).
+  private void stampPuff(PImage dens, float cx, float cy, float r, float strength) {
+    int x0 = Math.max(0, (int) Math.floor(cx - r * 1.6f));
+    int x1 = Math.min(dens.width - 1, (int) Math.ceil(cx + r * 1.6f));
+    int y0 = Math.max(0, (int) Math.floor(cy - r * 1.6f));
+    int y1 = Math.min(dens.height - 1, (int) Math.ceil(cy + r * 1.6f));
+    for (int y = y0; y <= y1; y++) {
+      for (int x = x0; x <= x1; x++) {
+        float dx = (x - cx) / r;
+        float dy = (y - cy) / (r * 0.9f);
+        float d2 = dx * dx + dy * dy;
+        if (d2 < 2.56f) {
+          float add = strength * (float) Math.exp(-d2 * 0.6f);
+          float now = Math.min(255.0f, red(dens.get(x, y)) + add);
+          dens.set(x, y, color(now));
+        }
+      }
+    }
+  }
+
+  // A puff plus 2 small bumps on its upper rim ("cauliflower" outline).
+  private void stampPuffWithBumps(PImage dens, float cx, float cy, float r, int seed) {
+    stampPuff(dens, cx, cy, r, 110.0f);
+    for (int b = 0; b < 2; b++) {
+      float ang = radians(35.0f + 110.0f * hash01(seed, b));
+      float br = r * (0.32f + 0.13f * hash01(seed + 5, b));
+      stampPuff(dens, cx + r * 0.85f * (float) Math.cos(ang), cy - r * 0.85f * (float) Math.sin(ang), br, 95.0f);
+    }
+  }
+
+  // Lay out the puffs of cloud picture k inside its atlas cell.
+  private void stampCloudShape(PImage dens, int k) {
+    float ox = (k % 2) * 512.0f;
+    float oy = (k / 2) * 256.0f;
+    if (k < 4) {
+      int base = 5 + (int) (2.0f * hash01(k, 201));
+      for (int i = 0; i < base; i++) {
+        float fromMiddle = Math.abs(i - (base - 1) * 0.5f) / base;
+        float x = 95.0f + i * 322.0f / (base - 1) + (hash01(k, i + 210) - 0.5f) * 20.0f;
+        float r = (38.0f + 14.0f * hash01(k, i + 220)) * (1.0f - 0.3f * fromMiddle);
+        stampPuffWithBumps(dens, ox + x, oy + 172.0f, r, k * 50 + i);
+      }
+      for (int i = 0; i < 3; i++) {
+        float x = 170.0f + i * 85.0f + (hash01(k, i + 230) - 0.5f) * 24.0f;
+        float r = 40.0f + 12.0f * hash01(k, i + 240);
+        stampPuffWithBumps(dens, ox + x, oy + 128.0f, r, k * 50 + 20 + i);
+      }
+      if (k % 2 == 0) {
+        stampPuffWithBumps(dens, ox + 230.0f, oy + 90.0f, 44.0f, k * 50 + 30);
+        stampPuffWithBumps(dens, ox + 292.0f, oy + 94.0f, 40.0f, k * 50 + 31);
+      } else {
+        stampPuffWithBumps(dens, ox + 262.0f, oy + 92.0f, 46.0f, k * 50 + 32);
+      }
+    } else if (k < 6) {
+      for (int i = 0; i < 7; i++) {
+        float x = 70.0f + i * 62.0f + (hash01(k, i + 250) - 0.5f) * 16.0f;
+        float r = 32.0f + 10.0f * hash01(k, i + 260);
+        stampPuffWithBumps(dens, ox + x, oy + 175.0f, r, k * 50 + i);
+      }
+      for (int i = 0; i < 4; i++) {
+        float x = 130.0f + i * 84.0f + (hash01(k, i + 270) - 0.5f) * 20.0f;
+        float r = 34.0f + 10.0f * hash01(k, i + 280);
+        stampPuffWithBumps(dens, ox + x, oy + 140.0f, r, k * 50 + 20 + i);
+      }
+    } else if (k == 6) {
+      for (int i = 0; i < 10; i++) {
+        float x = 45.0f + i * 47.0f + (hash01(k, i + 290) - 0.5f) * 12.0f;
+        float r = 22.0f + 8.0f * hash01(k, i + 300);
+        stampPuff(dens, ox + x, oy + 172.0f, r, 120.0f);
+        stampPuff(dens, ox + x + 18.0f, oy + 160.0f - 10.0f * hash01(k, i + 310), r * 0.6f, 95.0f);
+      }
+    } else {
+      for (int i = 0; i < 4; i++) {
+        float x = 175.0f + i * 54.0f;
+        stampPuffWithBumps(dens, ox + x, oy + 160.0f, 28.0f + 6.0f * hash01(k, i + 320), k * 50 + i);
+      }
+      stampPuffWithBumps(dens, ox + 255.0f, oy + 134.0f, 30.0f, k * 50 + 10);
+    }
+  }
+
+  // Bottom line and vertical middle of each picture (used for flat bottoms
+  // and the top-lit / bottom-shaded gradient).
+  private float cloudBottom(int k) {
+    if (k < 4) {
+      return 205.0f;
+    } else if (k < 6) {
+      return 200.0f;
+    } else if (k == 6) {
+      return 190.0f;
+    } else {
+      return 185.0f;
+    }
+  }
+
+  private float cloudMiddle(int k) {
+    if (k < 4) {
+      return 140.0f;
+    } else if (k < 6) {
+      return 160.0f;
+    } else if (k == 6) {
+      return 172.0f;
+    } else {
+      return 155.0f;
+    }
+  }
+
+  private PImage buildCloudAtlas() {
+    int size = 1024;
+    PImage dens = createImage(size, size, RGB);
+    for (int k = 0; k < 8; k++) {
+      stampCloudShape(dens, k);
+    }
+
+    PImage atlas = createImage(size, size, ARGB);
+    int shadow = color(176, 180, 222);
+    int lit = color(255, 255, 253);
+    float threshold = 0.235f;
+    for (int y = 0; y < size; y++) {
+      int k0 = (y / 256) * 2;
+      float ly = y % 256;
+      for (int x = 0; x < size; x++) {
+        int k = k0 + x / 512;
+        float density = red(dens.get(x, y)) / 255.0f;
+        float bottom = cloudBottom(k);
+        density = density * (1.0f - smooth01(bottom - 14.0f, bottom + 2.0f, ly));
+
+        if (density < threshold - 0.12f) {
+          atlas.set(x, y, color(176, 180, 222, 0));
+        } else {
+          // Brushed edge: wobbly outline + horizontal dry-brush streaks + grain
+          float wobble = brushNoise(x / 14.0f, y / 14.0f, 1) - 0.5f;
+          float streak = valueNoise(x / 38.0f, y / 5.0f, 2) - 0.5f;
+          float grain = valueNoise(x / 3.5f, y / 3.5f, 3) - 0.5f;
+          float alpha = smooth01(threshold - 0.035f, threshold + 0.035f,
+                                 density + wobble * 0.12f + streak * 0.06f + grain * 0.03f);
+
+          // Soft lighting: empty sky above -> lit, density below -> shaded
+          float above = red(dens.get(x, Math.max(0, y - 10))) / 255.0f;
+          float below = red(dens.get(x, Math.min(size - 1, y + 10))) / 255.0f;
+          float light = 0.5f + (below - above) * 1.15f
+                      + (cloudMiddle(k) - ly) / 256.0f * 0.9f
+                      - smooth01(bottom - 40.0f, bottom, ly) * 0.35f
+                      + (brushNoise(x / 22.0f, y / 22.0f, 4) - 0.5f) * 0.35f;
+          int c = lerpColor(shadow, lit, smooth01(0.3f, 0.7f, light));
+          atlas.set(x, y, color(red(c), green(c), blue(c), alpha * 255.0f));
+        }
+      }
+    }
+    return atlas;
+  }
+
+  // Cloud cards in one half of the sky, drawn far-to-near: low bank, big
+  // cumulus (kept off the snowy peaks), small high clouds. Every card stays
+  // above y = -258 (higher than any room) and inside the sky dome.
+  private PShape buildCloudCards(int half, PImage atlas) {
     PShape s = createShape();
     s.beginShape(QUADS);
+    s.texture(atlas);
     s.noStroke();
-    int white = color(250, 250, 255);
 
-    int bigCount = 12;
-    for (int c = 0; c < bigCount; c++) {
-      float a = TWO_PI * (c + 0.6f * hash01(c, 3)) / bigCount;
-      if (inHalf((float) Math.sin(a), half) && !nearSnowPeak(a)) {
-        float e = radians(14.5f + 7.0f * hash01(c, 7));
-        float d = 1860.0f + 60.0f * hash01(c, 11);
-        float size = 120.0f + 60.0f * hash01(c, 13);
-        addCumulus(s, a, e, d, size, c, white);
-      }
-    }
-
-    // Low flat cloud bank resting on the mountains
-    for (int k = 0; k < 36; k++) {
-      float a = TWO_PI * k / 36 + 0.05f;
-      boolean gap = hash01(k, 51) < 0.35f;
+    for (int i = 0; i < 10; i++) {
+      float a = TWO_PI * i / 10 + 0.2f;
+      boolean gap = hash01(i, 401) < 0.3f;
       if (!gap && inHalf((float) Math.sin(a), half)) {
-        float e = radians(14.0f + 1.5f * hash01(k, 53));
-        float d = 1920.0f;
-        float r = 95.0f + 40.0f * hash01(k, 57);
-        float cx = d * (float) (Math.cos(e) * Math.cos(a));
-        float cy = 130.0f - d * (float) Math.sin(e);
-        float cz = d * (float) (Math.cos(e) * Math.sin(a));
-        addToonBlob(s, cx, cy, cz, r * 1.4f, r * 0.42f, r * 1.4f, white, cx, cy + r, cz, 0.3f, true, 10, 16);
+        addCloudCard(s, a, radians(13.6f), 1960.0f, 900.0f, 6, i);
       }
     }
-
-    // Small high clouds
-    int smallCount = 10;
-    for (int c = 0; c < smallCount; c++) {
-      float a = TWO_PI * (c + 0.5f) / smallCount + 0.3f;
+    for (int i = 0; i < 12; i++) {
+      float a = TWO_PI * (i + 0.6f * hash01(i, 403)) / 12;
+      if (inHalf((float) Math.sin(a), half) && !nearSnowPeak(a)) {
+        int k = (int) (6.0f * hash01(i, 405));
+        float w = 760.0f + 240.0f * hash01(i, 407);
+        addCloudCard(s, a, radians(13.5f + 3.5f * hash01(i, 409)), 1880.0f, w, k, i + 20);
+      }
+    }
+    for (int i = 0; i < 8; i++) {
+      float a = TWO_PI * (i + 0.5f) / 8 + 0.35f;
       if (inHalf((float) Math.sin(a), half)) {
-        float e = radians(32.0f + 14.0f * hash01(c, 41));
-        float d = 1700.0f;
-        float cx = d * (float) (Math.cos(e) * Math.cos(a));
-        float cy = 130.0f - d * (float) Math.sin(e);
-        float cz = d * (float) (Math.cos(e) * Math.sin(a));
-        for (int p = 0; p < 3; p++) {
-          float along = (p - 1) * 55.0f;
-          float py = cy - ((p == 1) ? 14.0f : 0.0f);
-          addToonBlob(s, cx - (float) Math.sin(a) * along, py, cz + (float) Math.cos(a) * along,
-                      60.0f, 28.0f, 45.0f, white, cx, cy + 20.0f, cz, 0.35f, true, 8, 12);
-        }
+        float w = 300.0f + 80.0f * hash01(i, 411);
+        addCloudCard(s, a, radians(26.0f + 14.0f * hash01(i, 413)), 1650.0f, w, 7, i + 40);
       }
     }
     s.endShape();
     return s;
   }
 
-  private void addCumulus(PShape s, float a, float e, float d, float size, int seed, int white) {
-    float cx = d * (float) (Math.cos(e) * Math.cos(a));
-    float cy = 130.0f - d * (float) Math.sin(e);
-    float cz = d * (float) (Math.cos(e) * Math.sin(a));
-    float tx = -(float) Math.sin(a);
-    float tz = (float) Math.cos(a);
-    float bendY = cy - size * 0.4f;
+  // One card: bottom edge at elevation e, distance d, width w (height w / 2),
+  // facing the gallery centre. Some cards are mirrored for variety.
+  private void addCloudCard(PShape s, float a, float e, float d, float w, int k, int seed) {
+    float horizontal = d * (float) Math.cos(e);
+    float cx = horizontal * (float) Math.cos(a);
+    float cz = horizontal * (float) Math.sin(a);
+    float bottomY = 130.0f - d * (float) Math.sin(e);
+    float topY = bottomY - w * 0.5f;
+    float tx = -(float) Math.sin(a) * w * 0.5f;
+    float tz = (float) Math.cos(a) * w * 0.5f;
 
-    int basePuffs = 5 + (int) (3.0f * hash01(seed, 17));
-    for (int p = 0; p < basePuffs; p++) {
-      float fromMiddle = Math.abs(p - (basePuffs - 1) * 0.5f) / basePuffs;
-      float along = (p - (basePuffs - 1) * 0.5f) * size * 0.8f;
-      float r = size * (0.75f + 0.3f * hash01(seed * 5 + p, 19)) * (1.0f - 0.35f * fromMiddle);
-      addCloudPuff(s, cx + tx * along, cy, cz + tz * along, r, a, seed * 13 + p, cx, bendY, cz, white);
+    float u0 = (k % 2) * 0.5f + 0.002f;
+    float u1 = u0 + 0.496f;
+    float v0 = (k / 2) * 0.25f + 0.002f;
+    float v1 = v0 + 0.246f;
+    if (hash01(seed, 415) < 0.5f) {
+      float swap = u0;
+      u0 = u1;
+      u1 = swap;
     }
-    for (int p = 0; p < 3; p++) {
-      float along = (p - 1) * size * 0.75f + (hash01(seed * 7 + p, 23) - 0.5f) * size * 0.4f;
-      float r = size * (0.7f + 0.25f * hash01(seed * 11 + p, 29));
-      addCloudPuff(s, cx + tx * along, cy - size * 0.75f, cz + tz * along, r, a, seed * 17 + p, cx, bendY, cz, white);
-    }
-    if (hash01(seed, 31) > 0.35f) {
-      float r = size * 0.7f;
-      addCloudPuff(s, cx + tx * size * 0.2f, cy - size * 1.45f, cz + tz * size * 0.2f, r, a, seed * 19, cx, bendY, cz, white);
-    }
+    s.vertex(cx - tx, topY, cz - tz, u0, v0);
+    s.vertex(cx + tx, topY, cz + tz, u1, v0);
+    s.vertex(cx + tx, bottomY, cz + tz, u1, v1);
+    s.vertex(cx - tx, bottomY, cz - tz, u0, v1);
   }
 
-  // One puff plus 4 smaller bumps on its upper side that faces the gallery.
-  private void addCloudPuff(PShape s, float px, float py, float pz, float r, float a, int seed,
-                            float bendX, float bendY, float bendZ, int white) {
-    addToonBlob(s, px, py, pz, r * 1.2f, r * 0.72f, r, white, bendX, bendY, bendZ, 0.35f, true, 12, 16);
-    float inX = -(float) Math.cos(a);
-    float inZ = -(float) Math.sin(a);
-    for (int b = 0; b < 4; b++) {
-      float side = (b - 1.5f) * 0.55f + (hash01(seed, b) - 0.5f) * 0.3f;
-      float lift = 0.35f + 0.45f * hash01(seed + 3, b);
-      float bx = px + (inX * 0.55f - inZ * side) * r;
-      float bz = pz + (inZ * 0.55f + inX * side) * r;
-      float by = py - lift * r * 0.6f;
-      float br = r * (0.38f + 0.14f * hash01(seed + 7, b));
-      addToonBlob(s, bx, by, bz, br * 1.1f, br * 0.8f, br, white, bendX, bendY, bendZ, 0.35f, false, 8, 12);
+  // Draw the cloud cards unlit. Depth writing is paused so the soft transparent
+  // edges blend over each other instead of cutting holes; depth TESTING stays
+  // on, so mountains and trees in front still hide them.
+  private void drawCloudCards(boolean north, boolean south, boolean useShader) {
+    noLights();
+    if (useShader) {
+      shader(this.cloudShader);
+      this.cloudShader.set("uSunset", this.sunsetAmount);
+    }
+    hint(DISABLE_DEPTH_MASK);
+    if (north) {
+      shape(this.cloudsNorth);
+    }
+    if (south) {
+      shape(this.cloudsSouth);
+    }
+    hint(ENABLE_DEPTH_MASK);
+    if (useShader) {
+      resetShader();
     }
   }
 
@@ -1173,14 +1352,13 @@ class Room2_StudentTemplate {
     return Math.abs(offsetX) < 1.0f && offsetZ > -1.0f;
   }
 
-  // Comic-style scenery through the toon shader (lights must be on so Processing
-  // hands the shader the surface normals).
+  // Comic-style scenery. Order matters: sky, sun, land and objects first; the
+  // soft cloud cards last (they do not write depth, see drawCloudCards).
   private void drawSceneryComic(GalleryEngine engine) {
     boolean north = this.showDistantLandscape && wantNorthHalf();
     boolean south = this.showDistantLandscape && wantSouthHalf();
     float t = this.sunsetAmount;
 
-    shader(this.toonShader);
     float sx = lerp(-0.46f, -0.70f, t);
     float sy = lerp(-0.53f, -0.14f, t);
     float sz = lerp(0.71f, 0.70f, t);
@@ -1191,6 +1369,7 @@ class Room2_StudentTemplate {
     this.toonShader.set("uShadowTint", lerp(0.66f, 0.66f, t), lerp(0.70f, 0.54f, t), lerp(0.88f, 0.80f, t));
 
     // Sky: day colors from the shape, sunset gradient from the shader
+    shader(this.toonShader);
     this.toonShader.set("uMode", 2);
     if (north) {
       shape(this.skyNorth);
@@ -1198,8 +1377,17 @@ class Room2_StudentTemplate {
     if (south) {
       shape(this.skySouth);
     }
+    resetShader();
+
+    // Sun right after the sky so its glow blends with the sky
+    noLights();
+    if (south) {
+      drawSun();
+    }
+    this.roomLight.display(engine);
 
     // Painted surfaces: keep their vertex colors (only the sunset tint applies)
+    shader(this.toonShader);
     this.toonShader.set("uMode", 0);
     if (north) {
       shape(this.landNorth);
@@ -1213,21 +1401,8 @@ class Room2_StudentTemplate {
     drawGrassInWind(this.grassBand2, 2);
     drawGrassInWind(this.grassBand3, 3);
 
-    // Comic objects: hard light/shadow edge + ink outline
+    // Trees: comic light/shadow edge, darker green outline
     this.toonShader.set("uMode", 1);
-    // Clouds: lit mostly from above (white tops, lavender bellies), faint outline
-    this.toonShader.set("uUpWeight", 0.8f);
-    this.toonShader.set("uLitBias", -0.3f);
-    this.toonShader.set("uInk", 0.8f, 0.8f, 0.95f);
-    this.toonShader.set("uInkWidth", 0.08f);
-    if (north) {
-      shape(this.cloudsNorth);
-    }
-    if (south) {
-      shape(this.cloudsSouth);
-    }
-
-    // Trees: lit by the sun's direction, darker green outline
     this.toonShader.set("uUpWeight", 0.25f);
     this.toonShader.set("uLitBias", 0.0f);
     this.toonShader.set("uInk", 0.35f, 0.42f, 0.38f);
@@ -1239,6 +1414,7 @@ class Room2_StudentTemplate {
       shape(this.treesSouth);
     }
 
+    // Houses, windmill tower, pond, rocks: comic shading, no outline
     this.toonShader.set("uUpWeight", 0.1f);
     this.toonShader.set("uInkWidth", 0.0f);
     if (north) {
@@ -1250,34 +1426,32 @@ class Room2_StudentTemplate {
     shape(this.meadowProps);
     resetShader();
 
-    // Sun (unlit, drawn after the sky so its glow blends with the sky)
-    noLights();
-    if (south) {
-      drawSun();
-    }
+    drawCloudCards(north, south, true);
     this.roomLight.display(engine);
     if (north) {
       drawWindmillSails();
     }
   }
 
-  // Fallback without the shader file: painted parts and clouds unlit (plain
-  // white), trees/houses/rocks shaded by Processing's normal lights.
-  // No sunset colors, but nothing breaks.
+  // Fallback without the shader files: painted parts and clouds unlit,
+  // trees/houses/rocks shaded by Processing's normal lights. No sunset colors,
+  // but nothing breaks.
   private void drawSceneryPlain(GalleryEngine engine) {
     boolean north = this.showDistantLandscape && wantNorthHalf();
     boolean south = this.showDistantLandscape && wantSouthHalf();
     noLights();
     if (north) {
       shape(this.skyNorth);
-      shape(this.landNorth);
-      shape(this.cloudsNorth);
     }
     if (south) {
       shape(this.skySouth);
-      shape(this.landSouth);
-      shape(this.cloudsSouth);
       drawSun();
+    }
+    if (north) {
+      shape(this.landNorth);
+    }
+    if (south) {
+      shape(this.landSouth);
     }
     shape(this.meadowGround);
     drawGrassInWind(this.grassBand0, 0);
@@ -1296,6 +1470,9 @@ class Room2_StudentTemplate {
       shape(this.buildingsSouth);
     }
     shape(this.meadowProps);
+
+    drawCloudCards(north, south, false);
+    this.roomLight.display(engine);
   }
 
   private void drawSteppingStone(int zPos) {

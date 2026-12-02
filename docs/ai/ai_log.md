@@ -183,3 +183,21 @@
   - **Accepted**: `File.exists()` guard + plain-lighting fallback so a merge without the `data/` folder cannot crash the museum; tested by deleting the shader files in a scratch copy.
   - **Rejected**: inverted-hull outlines (needs face-culling through low-level OpenGL calls; rim-based ink in the shader is simpler and safe).
   - **Tuned after screenshots**: fish-scale cloud outlines, mostly-lavender backlit clouds, muddy sunset trees, red trunks, storm-gray fallback clouds.
+
+---
+
+## Entry 9 — 2026-12-02 · Painted Cloud Cards
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompts</summary>
+
+  1. *"云还是不够精细，看起来就像一个一个球，做得更一体化，过渡更柔和一点的，然后增加手绘的边缘纹理。后面的山地都是贴图比较空，可能等艺术生出完东西之后，我们可以再添加一些装饰"*
+  2. *"我觉得现在云挺好的了，就是山那个贴图实在是太丑了"* (clouds accepted; mountains next)
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: clouds as procedurally painted textures on camera-facing cards (how anime backgrounds treat clouds) instead of more 3D puffs; generated in code so no image asset is needed.
+  - **Accepted**: no arrays — density stored in a `PImage`, read with `get()`.
+  - **Rejected**: drawing density with Java2D `blendMode(ADD)` sprites (renderer-dependent); manual stamping is deterministic.
