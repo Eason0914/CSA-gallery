@@ -8,23 +8,27 @@
 - **Asset Subfolder**: `data/new_gallery/`
 - **Room Class Name**: `Room2_StudentTemplate` *(keep starter contract name unless teacher requests rename)*
 - **Room Title**: `Sala II: Team new Gallery() - Curatorial Preview` *(awaiting Art Team final theme title; ASCII only)*
-- **Curator Names**: `Curated by: Team new Gallery() (Eason & AP 2D Art)` *(awaiting Art Team member names)*
+- **Curator Names**: `Curated by: cy & qxy (AP 2D Art), Eason (AP CSA)` *(full names TBD)*
 - **Art-Side Final Decision Maker**: `<TBD>`
 - **Curatorial Theme** *(direction agreed 2026-12-02, details may shift)*: a semi-open **meadow gallery** with no surrounding walls. Story arc: human overdevelopment takes over nature -> over time plants swallow what humans built -> a mysterious process -> symbiosis and balance.
 - **Scene Style**: stylized grass like the art team's reference picture (dark green roots, yellow-green / dry tips, soft blue-gray sky, rolling hills); artworks on freestanding V-shaped folding screens and statues on cube plinths (Lacey's sketch). Screenshots: `docs/screenshots/20261202_*.jpg`.
 - **Lighting Mood / Preset**: sunny daylight (11-arg `GalleryLight`, ambient `166,168,160`, sun `196,186,156`, light at `y = -1500`, intensity `0.95f`); blue sky with white cumulus clouds, a sun in the South-West, green mountains around the horizon (revised 2026-12-02 per Eason); `[L]` cycles day -> golden hour -> sunset -> dusk
 
 ## 2. Room Coordinate Map (`X ∈ [-500, +500]`, `Z ∈ [-600, +600]`)
-> Keep North (`Z=-600, X∈[-90,+90]`) & South (`Z=+600, X∈[-90,+90]`) doorway openings and center aisle (`X∈[-100,+100]`) completely unobstructed.
+> Layout from the art team's top-view sketch (2026-12-03): **cy** and **qxy** share this room. Visitors enter at the South gate, follow a stone ring path around the two sculptures, and leave through the North gate. North (`Z=-600, X∈[-90,+90]`) & South (`Z=+600, X∈[-90,+90]`) doorways stay open; statues keep `X∈[-100,+100]` clear.
 
-| Slot | Type | Title (≤30 chars) | Asset Path (`data/new_gallery/...`) | Pixel Size / Aspect | 3D Position `(x, y, z)` / Wall | Frame `(w × h)` / Pedestal & Speed | Copyright / Source |
+| Owner | Slot (Room field) | Type | Title (≤30 chars) | Asset Path (`data/new_gallery/...`) | Pixel Size / Aspect | 3D Position `(x, y, z)` / Wall | Frame `(w × h)` / Pedestal & Speed |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| West Wall | Painting | `West Wall Preview (Slot 1)` *(TBD)* | `new_gallery/placeholder_west.jpg` | `1200×800` (3:2) | `(-492, -15, 0)` `WEST` | `270 × 180` | Placeholder |
-| East Wall | Painting | `East Wall Preview (Slot 2)` *(TBD)* | `new_gallery/placeholder_east.jpg` | `1200×800` (3:2) | `(+492, -15, 0)` `EAST` | `270 × 180` | Placeholder |
-| North-West | Painting | `North-West Preview (Slot 3)` *(TBD)* | `new_gallery/placeholder_north_left.jpg` | `800×1000` (4:5) | `(-295, -20, -592)` `NORTH` | `160 × 200` | Placeholder |
-| North-East | Painting | `North-East Preview (Slot 4)` *(TBD)* | `new_gallery/placeholder_north_right.jpg` | `1200×800` (3:2) | `(+295, -10, -592)` `NORTH` | `225 × 150` | Placeholder |
-| West Floor | Statue | `West Sculpture Preview` *(TBD)* | `MEDICI_BUST` *(placeholder)* | Built-in marble | `(-200, floor, +340)` | `BLOCK`, `+20 deg/s` | Built-in |
-| East Floor | Statue | `East Sculpture Preview` *(TBD)* | `PORPHYRY_URN` *(placeholder)* | Built-in porphyry | `(+200, floor, +340)` | `BLOCK`, `+30 deg/s` *(overloaded ctor)* | Built-in |
+| cy | North-West (`northLeftPainting`) | Painting | `cy 2D #1 (North-West)` *(TBD)* | `placeholder_cy_1.jpg` | `800×1000` (4:5) | `(-295, -20, -592)` `NORTH` | `160 × 200` |
+| cy | West, north (`westPainting`) | Painting | `cy 2D #2 (West, north)` *(TBD)* | `placeholder_cy_2.jpg` | `1200×800` (3:2) | `(-492, -15, -210)` `WEST` | `270 × 180` |
+| cy | West, south (`westSouthPainting`, returned by `getNorthRightPainting()`) | Painting | `cy 2D #3 (West, south)` *(TBD)* | `placeholder_cy_3.jpg` | `1200×800` (3:2) | `(-492, -15, +290)` `WEST` | `270 × 180` |
+| qxy | East (`eastPainting`) | Painting | `qxy 2D #1 (East)` *(TBD)* | `placeholder_qxy_1.jpg` | `1200×800` (3:2) | `(+492, -15, 0)` `EAST` | `270 × 180` |
+| cy | West statue (`westFloorStatue`) | Statue | `cy 3D Work` *(TBD, Meshy scan)* | `MEDICI_BUST` *(placeholder)* | Built-in | `(-200, floor, 0)` | `BLOCK`, `+20 deg/s` |
+| qxy | East statue (`eastFloorStatue`) | Statue | `qxy 3D Work` *(TBD, Meshy scan)* | `PORPHYRY_URN` *(placeholder)* | Built-in | `(+200, floor, 0)` | `BLOCK`, `+30 deg/s` *(overloaded ctor)* |
+
+- **Stone ring path**: oval, radius 320 (E-W) × 360 (N-S), centred on the room, 28 stones; 4 stones link it to each gate. Grass grows on the path too, ~35% shorter.
+- **Viewing zones**: the two West screens are 500 apart (no card overlap). Statues are 400 apart (no overlap). Each statue card (radius 195) can take over a small part of the nearest painting's zone (radius 250) when a visitor steps toward the statue — expected with sculptures in the middle.
+- **Minimap note**: the engine's minimap draws fixed gold marks at the 4 canonical slots (W centre, E centre, NW, NE); our NE slot is empty and the West wall holds two works. Cosmetic only (teacher engine, not changed).
 
 ## 3. Customization Requests & Tier Decisions (L1 / L2 / L3)
 | Date | Requested By | Request Description | Tier (`L1`/`L2`/`L3`) | Decision & Compromise | Status |
@@ -38,6 +42,7 @@
 | 2026-12-02 | Eason | The mountains look ugly (blurry green texture) | L1 code + shader renamed to `paint_*.glsl` | Mountains are now two painted panorama rings like layered anime background boards: far range (r 2150, 3 ridge layers, snowy peaks with rock streaks, blue haze) and near forest range (r 1900, 2 layers, tree-line silhouettes). Light/shadow follows small ridges near the top and whole mountain masses lower down. 3D land keeps only the valley and foothills. Both rings stay beyond r 1900 (past any neighbour's far wall). More decoration to come after the art team delivers. | Built v6 |
 | 2026-12-02 | Art Team (via Eason) | Blunt-tipped grass: pointed blades look too fragmented | L1 | Blades stay almost equally wide to the top and end in a small rounded cap; blades widened (1.8-2.8 instead of 1.1-1.9). Same density, colors and wind. | Built |
 | 2026-12-02 | Art Team (via Eason) | Grass and ground have an obvious color difference; growth and ground too even; wants Ghibli-like grass (2 reference images) | L1 | One shared meadow color field now colors ground, grass and nearby land (grass roots = ground tone, sunlit tips). Ground is a painted texture with brush strokes on a mesh with gentle mounds (flat on path, doorways, pedestals, screens, edges). Tufts grow in clumps from a growth field (lush tall clumps vs short thin patches showing ground), 2-5 blades fanning out and combed by a local wind direction, ~15% darker clumps. | Built |
+| 2026-12-03 | Art Team (cy & qxy, via Eason) | New layout from a top-view sketch: cy (3 × 2D + 1 × 3D) and qxy (1 × 2D + 1 × 3D) share the room; sculptures in the middle, stone path circling them from the South gate to the North gate; grass between the stones, a bit shorter | L1 (painting/statue placement + decor) | Done as sketched. Kept 4 paintings + 2 statues (rubric). NE slot left empty and a second West screen added; the 4th Painting field keeps the teacher getter name `getNorthRightPainting()`. New labeled placeholders per artist. | Built |
 | 2026-12-02 | Art Team | Sculpture idea: birds/fish hung from above by threads hitting a man-made object | Pending | Engine scales every `.obj` to 115 units on a floor pedestal, so a hanging piece must be scanned/modelled as ONE object including its frame. To discuss before Dec 5. | Open |
 
 ## 4. Key Milestones (Agreed)

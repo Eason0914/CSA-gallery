@@ -254,3 +254,22 @@
   - **Accepted**: painted ground texture + bumped mesh, with bumps forced flat wherever objects stand or visitors walk on the path/doorways (no collision or placement change).
   - **Accepted**: growth field, fan-out + comb leaning, blade face turned perpendicular to its lean so blades bend over their flat side.
   - **Not done**: grass collision / walking through clumps (visual only, as before).
+
+---
+
+## Entry 13 — 2026-12-03 · Shared cy/qxy Layout + Stone Ring Path
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompts</summary>
+
+  1. *"就是3d那东西在中间，然后那个石板路就绕这个东西一圈（那个石径上除了石板的部分也放草吧（可以略微比两边的草矮一点"*
+  2. *"cy和qxy是共用一个房间的，里面有cy的3个2d一个3d，和qxy的1个2d和一个3d。按图片这个俯视图安排"* (+ top-view sketch: yellow = path, green = 2D, blue = 3D, red = cy, black = qxy)
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: sketch layout as drawn; 4 Painting + 2 Statue fields kept for the rubric; 4th painting = second West screen (NE slot empty).
+  - **Accepted**: ring path built with `for` loops (28 ring stones, 4 + 4 gate stones) and helper methods (`ringStoneX/Z`, `pathDistance`, `onSteppingStone`, `nearScreenSlot`), all private, no arrays.
+  - **Kept**: teacher getter names; North/South doorways and centre aisle clear.
+  - **Mistake + fix**: `python3 -I` hid the PIL module; the chained `git rm` still deleted the old placeholders. Regenerated the new ones immediately; nothing was lost (old files are in Git history).
