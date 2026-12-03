@@ -81,3 +81,9 @@ Day 8 Follow-up 1 (2026-12-03) | Milestone: Muted Painted Grass Colors
 - Technical Setbacks & Fixes: None; colors only, same geometry count and same shaders.
 - Collaboration Notes: Request + references from the AP 2D Art team via Eason; before/after image saved in docs/screenshots for the art team.
 - Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; Processing CLI run (3 views) ~49-51 fps, no console errors.
+
+Day 8 Follow-up 2 (2026-12-03) | Milestone: Oil-Paint Look for the Landscape
+- Done: Art team asked for blurrier, oil-painting-like grass. Added data/new_gallery/oil_frag.glsl, a smooth Kuwahara filter (for each pixel: average 4 overlapping 5x5-sample windows and blend them, trusting the windows with the least color variation most; flat areas become soft dabs, big edges stay). Room 2 calls filter() on the screen right after drawing sky, land, grass, stone path and stumps, and before the screens, paintings and statues, so only the landscape is painted and the artworks stay sharp.
+- Technical Setbacks & Fixes: filter() repaints everything already on screen, so it runs only when Room 2 is the visitor's room (checked with modelX/modelZ = 0, the room drawn first); as a neighbour through a doorway it is skipped so Room 1 is never blurred. filter() keeps the depth buffer, so later objects are still hidden behind grass; side effect: grass directly in front of pedestals/screens keeps a crisp outline. Optional like the other shaders: skipped if the file is missing; switch oilPaintLook.
+- Collaboration Notes: Request from the AP 2D Art team via Eason. Merge risk noted in design_contract (if another room is drawn before ours in the same frame).
+- Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; 14-view screenshot run ~48-52 fps (Room 1 view, sunset view OK); fallback run without shader files OK.

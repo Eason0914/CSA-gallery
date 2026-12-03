@@ -68,6 +68,8 @@ class Room2_StudentTemplate {
   private PShader toonShader;
   private PShader paintShader;
   private boolean shaderReady;
+  private PShader oilShader;
+  private boolean oilPaintLook = true;   // false = sharp grass, no oil-paint filter
   private float sunsetAmount;   // 0 = midday, 1 = full sunset
 
   // === STUDENT TODO 2 (AP CSA Unit 3: Constructor & Overloading) ===
@@ -210,6 +212,12 @@ class Room2_StudentTemplate {
       this.toonShader = loadShader("new_gallery/toon_frag.glsl", "new_gallery/toon_vert.glsl");
       this.paintShader = loadShader("new_gallery/paint_frag.glsl", "new_gallery/paint_vert.glsl");
     }
+    // Oil-paint filter for the landscape (also optional: skipped if the file is missing)
+    File oilFrag = new File(engine.app.dataPath("new_gallery/oil_frag.glsl"));
+    if (this.oilPaintLook && oilFrag.exists()) {
+      this.oilShader = loadShader("new_gallery/oil_frag.glsl");
+      this.oilShader.set("uSpacing", 1.6f);
+    }
     this.sunsetAmount = 0.0f;
     this.meadowGround = buildMeadowGround(paintMeadowGround());
     this.meadowProps = buildMeadowProps();
@@ -252,6 +260,10 @@ class Room2_StudentTemplate {
       drawRuinedStump(xPos, -572.0f, xPos);
     }
 
+    // Turn everything drawn so far (sky, land, grass, path) into soft oil-paint
+    // strokes. The screens, paintings and statues come after, so they stay sharp.
+    applyOilPaintLook();
+
     // Folding screens behind the 4 paintings (V-shaped, from Lacey's sketch)
     // (y, frame width, frame height must match each Painting's constructor values)
     drawFoldingScreen(this.northLeftPainting, -20.0f, 160.0f, 200.0f, 0.0f, -1);
@@ -279,6 +291,18 @@ class Room2_StudentTemplate {
     }
     if (this.eastFloorStatue != null) {
       this.eastFloorStatue.display(engine);
+    }
+  }
+
+  // filter() repaints the whole screen as it is right now, so it is only used
+  // when our room is the visitor's room (drawn first, at the origin). As a
+  // neighbour seen through a doorway the other room is already on screen and
+  // must not be blurred, so then we skip it. filter() keeps the depth buffer,
+  // so things drawn afterwards are still hidden behind the grass correctly.
+  private void applyOilPaintLook() {
+    boolean visitorRoom = Math.abs(modelX(0, 0, 0)) < 1.0f && Math.abs(modelZ(0, 0, 0)) < 1.0f;
+    if (this.oilShader != null && visitorRoom) {
+      filter(this.oilShader);
     }
   }
 

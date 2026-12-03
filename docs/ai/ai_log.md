@@ -290,3 +290,20 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: new muted palette in `meadowColor()` (ground + grass + nearby land all follow it), patch-based tuft shading, smaller root-to-tip gradient, wider blades, ~10% shorter ordinary grass, rarer muted flowers.
   - **Rejected for now**: distance fog in the shader, because the far land already has haze painted in and would be hazed twice.
+
+---
+
+## Entry 15 — 2026-12-03 · Oil-Paint Look (Kuwahara Filter)
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"草要更模糊，油画的感觉"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: screen-space smooth Kuwahara filter (`oil_frag.glsl`) via Processing `filter(PShader)` in the middle of `display()`: scenery before it, artworks after it. No teacher file changed.
+  - **Accepted**: guard so it only runs in the visitor's room, plus missing-file fallback and an on/off field.
+  - **Rejected**: plain Gaussian blur (looks out of focus, not painted); blurring the artworks too (they must stay readable); clearing depth after the filter (would let Room 1 draw over our foreground grass).
