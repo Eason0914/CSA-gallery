@@ -403,13 +403,15 @@ class Room2_StudentTemplate {
   // ---- One shared meadow color field -----------------------------------------
   // Ground, grass and the nearby land all take their color from here, so every
   // grass tuft grows out of ground of the same hue (no visible two-layer look).
-  // Big soft patches: deep green, fresh green, sunny yellow-green, dry olive.
+  // Big soft patches of muted, painted greens (art team reference photos):
+  // deep olive, olive green, sunny yellow-olive, dry straw. Kept low in
+  // saturation so the meadow reads as painted grass, not bright lawn green.
   private int meadowColor(float x, float z) {
     float big = brushNoise(x / 160.0f + 3.0f, z / 160.0f + 3.0f, 91);
     float sunny = valueNoise(x / 60.0f + 5.0f, z / 60.0f + 5.0f, 92);
-    int c = lerpColor(color(74, 132, 48), color(112, 170, 60), big);
-    c = lerpColor(c, color(156, 184, 74), smooth01(0.55f, 0.85f, sunny) * 0.6f);
-    return lerpColor(c, color(178, 174, 98), meadowDry(x, z) * 0.65f);
+    int c = lerpColor(color(76, 102, 40), color(110, 134, 52), big);
+    c = lerpColor(c, color(150, 152, 74), smooth01(0.55f, 0.85f, sunny) * 0.6f);
+    return lerpColor(c, color(164, 150, 92), meadowDry(x, z) * 0.6f);
   }
 
   // 0..1: how dry / straw-colored the meadow is around (x, z).
@@ -487,15 +489,15 @@ class Room2_StudentTemplate {
     float pick = hash01((int) Math.floor((x + z * 0.35f) / 130.0f), (int) Math.floor((z - x * 0.35f) / 110.0f));
     int field;
     if (pick < 0.3f) {
-      field = color(150, 204, 84);
+      field = color(140, 178, 80);
     } else if (pick < 0.55f) {
-      field = color(112, 178, 62);
+      field = color(108, 150, 60);
     } else if (pick < 0.75f) {
-      field = color(206, 202, 112);
+      field = color(192, 184, 108);
     } else if (pick < 0.9f) {
-      field = color(88, 152, 56);
+      field = color(86, 130, 54);
     } else {
-      field = color(58, 114, 46);
+      field = color(60, 104, 46);
     }
     c = lerpColor(c, field, valley * 0.85f);
 
@@ -1522,17 +1524,19 @@ class Room2_StudentTemplate {
     if (bare && !tall && onPath < 0.5f) {
       return;
     }
-    float heightScale = 0.55f + 0.85f * growth;
+    float heightScale = 0.55f + 0.75f * growth;
 
     int ground = meadowColor(x, z);
     float dry = meadowDry(x, z);
-    float tuftShade = 0.9f + 0.2f * hash01(gx * 7 + 3, gz * 11 + 5);
-    if (hash01(gx * 13 + 7, gz * 3 + 9) < 0.15f) {
-      tuftShade = tuftShade * 0.78f;   // some darker clumps, like the reference
-    }
-    int baseC = scaleColor(ground, 0.72f * tuftShade);
-    int midC = scaleColor(ground, 1.02f * tuftShade);
-    int tipC = lerpColor(scaleColor(ground, 1.18f * tuftShade), color(232, 226, 150), 0.2f + 0.35f * dry);
+    // Light and shade come in soft patches about 25 units wide (neighbouring
+    // tufts share them), like big brush strokes, instead of every tuft being
+    // randomly lighter or darker (that looked speckled and "broken up").
+    float patch = valueNoise(x / 24.0f + 23.0f, z / 24.0f + 23.0f, 100);
+    float tuftShade = 0.82f + 0.3f * patch + 0.06f * (hash01(gx * 7 + 3, gz * 11 + 5) - 0.5f);
+    // Small root-to-tip change: the reference grass is nearly one tone per clump
+    int baseC = scaleColor(ground, 0.8f * tuftShade);
+    int midC = scaleColor(ground, 1.0f * tuftShade);
+    int tipC = lerpColor(scaleColor(ground, 1.08f * tuftShade), color(186, 176, 112), 0.08f + 0.25f * dry);
 
     float combAngle = 0.8f + 1.2f * valueNoise(x / 200.0f + 19.0f, z / 200.0f + 19.0f, 99);
     float baseY = 129.5f - meadowBump(x, z);
@@ -1551,7 +1555,7 @@ class Room2_StudentTemplate {
         height = 6.0f + 8.0f * h1;
       } else {
         // On the stone path the grass is a little shorter than on either side
-        height = (14.0f + 14.0f * h1) * heightScale * (1.0f - 0.35f * onPath);
+        height = (13.0f + 12.0f * h1) * heightScale * (1.0f - 0.35f * onPath);
       }
       tallest = Math.max(tallest, height);
 
@@ -1561,7 +1565,7 @@ class Room2_StudentTemplate {
       float leanX = (float) Math.cos(out) * lean * 0.65f + (float) Math.cos(combAngle) * lean * 0.45f;
       float leanZ = (float) Math.sin(out) * lean * 0.65f + (float) Math.sin(combAngle) * lean * 0.45f;
       float leanDir = (float) Math.atan2(leanZ, leanX);
-      float width = 1.8f + 1.0f * h2;
+      float width = 2.6f + 1.4f * h2;   // wider ribbons read as soft masses
 
       float bx = x + (float) Math.cos(out) * 1.5f;
       float bz = z + (float) Math.sin(out) * 1.5f;
@@ -1569,19 +1573,20 @@ class Room2_StudentTemplate {
       addBlade(s, bx, bz, baseY, height, width, leanDir + HALF_PI, leanX, leanZ, baseC, bladeMid, tipC);
     }
 
-    // About 1 tuft in 20 carries a tiny white, yellow or pink wildflower.
+    // About 1 tuft in 60 carries a tiny muted cream, yellow or pink wildflower
+    // (pure white dots looked like confetti against the muted grass).
     float flowerPick = hash01(gx * 37 + 3, gz * 41 + 5);
-    if (flowerPick < 0.05f && !tall) {
+    if (flowerPick < 0.017f && !tall) {
       int petal;
       float kind = hash01(gx * 43, gz * 47);
-      if (kind < 0.65f) {
-        petal = color(252, 252, 246);
-      } else if (kind < 0.95f) {
-        petal = color(250, 226, 110);
+      if (kind < 0.5f) {
+        petal = color(226, 220, 186);
+      } else if (kind < 0.9f) {
+        petal = color(218, 194, 104);
       } else {
-        petal = color(240, 190, 210);
+        petal = color(210, 168, 178);
       }
-      addFlower(s, x, baseY - tallest * 0.8f, z, 1.5f, petal);
+      addFlower(s, x, baseY - tallest * 0.8f, z, 1.3f, petal);
     }
   }
 

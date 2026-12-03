@@ -273,3 +273,20 @@
   - **Accepted**: ring path built with `for` loops (28 ring stones, 4 + 4 gate stones) and helper methods (`ringStoneX/Z`, `pathDistance`, `onSteppingStone`, `nearScreenSlot`), all private, no arrays.
   - **Kept**: teacher getter names; North/South doorways and centre aisle clear.
   - **Mistake + fix**: `python3 -I` hid the PIL module; the chained `git rm` still deleted the old placeholders. Regenerated the new ones immediately; nothing was lost (old files are in Git history).
+
+---
+
+## Entry 14 — 2026-12-03 · Muted Painted Grass Colors
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"是这些草颜色太亮还是都太高了吗（感觉甚是突兀，就是艺术生说想把草做成照片的样子"* (+ 2 stylized-grass reference renders)
+
+  </details>
+- **Analysis**: rendered a before view and compared it with the references. Ours: saturated lime green, bright yellow-white tips, every tuft randomly lighter/darker, white flower dots, thin blades. References: muted olive greens, nearly one tone per clump, light/shade in big soft patches, wide ribbon blades. Height was close enough.
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: new muted palette in `meadowColor()` (ground + grass + nearby land all follow it), patch-based tuft shading, smaller root-to-tip gradient, wider blades, ~10% shorter ordinary grass, rarer muted flowers.
+  - **Rejected for now**: distance fog in the shader, because the far land already has haze painted in and would be hazed twice.
