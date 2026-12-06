@@ -344,3 +344,20 @@
   - **Accepted**: real blades, short/wide/dense; root color = ground paint; patch colors shared by neighbours; one light value (mound slope) for ground and grass; no new shader.
   - **Fixed**: wind-stripe seams (ping-pong band order, smaller phase steps) and grid-line stripes from a too-short slope measurement.
   - **Not needed yet**: AI-generated or code-painted ground art (kept as the next step if the art team wants more painterly color patches).
+
+---
+
+## Entry 18 — 2026-12-06 · Softer Meadow, No Trees, Olive Hills
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompts</summary>
+
+  1. *"草的颜色过度要更柔和，有些画框旁边的草要和地面齐平。后面不用有树，那个山的颜色贴近草地"*
+  2. *"画框旁边的草要和旁边的草齐平，我说错了"* (correction while the change was in progress)
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: wider, gentler meadow color blends; trees removed; hills/fields/haze in the meadow's olive palette; smooth distance-based fades near the screens.
+  - **Reverted before commit**: grass flush with the ground beside the screens (user correction: it should match the surrounding grass).

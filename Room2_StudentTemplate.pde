@@ -54,8 +54,6 @@ class Room2_StudentTemplate {
   private PShape midRangeSouth;
   private PShape cloudsNorth;
   private PShape cloudsSouth;
-  private PShape treesNorth;
-  private PShape treesSouth;
   private PShape buildingsNorth;
   private PShape buildingsSouth;
   private PShape meadowGround;
@@ -194,8 +192,6 @@ class Room2_StudentTemplate {
     PImage cloudAtlas = buildCloudAtlas();
     this.cloudsNorth = buildCloudCards(-1, cloudAtlas);
     this.cloudsSouth = buildCloudCards(1, cloudAtlas);
-    this.treesNorth = buildTrees(-1);
-    this.treesSouth = buildTrees(1);
     this.buildingsNorth = buildBuildings(-1);
     this.buildingsSouth = buildBuildings(1);
 
@@ -343,11 +339,11 @@ class Room2_StudentTemplate {
   }
 
   // ==========================================================================
-  // ANIME-STYLE LANDSCAPE (reference video): bright meadow -> valley with
-  // patchwork fields, trees, a village and a windmill -> forested green
-  // mountains -> snowy peaks, under a saturated blue sky with big cumulus clouds.
-  // Trees, rocks and houses are drawn through a small toon shader
-  // (data/new_gallery/toon_*.glsl): hard light/shadow edges + ink outlines.
+  // ANIME-STYLE LANDSCAPE (reference video): soft olive meadow -> valley with
+  // patchwork fields, a village and a windmill -> grassy olive hills -> snowy
+  // peaks, under a blue sky with big cumulus clouds. No trees (art team).
+  // Rocks and houses are drawn through a small toon shader
+  // (data/new_gallery/toon_*.glsl): hard light/shadow edges.
   // Clouds and the two mountain ranges are painted textures generated at start-up
   // (data/new_gallery/paint_*.glsl recolors them for sunset).
   // ==========================================================================
@@ -392,13 +388,17 @@ class Room2_StudentTemplate {
     return onRingStone || onGateStone;
   }
 
-  // Is (x, z) in front of one of the 4 painting screens? (short grass, flat ground)
-  private boolean nearScreenSlot(float x, float z) {
-    boolean westScreens = x < -380.0f && (Math.abs(z + 210.0f) < 200.0f || Math.abs(z - 290.0f) < 200.0f);
-    boolean eastScreen = x > 380.0f && Math.abs(z) < 200.0f;
-    boolean northWestScreen = z < -470.0f && Math.abs(x + 295.0f) < 200.0f;
-    return westScreens || eastScreen || northWestScreen;
+  // Distance from (x, z) to the nearest painting screen's footprint (the strip
+  // beside and in front of it). Used for smooth fades instead of hard boxes.
+  private float screenDistance(float x, float z) {
+    float west1 = dist(0.0f, 0.0f, Math.max(0.0f, x + 410.0f), Math.max(0.0f, Math.abs(z + 210.0f) - 150.0f));
+    float west2 = dist(0.0f, 0.0f, Math.max(0.0f, x + 410.0f), Math.max(0.0f, Math.abs(z - 290.0f) - 150.0f));
+    float east = dist(0.0f, 0.0f, Math.max(0.0f, 410.0f - x), Math.max(0.0f, Math.abs(z) - 150.0f));
+    float northWest = dist(0.0f, 0.0f, Math.max(0.0f, Math.abs(x + 295.0f) - 100.0f), Math.max(0.0f, z + 510.0f));
+    return Math.min(Math.min(west1, west2), Math.min(east, northWest));
   }
+
+
 
   // ---- One shared meadow color field -----------------------------------------
   // Ground, grass and the nearby land all take their color from here, so every
@@ -407,16 +407,17 @@ class Room2_StudentTemplate {
   // deep olive, olive green, sunny yellow-olive, dry straw. Kept low in
   // saturation so the meadow reads as painted grass, not bright lawn green.
   private int meadowColor(float x, float z) {
-    float big = brushNoise(x / 160.0f + 3.0f, z / 160.0f + 3.0f, 91);
-    float sunny = valueNoise(x / 60.0f + 5.0f, z / 60.0f + 5.0f, 92);
-    int c = lerpColor(color(76, 102, 40), color(110, 134, 52), big);
-    c = lerpColor(c, color(150, 152, 74), smooth01(0.55f, 0.85f, sunny) * 0.6f);
-    return lerpColor(c, color(164, 150, 92), meadowDry(x, z) * 0.6f);
+    // Wide, gentle blends (soft transitions between the color patches)
+    float big = valueNoise(x / 220.0f + 3.0f, z / 220.0f + 3.0f, 91);
+    float sunny = valueNoise(x / 120.0f + 5.0f, z / 120.0f + 5.0f, 92);
+    int c = lerpColor(color(84, 108, 44), color(112, 134, 54), big);
+    c = lerpColor(c, color(146, 150, 74), smooth01(0.3f, 1.0f, sunny) * 0.5f);
+    return lerpColor(c, color(160, 150, 92), meadowDry(x, z) * 0.45f);
   }
 
   // 0..1: how dry / straw-colored the meadow is around (x, z).
   private float meadowDry(float x, float z) {
-    return smooth01(0.62f, 0.85f, valueNoise(x / 110.0f + 7.0f, z / 110.0f + 7.0f, 93));
+    return smooth01(0.45f, 1.0f, valueNoise(x / 160.0f + 7.0f, z / 160.0f + 7.0f, 93));
   }
 
   private int scaleColor(int c, float f) {
@@ -437,7 +438,7 @@ class Room2_StudentTemplate {
     float edgeFade = (1.0f - smooth01(430.0f, 490.0f, Math.abs(x))) * (1.0f - smooth01(530.0f, 590.0f, Math.abs(z)));
     float pathFlat = smooth01(25.0f, 60.0f, pathDistance(x, z));
     float pedestalFlat = smooth01(55.0f, 90.0f, Math.min(dist(x, z, -200.0f, 0.0f), dist(x, z, 200.0f, 0.0f)));
-    float screenFlat = nearScreenSlot(x, z) ? 0.0f : 1.0f;
+    float screenFlat = smooth01(10.0f, 70.0f, screenDistance(x, z));
     return 9.0f * mound * edgeFade * pathFlat * pedestalFlat * screenFlat;
   }
 
@@ -489,15 +490,15 @@ class Room2_StudentTemplate {
     float pick = hash01((int) Math.floor((x + z * 0.35f) / 130.0f), (int) Math.floor((z - x * 0.35f) / 110.0f));
     int field;
     if (pick < 0.3f) {
-      field = color(140, 178, 80);
+      field = color(146, 150, 74);
     } else if (pick < 0.55f) {
-      field = color(108, 150, 60);
+      field = color(110, 132, 54);
     } else if (pick < 0.75f) {
-      field = color(192, 184, 108);
+      field = color(166, 154, 94);
     } else if (pick < 0.9f) {
-      field = color(86, 130, 54);
+      field = color(94, 116, 50);
     } else {
-      field = color(60, 104, 46);
+      field = color(80, 102, 44);
     }
     c = lerpColor(c, field, valley * 0.85f);
 
@@ -508,9 +509,9 @@ class Room2_StudentTemplate {
     if (forestPatch) {
       forest = Math.max(forest, slopes * 0.85f * (1.0f - smooth01(450.0f, 600.0f, h)));
     }
-    int forestC = (hash01((int) (x / 23.0f), (int) (z / 23.0f)) > 0.7f) ? color(58, 116, 58) : color(34, 82, 44);
+    int forestC = (hash01((int) (x / 23.0f), (int) (z / 23.0f)) > 0.7f) ? color(96, 114, 52) : color(76, 96, 44);
     c = lerpColor(c, forestC, forest);
-    c = lerpColor(c, color(122, 170, 98), smooth01(450.0f, 600.0f, h) * (1.0f - smooth01(620.0f, 720.0f, h)));
+    c = lerpColor(c, color(136, 146, 86), smooth01(450.0f, 600.0f, h) * (1.0f - smooth01(620.0f, 720.0f, h)));
     c = lerpColor(c, color(136, 134, 156), smooth01(620.0f, 700.0f, h));
     c = lerpColor(c, color(248, 250, 255), smooth01(720.0f, 770.0f, h));
 
@@ -518,7 +519,7 @@ class Room2_StudentTemplate {
     c = color(red(c) * lit, green(c) * lit, blue(c) * lit);
 
     float haze = (float) Math.pow(smooth01(700.0f, 2050.0f, r), 1.3) * 0.4f;
-    return lerpColor(c, color(176, 204, 224), haze);
+    return lerpColor(c, color(180, 194, 196), haze);
   }
 
   // Half of a saturated blue sky dome (radius 2200): half = +1 is the South half
@@ -739,7 +740,7 @@ class Room2_StudentTemplate {
     float unitsPerPx = (bottomY - topY) / h;
     float sunAx = (float) Math.cos(PI * 0.68f);
     float sunAz = (float) Math.sin(PI * 0.68f);
-    int haze = far ? color(176, 204, 226) : color(162, 198, 210);
+    int haze = far ? color(182, 198, 200) : color(176, 186, 160);
     int layers = far ? 3 : 2;
 
     PImage img = createImage(w, h, ARGB);
@@ -767,7 +768,7 @@ class Room2_StudentTemplate {
 
         for (int y = 0; y < h; y++) {
           float alt = 130.0f - (topY + (y + 0.5f) * unitsPerPx);
-          float treeBumps = far ? 0.0f : (valueNoise(x / 1.6f, layer * 7.0f, 70 + layer) - 0.5f) * 9.0f;
+          float treeBumps = 0.0f;   // smooth grassy ridges (no tree tops)
           float edgeWobble = (valueNoise(x / 3.0f, y / 3.0f, 11 + layer) - 0.5f) * 4.0f;
           float below = ridge + treeBumps - alt;
           float cover = smooth01(-unitsPerPx * 0.7f, unitsPerPx * 0.7f, below + edgeWobble);
@@ -798,15 +799,13 @@ class Room2_StudentTemplate {
               } else if (alt > rockLine) {
                 c = lerpColor(color(102, 104, 142), color(176, 170, 184), lit);
               } else {
-                c = lerpColor(color(54, 92, 94), color(104, 150, 100), lit);
+                c = lerpColor(color(80, 98, 62), color(150, 154, 88), lit);
               }
             } else {
-              c = lerpColor(color(50, 98, 82), color(112, 166, 84), lit);
-              if (valueNoise(x / 2.2f, y / 2.2f, 44 + layer) > 0.72f) {
-                c = lerpColor(c, color(34, 74, 62), 0.25f);
-              }
+              // Grassy hills in the meadow's own olive colors
+              c = lerpColor(color(78, 100, 44), color(156, 156, 80), lit);
             }
-            float fog = layerHaze + (far ? 0.32f : 0.3f) * (1.0f - smooth01(0.0f, far ? 500.0f : 300.0f, alt));
+            float fog = 0.8f * (layerHaze + (far ? 0.32f : 0.3f) * (1.0f - smooth01(0.0f, far ? 500.0f : 300.0f, alt)));
             c = lerpColor(c, haze, constrain(fog, 0.0f, 0.85f));
 
             // Blend over whatever farther layer is already painted here
@@ -1168,69 +1167,7 @@ class Room2_StudentTemplate {
     return 130.5f - landHeight(x, z);
   }
 
-  // Valley trees in one half: ~200 small round trees plus 2 big framing trees.
-  // Everything stands at |x| > 560, outside the corridor where rooms sit.
-  private PShape buildTrees(int half) {
-    PShape s = createShape();
-    s.beginShape(QUADS);
-    s.noStroke();
-    for (int i = 0; i < 220; i++) {
-      float r = 760.0f + 700.0f * hash01(i, 101);
-      float a = TWO_PI * hash01(i, 103);
-      float x = r * (float) Math.cos(a);
-      float z = r * (float) Math.sin(a);
-      boolean clearOfCorridor = Math.abs(x) > 640.0f;
-      boolean clearOfVillages = dist(x, z, -1080.0f, -1080.0f) > 170.0f && dist(x, z, 1150.0f, -760.0f) > 150.0f
-                             && dist(x, z, -1150.0f, 700.0f) > 150.0f && dist(x, z, -900.0f, -760.0f) > 90.0f;
-      if (clearOfCorridor && clearOfVillages && inHalf(z, half)) {
-        addCartoonTree(s, x, z, 14.0f + 14.0f * hash01(i, 107), i, false);
-      }
-    }
-    if (half > 0) {
-      addCartoonTree(s, -660.0f, 430.0f, 62.0f, 501, true);
-      addCartoonTree(s, 680.0f, 540.0f, 50.0f, 502, true);
-    } else {
-      addCartoonTree(s, 700.0f, -260.0f, 58.0f, 503, true);
-      addCartoonTree(s, -720.0f, -420.0f, 48.0f, 504, true);
-    }
-    s.endShape();
-    return s;
-  }
-
-  // Cartoon tree: tapered trunk + a crown made of a core and many leaf clumps.
-  // Clump normals bend toward the crown centre, so the crown gets one big lit
-  // side and one big shadow side with bumpy edges, like a painted anime tree.
-  private void addCartoonTree(PShape s, float x, float z, float size, int seed, boolean big) {
-    float baseY = groundY(x, z) + 4.0f;
-    float trunkH = size * 2.0f;
-    addToonPrism(s, x, baseY, z, size * 0.2f, size * 0.12f, trunkH, color(104, 88, 72), 6);
-
-    float crownX = x;
-    float crownY = baseY - trunkH - size * 0.55f;
-    float crownZ = z;
-    float spreadXZ = size * 1.15f;
-    float spreadY = size * 0.9f;
-    int leafA = color(74, 148, 58);
-    int leafB = color(104, 172, 66);
-    int rings = big ? 9 : 5;
-    int slices = big ? 12 : 8;
-
-    addToonBlob(s, crownX, crownY, crownZ, spreadXZ * 0.85f, spreadY * 0.8f, spreadXZ * 0.85f, leafA,
-                crownX, crownY, crownZ, 0.7f, false, rings, slices);
-    int clumps = big ? 24 : 5;
-    for (int k = 0; k < clumps; k++) {
-      float u = -0.35f + 1.6f * hash01(seed * 3 + k, 61);
-      float v = TWO_PI * hash01(seed * 5 + k, 67);
-      float px = crownX + (float) (Math.cos(u) * Math.cos(v)) * spreadXZ * 0.8f;
-      float py = crownY - (float) Math.sin(u) * spreadY * 0.8f;
-      float pz = crownZ + (float) (Math.cos(u) * Math.sin(v)) * spreadXZ * 0.8f;
-      float cr = size * (big ? (0.36f + 0.2f * hash01(seed + k, 71)) : (0.5f + 0.15f * hash01(seed + k, 71)));
-      int leaf = lerpColor(leafA, leafB, 0.7f * hash01(seed + k, 73));
-      addToonBlob(s, px, py, pz, cr, cr * 0.85f, cr, leaf, crownX, crownY, crownZ, 0.6f, false, rings, slices);
-    }
-  }
-
-  // Upright prism (trunk / windmill tower) with outward side normals.
+  // Upright prism (windmill tower) with outward side normals.
   private void addToonPrism(PShape s, float x, float baseY, float z, float bottomR, float topR, float height,
                             int baseC, int sides) {
     float topY = baseY - height;
@@ -1534,17 +1471,18 @@ class Room2_StudentTemplate {
   private void addTuft(PShape s, float x, float z, int gx, int gz) {
     // Very short in front of the screens (plaques stay visible); taller wild
     // grass in the edge band visitors cannot walk into.
-    boolean nearScreen = nearScreenSlot(x, z);
-    boolean edgeBand = Math.abs(x) > 445.0f || Math.abs(z) > 545.0f;
-    boolean tall = edgeBand && !nearScreen && Math.abs(x) >= 140.0f;
+    // How much this spot belongs to the wild edge band (0..1, smooth): near the
+    // room edge, but fading out toward the screens and the two gates.
+    float edge = Math.max(smooth01(425.0f, 465.0f, Math.abs(x)), smooth01(525.0f, 565.0f, Math.abs(z)));
+    float tallness = edge * smooth01(40.0f, 140.0f, screenDistance(x, z)) * smooth01(110.0f, 170.0f, Math.abs(x));
     float onPath = 1.0f - smooth01(20.0f, 40.0f, pathDistance(x, z));
     float growth = valueNoise(x / 45.0f + 17.0f, z / 45.0f + 17.0f, 98);
 
     int rootC = groundPaint(x, z);
     float light = meadowLight(x, z);
     float patch = valueNoise(x / 30.0f + 23.0f, z / 30.0f + 23.0f, 100);
-    int tipC = lerpColor(scaleColor(meadowColor(x, z), (1.0f + 0.12f * patch) * light), color(196, 184, 116),
-                         0.08f + 0.25f * meadowDry(x, z));
+    int tipC = lerpColor(scaleColor(meadowColor(x, z), (1.0f + 0.06f * patch) * light), color(190, 180, 114),
+                         0.06f + 0.18f * meadowDry(x, z));
     int midC = lerpColor(rootC, tipC, 0.45f);
 
     float combAngle = 0.8f + 1.2f * valueNoise(x / 200.0f + 19.0f, z / 200.0f + 19.0f, 99);
@@ -1555,14 +1493,8 @@ class Room2_StudentTemplate {
     for (int b = 0; b < blades; b++) {
       float h1 = hash01(gx * 13 + b, gz * 17 + 3);
       float h2 = hash01(gz * 11 + b * 5, gx * 19 + 7);
-      float height;
-      if (tall) {
-        height = 20.0f + 14.0f * h1;
-      } else if (nearScreen) {
-        height = 4.0f + 2.0f * h1;
-      } else {
-        height = (6.0f + 7.0f * h1) * (0.7f + 0.6f * growth) * (1.0f - 0.35f * onPath);
-      }
+      float shortHeight = (6.0f + 7.0f * h1) * (0.7f + 0.6f * growth) * (1.0f - 0.35f * onPath);
+      float height = lerp(shortHeight, 20.0f + 14.0f * h1, tallness);
       float out = startAngle + TWO_PI * b / blades + (h2 - 0.5f) * 0.8f;
       float lean = height * (0.3f + 0.3f * h1);
       float leanX = (float) Math.cos(out) * lean * 0.6f + (float) Math.cos(combAngle) * lean * 0.5f;
@@ -1715,20 +1647,10 @@ class Room2_StudentTemplate {
     drawGrassInWind(this.grassBand2, 2);
     drawGrassInWind(this.grassBand3, 3);
 
-    // Trees: comic light/shadow edge, darker green outline
-    this.toonShader.set("uMode", 1);
-    this.toonShader.set("uUpWeight", 0.25f);
-    this.toonShader.set("uLitBias", 0.0f);
-    this.toonShader.set("uInk", 0.35f, 0.42f, 0.38f);
-    this.toonShader.set("uInkWidth", 0.2f);
-    if (north) {
-      shape(this.treesNorth);
-    }
-    if (south) {
-      shape(this.treesSouth);
-    }
-
     // Houses, windmill tower, pond, rocks: comic shading, no outline
+    // (no trees: the art team wants open meadow and hills behind the room)
+    this.toonShader.set("uMode", 1);
+    this.toonShader.set("uLitBias", 0.0f);
     this.toonShader.set("uUpWeight", 0.1f);
     this.toonShader.set("uInkWidth", 0.0f);
     if (north) {
@@ -1748,7 +1670,7 @@ class Room2_StudentTemplate {
   }
 
   // Fallback without the shader files: painted parts and clouds unlit,
-  // trees/houses/rocks shaded by Processing's normal lights. No sunset colors,
+  // houses/rocks shaded by Processing's normal lights. No sunset colors,
   // but nothing breaks.
   private void drawSceneryPlain(GalleryEngine engine) {
     boolean north = this.showDistantLandscape && wantNorthHalf();
@@ -1781,12 +1703,10 @@ class Room2_StudentTemplate {
 
     this.roomLight.display(engine);
     if (north) {
-      shape(this.treesNorth);
       shape(this.buildingsNorth);
       drawWindmillSails();
     }
     if (south) {
-      shape(this.treesSouth);
       shape(this.buildingsSouth);
     }
     shape(this.meadowProps);
