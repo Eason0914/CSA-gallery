@@ -67,9 +67,7 @@ class Room2_StudentTemplate {
   private boolean showDistantLandscape = true;
   private PShader toonShader;
   private PShader paintShader;
-  private PShader clumpShader;
   private boolean shaderReady;
-  private PImage clumpTexture;   // painted grass-clump picture (comic mode only)
   private float sunsetAmount;   // 0 = midday, 1 = full sunset
 
   // === STUDENT TODO 2 (AP CSA Unit 3: Constructor & Overloading) ===
@@ -207,31 +205,18 @@ class Room2_StudentTemplate {
     File toonVert = new File(engine.app.dataPath("new_gallery/toon_vert.glsl"));
     File paintFrag = new File(engine.app.dataPath("new_gallery/paint_frag.glsl"));
     File paintVert = new File(engine.app.dataPath("new_gallery/paint_vert.glsl"));
-    File clumpVert = new File(engine.app.dataPath("new_gallery/clump_vert.glsl"));
-    this.shaderReady = toonFrag.exists() && toonVert.exists() && paintFrag.exists() && paintVert.exists()
-                    && clumpVert.exists();
+    this.shaderReady = toonFrag.exists() && toonVert.exists() && paintFrag.exists() && paintVert.exists();
     if (this.shaderReady) {
       this.toonShader = loadShader("new_gallery/toon_frag.glsl", "new_gallery/toon_vert.glsl");
       this.paintShader = loadShader("new_gallery/paint_frag.glsl", "new_gallery/paint_vert.glsl");
-      this.clumpShader = loadShader("new_gallery/paint_frag.glsl", "new_gallery/clump_vert.glsl");
     }
     this.sunsetAmount = 0.0f;
     this.meadowGround = buildMeadowGround(paintMeadowGround());
     this.meadowProps = buildMeadowProps();
-    if (this.shaderReady) {
-      // Short, soft, painted grass clumps (art team reference picture)
-      this.clumpTexture = paintGrassClumps();
-      this.grassBand0 = buildClumpField(0);
-      this.grassBand1 = buildClumpField(1);
-      this.grassBand2 = buildClumpField(2);
-      this.grassBand3 = buildClumpField(3);
-    } else {
-      // Fallback without shader files: separate grass blades (no cut-out needed)
-      this.grassBand0 = buildGrassField(0);
-      this.grassBand1 = buildGrassField(1);
-      this.grassBand2 = buildGrassField(2);
-      this.grassBand3 = buildGrassField(3);
-    }
+    this.grassBand0 = buildGrassField(0);
+    this.grassBand1 = buildGrassField(1);
+    this.grassBand2 = buildGrassField(2);
+    this.grassBand3 = buildGrassField(3);
   }
 
   // === STUDENT TODO 3 (AP CSA Unit 2: Loops & Unit 3: Method Calls) ===
@@ -1454,20 +1439,38 @@ class Room2_StudentTemplate {
       for (int px = 0; px < w; px++) {
         float x = -500.0f + (px + 0.5f) * 1000.0f / w;
         float z = -600.0f + (py + 0.5f) * 1200.0f / h;
-        int c = groundColor(x, z);
-        // Long diagonal brush strokes
-        float along = (x * 0.8f + z * 0.6f) / 14.0f;
-        float across = (-x * 0.6f + z * 0.8f) / 3.5f;
-        float stroke = valueNoise(along, across, 96);
-        float f = 0.92f + 0.16f * stroke;
-        // Small dark dabs, like the shadows of grass tufts
-        if (valueNoise(x / 7.0f, z / 7.0f, 97) > 0.7f) {
-          f = f * 0.9f;
-        }
-        img.set(px, py, scaleColor(c, f));
+        img.set(px, py, groundPaint(x, z));
       }
     }
     return img;
+  }
+
+  // The painted ground color at (x, z): meadow color in the grass's shade,
+  // long diagonal brush strokes, small dark dabs, and the light of the mounds.
+  // Grass roots use exactly this color, so blades grow out of the ground with
+  // no visible seam.
+  private int groundPaint(float x, float z) {
+    float along = (x * 0.8f + z * 0.6f) / 14.0f;
+    float across = (-x * 0.6f + z * 0.8f) / 3.5f;
+    float f = 0.92f + 0.16f * valueNoise(along, across, 96);
+    if (valueNoise(x / 7.0f, z / 7.0f, 97) > 0.7f) {
+      f = f * 0.9f;
+    }
+    return scaleColor(groundColor(x, z), f * meadowLight(x, z));
+  }
+
+  // Light on the gentle mounds: slopes that face the sun (south-west) are a
+  // little brighter, slopes facing away a little darker. Ground AND grass use
+  // this same value, so a patch of grass is lit like one soft mass (the trick
+  // anime-style grass uses) instead of every blade having its own shading.
+  private float meadowLight(float x, float z) {
+    // Slope measured over 36 units (not just next door): the noise behind the
+    // mounds is flat exactly on its grid lines, and a short measurement
+    // turned those grid lines into visible light/dark stripes.
+    float slopeX = (meadowBump(x + 18.0f, z) - meadowBump(x - 18.0f, z)) / 36.0f;
+    float slopeZ = (meadowBump(x, z + 18.0f) - meadowBump(x, z - 18.0f)) / 36.0f;
+    float facing = -slopeX * 0.46f + slopeZ * 0.71f;
+    return constrain(1.0f + 1.6f * facing, 0.86f, 1.14f);
   }
 
   // Draw the painted ground unlit (paint shader warms it at sunset).
@@ -1484,213 +1487,39 @@ class Room2_StudentTemplate {
     }
   }
 
-  // ---- Painted grass clumps (comic mode) -------------------------------------
-  // Art team reference: short, low-saturation grass growing in soft clumps
-  // that press together, painted with blunt brush strokes. Each clump is a
-  // small picture (a solid body with a fringe of broad strokes on top) on one
-  // card that always faces the visitor (see data/new_gallery/clump_vert.glsl).
-
-  // Paint the clump picture once: 512 x 128, two different clumps side by side.
-  // Gray values only (dark at the root, light at the top); each card tints it
-  // with the meadow color of the spot where it grows.
-  private PImage paintGrassClumps() {
-    PImage img = createImage(512, 128, ARGB);
-    for (int c = 0; c < 2; c++) {
-      float cx = 128.0f + 256.0f * c;
-      // Solid lower body: a low dome so no ground shows through the middle
-      for (int px = (int) cx - 118; px <= (int) cx + 118; px++) {
-        float d = (px - cx) / 118.0f;
-        float body = 58.0f * (float) Math.sqrt(Math.max(0.0f, 1.0f - d * d));
-        for (int py = 127; py > 127 - body; py--) {
-          float t = (127 - py) / 128.0f;
-          float grain = 0.04f * (valueNoise(px / 5.0f, py / 2.0f, 140 + c) - 0.5f);
-          img.set(px, py, grayPixel(0.64f + 0.3f * t + grain));
-        }
-      }
-      // Broad brush strokes, each a blunt round-ended band leaning outward a little
-      for (int k = 0; k < 46; k++) {
-        float h1 = hash01(k * 3 + c * 500, 11);
-        float h2 = hash01(k * 5 + c * 500, 23);
-        float h3 = hash01(k * 7 + c * 500, 37);
-        float d = (h1 - 0.5f) * 1.9f;
-        float dome = (float) Math.pow(Math.max(0.0f, 1.0f - d * d), 0.6);
-        float baseX = cx + d * 112.0f;
-        float tall = dome * (44.0f + 80.0f * h2 * h2);
-        float tipX = baseX + d * 42.0f + (h3 - 0.5f) * 24.0f;
-        float tipY = 126.0f - tall;
-        float radius = 8.0f + 7.0f * h3;
-        float tone = 0.9f + 0.16f * hash01(k * 13 + c * 500, 41);
-        paintStroke(img, baseX, 126.0f, tipX, tipY, radius, tone);
-      }
-    }
-    return img;
-  }
-
-  private int grayPixel(float v) {
-    float g = constrain(v, 0.0f, 1.0f) * 255.0f;
-    return color(g, g, g, 255);
-  }
-
-  // One blunt stroke from (x0, y0) up to (x1, y1): every pixel closer than
-  // the radius to the line is painted (that also rounds the tip). The stroke
-  // narrows a little toward the top and gets lighter, like sunlit grass tips.
-  private void paintStroke(PImage img, float x0, float y0, float x1, float y1, float radius, float tone) {
-    int left = (int) Math.floor(Math.min(x0, x1) - radius - 1.0f);
-    int right = (int) Math.ceil(Math.max(x0, x1) + radius + 1.0f);
-    int top = (int) Math.floor(y1 - radius - 1.0f);
-    int bottom = (int) Math.ceil(y0);
-    float dx = x1 - x0;
-    float dy = y1 - y0;
-    float len2 = Math.max(0.001f, dx * dx + dy * dy);
-    for (int py = Math.max(0, top); py <= Math.min(127, bottom); py++) {
-      for (int px = Math.max(0, left); px <= Math.min(511, right); px++) {
-        float t = constrain(((px - x0) * dx + (py - y0) * dy) / len2, 0.0f, 1.0f);
-        float ex = px - (x0 + dx * t);
-        float ey = py - (y0 + dy * t);
-        float r = radius * (1.0f - 0.3f * t);
-        if (ex * ex + ey * ey < r * r) {
-          img.set(px, py, grayPixel(tone * (0.68f + 0.32f * t)));
-        }
-      }
-    }
-  }
-
-  // Lay clumps on a jittered 12-unit grid. Only clumps in the given wind band
-  // go into this shape (the 4 bands sway one after another, as before).
-  private PShape buildClumpField(int band) {
-    PShape s = createShape();
-    s.beginShape(QUADS);
-    s.texture(this.clumpTexture);
-    s.noStroke();
-    for (int gx = 0; gx < 84; gx++) {
-      for (int gz = 0; gz < 100; gz++) {
-        float x = constrain(-495.0f + gx * 12.0f + (hash01(gx + 301, gz + 7) - 0.5f) * 11.0f, -498.0f, 498.0f);
-        float z = constrain(-595.0f + gz * 12.0f + (hash01(gz + 409, gx + 3) - 0.5f) * 11.0f, -598.0f, 598.0f);
-        boolean onPedestal = dist(x, z, -200.0f, 0.0f) < 56.0f || dist(x, z, 200.0f, 0.0f) < 56.0f;
-        boolean onDoorSill = Math.abs(x) < 100.0f && Math.abs(z) > 560.0f;
-        if (windBand(x, z) == band && !onPedestal && !onDoorSill && !nearStone(x, z)) {
-          addClump(s, x, z, gx, gz);
-        }
-      }
-    }
-    s.endShape();
-    return s;
-  }
-
-  // Keep clumps off the stepping stones (checks the centre and 4 points around it).
-  private boolean nearStone(float x, float z) {
-    return onSteppingStone(x, z) || onSteppingStone(x + 7.0f, z) || onSteppingStone(x - 7.0f, z)
-        || onSteppingStone(x, z + 7.0f) || onSteppingStone(x, z - 7.0f);
-  }
-
-  private void addClump(PShape s, float x, float z, int gx, int gz) {
-    boolean nearScreen = nearScreenSlot(x, z);
-    boolean edgeBand = Math.abs(x) > 445.0f || Math.abs(z) > 545.0f;
-    boolean tall = edgeBand && !nearScreen && Math.abs(x) >= 140.0f;
-    float onPath = 1.0f - smooth01(18.0f, 40.0f, pathDistance(x, z));
-    float growth = valueNoise(x / 45.0f + 17.0f, z / 45.0f + 17.0f, 98);
-    float h1 = hash01(gx * 13 + 5, gz * 17 + 3);
-    float h2 = hash01(gz * 11 + 9, gx * 19 + 7);
-
-    float height;
-    float width;
-    if (tall) {
-      height = 22.0f + 12.0f * h1;
-      width = 30.0f + 10.0f * h2;
-    } else if (nearScreen) {
-      height = 5.0f + 2.0f * h1;
-      width = 16.0f + 6.0f * h2;
-    } else {
-      // Low clumps; a bit shorter and narrower on the stone path
-      // Sizes vary a lot (h1 * h1: mostly small, some big soft clumps)
-      float size = 0.75f + 0.7f * h1 * h1;
-      height = 9.0f * size * (0.75f + 0.5f * growth) * (1.0f - 0.35f * onPath);
-      width = (24.0f + 8.0f * h2) * size * (1.0f - 0.45f * onPath);
-    }
-
-    // Colors: meadow color of this spot, shaded in soft ~25-unit patches
-    int ground = meadowColor(x, z);
-    float dry = meadowDry(x, z);
-    float patch = valueNoise(x / 24.0f + 23.0f, z / 24.0f + 23.0f, 100);
-    float shade = 0.86f + 0.24f * patch + 0.08f * (h1 - 0.5f);
-    int rootC = scaleColor(ground, 0.8f * shade);
-    int topC = lerpColor(scaleColor(ground, 1.12f * shade), color(204, 190, 116), 0.12f + 0.3f * dry);
-
-    float baseY = 131.0f - meadowBump(x, z);
-    boolean second = hash01(gx * 31 + 2, gz * 37 + 4) > 0.5f;
-    boolean flip = hash01(gx + 101, gz + 53) > 0.5f;
-    addClumpCard(s, x, baseY, z, width, height, second, flip, rootC, topC);
-  }
-
-  // One clump card. All 4 corners sit at the root point (x, baseY, z); the
-  // normal slot holds each corner's offset (sideways, up), which the clump
-  // shader uses to turn the card toward the visitor. u picks the left or right
-  // clump of the picture (flipped half of the time); v = 1 at the root, 0 at the top.
-  private void addClumpCard(PShape s, float x, float baseY, float z, float width, float height,
-                            boolean second, boolean flip, int rootC, int topC) {
-    float half = width * 0.5f;
-    float up = height * 128.0f / 124.0f;
-    float uLeft = second ? 0.5f : 0.0f;
-    float uRight = uLeft + 0.5f;
-    if (flip) {
-      float tmp = uLeft;
-      uLeft = uRight;
-      uRight = tmp;
-    }
-    s.tint(rootC);
-    s.normal(-half, 0.0f, 0.0f);
-    s.vertex(x, baseY, z, uLeft, 1.0f);
-    s.normal(half, 0.0f, 0.0f);
-    s.vertex(x, baseY, z, uRight, 1.0f);
-    s.tint(topC);
-    s.normal(half, up, 0.0f);
-    s.vertex(x, baseY, z, uRight, 0.0f);
-    s.normal(-half, up, 0.0f);
-    s.vertex(x, baseY, z, uLeft, 0.0f);
-  }
-
-  // Draw the clumps through the clump shader: cards turn to face the visitor,
-  // clear pixels of the picture are thrown away (cut-out), the rest is
-  // gray x card color. (Processing wants lights on for a shader that reads
-  // normals, so this runs after the room light; the colors ignore lighting.)
-  private void drawClumpGrass() {
-    shader(this.clumpShader);
-    this.clumpShader.set("uMode", 2);
-    this.clumpShader.set("uSunset", this.sunsetAmount);
-    drawGrassInWind(this.grassBand0, 0);
-    drawGrassInWind(this.grassBand1, 1);
-    drawGrassInWind(this.grassBand2, 2);
-    drawGrassInWind(this.grassBand3, 3);
-    resetShader();
-  }
-
   // Which wind band a tuft belongs to: diagonal stripes 160 units wide, numbered
-  // 0, 1, 2, 3, 0, 1, ... Each band sways a quarter-swing later than the one
-  // before it, so gusts look like waves rolling across the meadow.
+  // 0, 1, 2, 3, 2, 1, 0, 1, ... (back and forth), so two neighbouring stripes
+  // always differ by just one step. Each step sways an eighth of a swing later,
+  // so the gust rolls across the meadow without a visible seam between stripes.
   private int windBand(float x, float z) {
-    int stripe = (int) Math.floor((x + z + 1200.0f) / 160.0f);
-    return stripe % 4;
+    int stripe = (int) Math.floor((x + z + 1200.0f) / 160.0f) % 6;
+    if (stripe > 3) {
+      return 6 - stripe;
+    } else {
+      return stripe;
+    }
   }
 
-  // Soft, dense grass: tufts of 2-5 blunt blades on a jittered 10-unit grid,
-  // with small wildflowers scattered through it. Only tufts in the given wind
-  // band are added to this shape.
+  // ---- Meadow grass (art team reference: short, low-saturation, cosy) ------
+  // Dense, short, wide blades on a jittered 7-unit grid (about 24,000 tufts).
+  // The look comes from three rules:
+  //   1. Each blade's root color IS the ground color under it (groundPaint),
+  //      so grass and ground melt together.
+  //   2. Color comes from big soft patches (meadowColor + meadowLight), shared
+  //      by neighbouring tufts, not from random per-tuft shading.
+  //   3. Blades only get a little lighter and warmer toward the tip.
+  // Only tufts in the given wind band are added to this shape.
   private PShape buildGrassField(int band) {
     PShape s = createShape();
     s.beginShape(QUADS);
     s.noStroke();
-
-    int cols = 100;
-    int rows = 120;
-    for (int gx = 0; gx < cols; gx++) {
-      for (int gz = 0; gz < rows; gz++) {
-        float x = constrain(-495.0f + gx * 10.0f + (hash01(gx, gz) - 0.5f) * 9.0f, -498.0f, 498.0f);
-        float z = constrain(-595.0f + gz * 10.0f + (hash01(gz + 71, gx + 13) - 0.5f) * 9.0f, -598.0f, 598.0f);
-
+    for (int gx = 0; gx < 143; gx++) {
+      for (int gz = 0; gz < 171; gz++) {
+        float x = constrain(-497.0f + gx * 7.0f + (hash01(gx, gz) - 0.5f) * 6.0f, -498.0f, 498.0f);
+        float z = constrain(-597.0f + gz * 7.0f + (hash01(gz + 71, gx + 13) - 0.5f) * 6.0f, -598.0f, 598.0f);
         boolean onStone = onSteppingStone(x, z);
         boolean onPedestal = dist(x, z, -200.0f, 0.0f) < 46.0f || dist(x, z, 200.0f, 0.0f) < 46.0f;
         boolean onDoorSill = Math.abs(x) < 100.0f && Math.abs(z) > 560.0f;
-
         if (windBand(x, z) == band && !onStone && !onPedestal && !onDoorSill) {
           addTuft(s, x, z, gx, gz);
         }
@@ -1700,172 +1529,91 @@ class Room2_StudentTemplate {
     return s;
   }
 
-  // One grass tuft, Ghibli style: 2-5 blades fanning out from a centre like a
-  // small fountain, the whole tuft combed a little in the local wind direction.
-  // A low-frequency "growth" field makes lush tall clumps in some places and
-  // short, thin grass (showing the ground) in others. Colors come from the
-  // shared meadow color field: dark root = ground tone, lighter middle, sunlit tip.
+  // One tuft: 2-3 short, wide, blunt blades fanning out a little and combed
+  // toward the local wind direction.
   private void addTuft(PShape s, float x, float z, int gx, int gz) {
-    // Short grass in front of the screens so it never hides a painting's plaque;
-    // tall wild grass in the edge band visitors cannot walk into.
+    // Very short in front of the screens (plaques stay visible); taller wild
+    // grass in the edge band visitors cannot walk into.
     boolean nearScreen = nearScreenSlot(x, z);
     boolean edgeBand = Math.abs(x) > 445.0f || Math.abs(z) > 545.0f;
-    boolean nearGate = Math.abs(x) < 140.0f;
-    boolean tall = edgeBand && !nearScreen && !nearGate;
+    boolean tall = edgeBand && !nearScreen && Math.abs(x) >= 140.0f;
     float onPath = 1.0f - smooth01(20.0f, 40.0f, pathDistance(x, z));
-
     float growth = valueNoise(x / 45.0f + 17.0f, z / 45.0f + 17.0f, 98);
-    boolean bare = growth < 0.38f && hash01(gx * 5 + 1, gz * 3 + 2) < 0.65f;
-    if (bare && !tall && onPath < 0.5f) {
-      return;
-    }
-    float heightScale = 0.55f + 0.75f * growth;
 
-    int ground = meadowColor(x, z);
-    float dry = meadowDry(x, z);
-    // Light and shade come in soft patches about 25 units wide (neighbouring
-    // tufts share them), like big brush strokes, instead of every tuft being
-    // randomly lighter or darker (that looked speckled and "broken up").
-    float patch = valueNoise(x / 24.0f + 23.0f, z / 24.0f + 23.0f, 100);
-    float tuftShade = 0.82f + 0.3f * patch + 0.06f * (hash01(gx * 7 + 3, gz * 11 + 5) - 0.5f);
-    // Small root-to-tip change: the reference grass is nearly one tone per clump
-    int baseC = scaleColor(ground, 0.8f * tuftShade);
-    int midC = scaleColor(ground, 1.0f * tuftShade);
-    int tipC = lerpColor(scaleColor(ground, 1.08f * tuftShade), color(186, 176, 112), 0.08f + 0.25f * dry);
+    int rootC = groundPaint(x, z);
+    float light = meadowLight(x, z);
+    float patch = valueNoise(x / 30.0f + 23.0f, z / 30.0f + 23.0f, 100);
+    int tipC = lerpColor(scaleColor(meadowColor(x, z), (1.0f + 0.12f * patch) * light), color(196, 184, 116),
+                         0.08f + 0.25f * meadowDry(x, z));
+    int midC = lerpColor(rootC, tipC, 0.45f);
 
     float combAngle = 0.8f + 1.2f * valueNoise(x / 200.0f + 19.0f, z / 200.0f + 19.0f, 99);
-    float baseY = 129.5f - meadowBump(x, z);
-    int blades = 2 + (int) (2.0f * hash01(gx * 3 + 11, gz * 5 + 13)) + ((growth > 0.65f) ? 1 : 0);
+    float baseY = 129.8f - meadowBump(x, z);
+    int blades = 2 + ((growth > 0.5f) ? 1 : 0);
     float startAngle = TWO_PI * hash01(gx * 17 + 1, gz * 19 + 3);
 
-    float tallest = 0.0f;
     for (int b = 0; b < blades; b++) {
       float h1 = hash01(gx * 13 + b, gz * 17 + 3);
       float h2 = hash01(gz * 11 + b * 5, gx * 19 + 7);
-
       float height;
       if (tall) {
-        height = 40.0f + 36.0f * h1;
+        height = 20.0f + 14.0f * h1;
       } else if (nearScreen) {
-        height = 6.0f + 8.0f * h1;
+        height = 4.0f + 2.0f * h1;
       } else {
-        // On the stone path the grass is a little shorter than on either side
-        height = (13.0f + 12.0f * h1) * heightScale * (1.0f - 0.35f * onPath);
+        height = (6.0f + 7.0f * h1) * (0.7f + 0.6f * growth) * (1.0f - 0.35f * onPath);
       }
-      tallest = Math.max(tallest, height);
-
-      // Fan out around the tuft centre, then comb toward the local wind
       float out = startAngle + TWO_PI * b / blades + (h2 - 0.5f) * 0.8f;
-      float lean = height * (0.25f + 0.25f * h1);
-      float leanX = (float) Math.cos(out) * lean * 0.65f + (float) Math.cos(combAngle) * lean * 0.45f;
-      float leanZ = (float) Math.sin(out) * lean * 0.65f + (float) Math.sin(combAngle) * lean * 0.45f;
+      float lean = height * (0.3f + 0.3f * h1);
+      float leanX = (float) Math.cos(out) * lean * 0.6f + (float) Math.cos(combAngle) * lean * 0.5f;
+      float leanZ = (float) Math.sin(out) * lean * 0.6f + (float) Math.sin(combAngle) * lean * 0.5f;
       float leanDir = (float) Math.atan2(leanZ, leanX);
-      float width = 2.6f + 1.4f * h2;   // wider ribbons read as soft masses
-
-      float bx = x + (float) Math.cos(out) * 1.5f;
-      float bz = z + (float) Math.sin(out) * 1.5f;
-      int bladeMid = scaleColor(midC, 0.94f + 0.12f * h2);
-      addBlade(s, bx, bz, baseY, height, width, leanDir + HALF_PI, leanX, leanZ, baseC, bladeMid, tipC);
-    }
-
-    // About 1 tuft in 60 carries a tiny muted cream, yellow or pink wildflower
-    // (pure white dots looked like confetti against the muted grass).
-    float flowerPick = hash01(gx * 37 + 3, gz * 41 + 5);
-    if (flowerPick < 0.017f && !tall) {
-      int petal;
-      float kind = hash01(gx * 43, gz * 47);
-      if (kind < 0.5f) {
-        petal = color(226, 220, 186);
-      } else if (kind < 0.9f) {
-        petal = color(218, 194, 104);
-      } else {
-        petal = color(210, 168, 178);
-      }
-      addFlower(s, x, baseY - tallest * 0.8f, z, 1.3f, petal);
+      float width = 3.0f + 1.6f * h2;
+      float bx = x + (float) Math.cos(out) * 1.2f;
+      float bz = z + (float) Math.sin(out) * 1.2f;
+      addBlade(s, bx, bz, baseY, height, width, leanDir + HALF_PI, leanX, leanZ, rootC, midC, tipC);
     }
   }
 
-  // Wildflower: two small crossed diamonds (visible from every direction).
-  private void addFlower(PShape s, float x, float y, float z, float r, int petal) {
-    s.fill(petal);
-    s.vertex(x, y - r, z);
-    s.vertex(x + r, y, z);
-    s.vertex(x, y + r, z);
-    s.vertex(x - r, y, z);
-    s.vertex(x, y - r, z);
-    s.vertex(x, y, z + r);
-    s.vertex(x, y + r, z);
-    s.vertex(x, y, z - r);
-  }
-
-  // One blade = a leaf strip of 4 segments that bends more toward the top
-  // (lean grows with t * t). It stays almost equally wide all the way up and
-  // ends in a small rounded cap: a blunt tip, as the art team asked, instead of
-  // a sharp point.
+  // One blade: 2 segments bending more toward the top (lean grows with t * t),
+  // nearly equally wide, ending in a short blunt point (art team: no sharp tips).
+  // The blade's flat side faces the way it bends.
   private void addBlade(PShape s, float bx, float bz, float baseY, float height, float width, float faceAngle,
-                        float leanX, float leanZ, int baseC, int midC, int tipC) {
+                        float leanX, float leanZ, int rootC, int midC, int tipC) {
     float px = (float) Math.cos(faceAngle) * width * 0.5f;
     float pz = (float) Math.sin(faceAngle) * width * 0.5f;
-    int segments = 4;
-    for (int k = 0; k < segments; k++) {
-      float t0 = (float) k / segments;
-      float t1 = (float) (k + 1) / segments;
-      float w0 = 1.0f - 0.15f * t0;
-      float w1 = 1.0f - 0.15f * t1;
-      float x0 = bx + leanX * t0 * t0;
-      float z0 = bz + leanZ * t0 * t0;
-      float x1 = bx + leanX * t1 * t1;
-      float z1 = bz + leanZ * t1 * t1;
-      float y0 = baseY - height * t0;
-      float y1 = baseY - height * t1;
-
-      s.fill(bladeColor(t0, baseC, midC, tipC));
-      s.vertex(x0 - px * w0, y0, z0 - pz * w0);
-      s.vertex(x0 + px * w0, y0, z0 + pz * w0);
-      s.fill(bladeColor(t1, baseC, midC, tipC));
-      s.vertex(x1 + px * w1, y1, z1 + pz * w1);
-      s.vertex(x1 - px * w1, y1, z1 - pz * w1);
-    }
-
-    // Rounded cap: a half circle continuing in the direction the tip points
+    float midX = bx + leanX * 0.25f;
+    float midZ = bz + leanZ * 0.25f;
+    float midY = baseY - height * 0.55f;
     float topX = bx + leanX;
-    float topY = baseY - height;
     float topZ = bz + leanZ;
-    float dx = 2.0f * leanX;
-    float dy = -height;
-    float dz = 2.0f * leanZ;
-    float dLen = Math.max(0.001f, (float) Math.sqrt(dx * dx + dy * dy + dz * dz));
-    float capR = width * 0.5f * 0.85f;
-    float ux = dx / dLen * capR;
-    float uy = dy / dLen * capR;
-    float uz = dz / dLen * capR;
-    float edge = 0.85f;
+    float topY = baseY - height;
+
+    s.fill(rootC);
+    s.vertex(bx - px, baseY, bz - pz);
+    s.vertex(bx + px, baseY, bz + pz);
+    s.fill(midC);
+    s.vertex(midX + px * 0.9f, midY, midZ + pz * 0.9f);
+    s.vertex(midX - px * 0.9f, midY, midZ - pz * 0.9f);
+
+    s.vertex(midX - px * 0.9f, midY, midZ - pz * 0.9f);
+    s.vertex(midX + px * 0.9f, midY, midZ + pz * 0.9f);
     s.fill(tipC);
-    s.vertex(topX - px * edge, topY, topZ - pz * edge);
-    s.vertex(topX + px * edge, topY, topZ + pz * edge);
-    s.vertex(topX + px * edge * 0.7f + ux * 0.7f, topY + uy * 0.7f, topZ + pz * edge * 0.7f + uz * 0.7f);
-    s.vertex(topX - px * edge * 0.7f + ux * 0.7f, topY + uy * 0.7f, topZ - pz * edge * 0.7f + uz * 0.7f);
+    s.vertex(topX + px * 0.75f, topY, topZ + pz * 0.75f);
+    s.vertex(topX - px * 0.75f, topY, topZ - pz * 0.75f);
 
-    s.vertex(topX - px * edge * 0.7f + ux * 0.7f, topY + uy * 0.7f, topZ - pz * edge * 0.7f + uz * 0.7f);
-    s.vertex(topX + px * edge * 0.7f + ux * 0.7f, topY + uy * 0.7f, topZ + pz * edge * 0.7f + uz * 0.7f);
-    s.vertex(topX + ux, topY + uy, topZ + uz);
-    s.vertex(topX + ux, topY + uy, topZ + uz);
-  }
-
-  // Smooth color along a blade: dark root -> green middle -> light tip.
-  private int bladeColor(float t, int baseC, int midC, int tipC) {
-    if (t < 0.5f) {
-      return lerpColor(baseC, midC, t / 0.5f);
-    } else {
-      return lerpColor(midC, tipC, (t - 0.5f) / 0.5f);
-    }
+    // Blunt tip: a low, wide point
+    s.vertex(topX - px * 0.75f, topY, topZ - pz * 0.75f);
+    s.vertex(topX + px * 0.75f, topY, topZ + pz * 0.75f);
+    s.vertex(topX + leanX * 0.12f, topY - height * 0.08f, topZ + leanZ * 0.12f);
+    s.vertex(topX + leanX * 0.12f, topY - height * 0.08f, topZ + leanZ * 0.12f);
   }
 
   // Wind: lean one band of grass sideways a little, more at the tips than at
-  // the roots (a shear anchored at the ground). Band k swings a quarter-cycle
-  // after band k - 1, so the gust travels across the field.
+  // the roots (a shear anchored at the ground). Band k swings an eighth of a
+  // cycle after band k - 1, so the gust travels across the field.
   private void drawGrassInWind(PShape grass, int band) {
-    float sway = 0.08f * (float) Math.sin(frameCount * 0.04 - band * HALF_PI);
+    float sway = 0.06f * (float) Math.sin(frameCount * 0.04 - band * QUARTER_PI);
     pushMatrix();
     translate(0, 129.5f, 0);
     applyMatrix(1, sway, 0, 0,
@@ -1952,7 +1700,6 @@ class Room2_StudentTemplate {
     drawMountainRanges(north, south, true);
     drawMeadowGround(true);
     this.roomLight.display(engine);
-    drawClumpGrass();
 
     // Painted surfaces: keep their vertex colors (only the sunset tint applies)
     shader(this.toonShader);
@@ -1963,6 +1710,10 @@ class Room2_StudentTemplate {
     if (south) {
       shape(this.landSouth);
     }
+    drawGrassInWind(this.grassBand0, 0);
+    drawGrassInWind(this.grassBand1, 1);
+    drawGrassInWind(this.grassBand2, 2);
+    drawGrassInWind(this.grassBand3, 3);
 
     // Trees: comic light/shadow edge, darker green outline
     this.toonShader.set("uMode", 1);

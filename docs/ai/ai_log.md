@@ -325,3 +325,22 @@
   - **Rejected (tried)**: 3 crossed cards per clump: edge-on cards look like vertical streaks.
   - **Accepted**: one procedurally painted clump picture + ~8,000 camera-facing clump cards (billboard vertex shader, offsets stored in the normal slot), cut-out pixel shader, meadow-color tint per clump, size variety, wind bands kept.
   - **Kept**: thin-blade grass as the fallback when shader files are missing.
+
+---
+
+## Entry 17 — 2026-12-06 · Dense Short Grass, Anime-Style Coloring
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompts</summary>
+
+  1. *"这也太假了一眼贴图，还有什么办法吗"*
+  2. *"1，实在不行你用代码手绘地面图或者我让其他ai生成图片给你"* (chose option 1: real grass geometry with anime-style shading)
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Rejected (removed)**: billboard clump cards: always facing the camera and procedurally painted strokes read as flat pictures.
+  - **Accepted**: real blades, short/wide/dense; root color = ground paint; patch colors shared by neighbours; one light value (mound slope) for ground and grass; no new shader.
+  - **Fixed**: wind-stripe seams (ping-pong band order, smaller phase steps) and grid-line stripes from a too-short slope measurement.
+  - **Not needed yet**: AI-generated or code-painted ground art (kept as the next step if the art team wants more painterly color patches).
