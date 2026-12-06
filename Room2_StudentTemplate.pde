@@ -67,9 +67,9 @@ class Room2_StudentTemplate {
   private boolean showDistantLandscape = true;
   private PShader toonShader;
   private PShader paintShader;
+  private PShader clumpShader;
   private boolean shaderReady;
-  private PShader oilShader;
-  private boolean oilPaintLook = true;   // false = sharp grass, no oil-paint filter
+  private PImage clumpTexture;   // painted grass-clump picture (comic mode only)
   private float sunsetAmount;   // 0 = midday, 1 = full sunset
 
   // === STUDENT TODO 2 (AP CSA Unit 3: Constructor & Overloading) ===
@@ -207,24 +207,31 @@ class Room2_StudentTemplate {
     File toonVert = new File(engine.app.dataPath("new_gallery/toon_vert.glsl"));
     File paintFrag = new File(engine.app.dataPath("new_gallery/paint_frag.glsl"));
     File paintVert = new File(engine.app.dataPath("new_gallery/paint_vert.glsl"));
-    this.shaderReady = toonFrag.exists() && toonVert.exists() && paintFrag.exists() && paintVert.exists();
+    File clumpVert = new File(engine.app.dataPath("new_gallery/clump_vert.glsl"));
+    this.shaderReady = toonFrag.exists() && toonVert.exists() && paintFrag.exists() && paintVert.exists()
+                    && clumpVert.exists();
     if (this.shaderReady) {
       this.toonShader = loadShader("new_gallery/toon_frag.glsl", "new_gallery/toon_vert.glsl");
       this.paintShader = loadShader("new_gallery/paint_frag.glsl", "new_gallery/paint_vert.glsl");
-    }
-    // Oil-paint filter for the landscape (also optional: skipped if the file is missing)
-    File oilFrag = new File(engine.app.dataPath("new_gallery/oil_frag.glsl"));
-    if (this.oilPaintLook && oilFrag.exists()) {
-      this.oilShader = loadShader("new_gallery/oil_frag.glsl");
-      this.oilShader.set("uSpacing", 1.6f);
+      this.clumpShader = loadShader("new_gallery/paint_frag.glsl", "new_gallery/clump_vert.glsl");
     }
     this.sunsetAmount = 0.0f;
     this.meadowGround = buildMeadowGround(paintMeadowGround());
     this.meadowProps = buildMeadowProps();
-    this.grassBand0 = buildGrassField(0);
-    this.grassBand1 = buildGrassField(1);
-    this.grassBand2 = buildGrassField(2);
-    this.grassBand3 = buildGrassField(3);
+    if (this.shaderReady) {
+      // Short, soft, painted grass clumps (art team reference picture)
+      this.clumpTexture = paintGrassClumps();
+      this.grassBand0 = buildClumpField(0);
+      this.grassBand1 = buildClumpField(1);
+      this.grassBand2 = buildClumpField(2);
+      this.grassBand3 = buildClumpField(3);
+    } else {
+      // Fallback without shader files: separate grass blades (no cut-out needed)
+      this.grassBand0 = buildGrassField(0);
+      this.grassBand1 = buildGrassField(1);
+      this.grassBand2 = buildGrassField(2);
+      this.grassBand3 = buildGrassField(3);
+    }
   }
 
   // === STUDENT TODO 3 (AP CSA Unit 2: Loops & Unit 3: Method Calls) ===
@@ -260,10 +267,6 @@ class Room2_StudentTemplate {
       drawRuinedStump(xPos, -572.0f, xPos);
     }
 
-    // Turn everything drawn so far (sky, land, grass, path) into soft oil-paint
-    // strokes. The screens, paintings and statues come after, so they stay sharp.
-    applyOilPaintLook();
-
     // Folding screens behind the 4 paintings (V-shaped, from Lacey's sketch)
     // (y, frame width, frame height must match each Painting's constructor values)
     drawFoldingScreen(this.northLeftPainting, -20.0f, 160.0f, 200.0f, 0.0f, -1);
@@ -291,18 +294,6 @@ class Room2_StudentTemplate {
     }
     if (this.eastFloorStatue != null) {
       this.eastFloorStatue.display(engine);
-    }
-  }
-
-  // filter() repaints the whole screen as it is right now, so it is only used
-  // when our room is the visitor's room (drawn first, at the origin). As a
-  // neighbour seen through a doorway the other room is already on screen and
-  // must not be blurred, so then we skip it. filter() keeps the depth buffer,
-  // so things drawn afterwards are still hidden behind the grass correctly.
-  private void applyOilPaintLook() {
-    boolean visitorRoom = Math.abs(modelX(0, 0, 0)) < 1.0f && Math.abs(modelZ(0, 0, 0)) < 1.0f;
-    if (this.oilShader != null && visitorRoom) {
-      filter(this.oilShader);
     }
   }
 
@@ -1493,6 +1484,186 @@ class Room2_StudentTemplate {
     }
   }
 
+  // ---- Painted grass clumps (comic mode) -------------------------------------
+  // Art team reference: short, low-saturation grass growing in soft clumps
+  // that press together, painted with blunt brush strokes. Each clump is a
+  // small picture (a solid body with a fringe of broad strokes on top) on one
+  // card that always faces the visitor (see data/new_gallery/clump_vert.glsl).
+
+  // Paint the clump picture once: 512 x 128, two different clumps side by side.
+  // Gray values only (dark at the root, light at the top); each card tints it
+  // with the meadow color of the spot where it grows.
+  private PImage paintGrassClumps() {
+    PImage img = createImage(512, 128, ARGB);
+    for (int c = 0; c < 2; c++) {
+      float cx = 128.0f + 256.0f * c;
+      // Solid lower body: a low dome so no ground shows through the middle
+      for (int px = (int) cx - 118; px <= (int) cx + 118; px++) {
+        float d = (px - cx) / 118.0f;
+        float body = 58.0f * (float) Math.sqrt(Math.max(0.0f, 1.0f - d * d));
+        for (int py = 127; py > 127 - body; py--) {
+          float t = (127 - py) / 128.0f;
+          float grain = 0.04f * (valueNoise(px / 5.0f, py / 2.0f, 140 + c) - 0.5f);
+          img.set(px, py, grayPixel(0.64f + 0.3f * t + grain));
+        }
+      }
+      // Broad brush strokes, each a blunt round-ended band leaning outward a little
+      for (int k = 0; k < 46; k++) {
+        float h1 = hash01(k * 3 + c * 500, 11);
+        float h2 = hash01(k * 5 + c * 500, 23);
+        float h3 = hash01(k * 7 + c * 500, 37);
+        float d = (h1 - 0.5f) * 1.9f;
+        float dome = (float) Math.pow(Math.max(0.0f, 1.0f - d * d), 0.6);
+        float baseX = cx + d * 112.0f;
+        float tall = dome * (44.0f + 80.0f * h2 * h2);
+        float tipX = baseX + d * 42.0f + (h3 - 0.5f) * 24.0f;
+        float tipY = 126.0f - tall;
+        float radius = 8.0f + 7.0f * h3;
+        float tone = 0.9f + 0.16f * hash01(k * 13 + c * 500, 41);
+        paintStroke(img, baseX, 126.0f, tipX, tipY, radius, tone);
+      }
+    }
+    return img;
+  }
+
+  private int grayPixel(float v) {
+    float g = constrain(v, 0.0f, 1.0f) * 255.0f;
+    return color(g, g, g, 255);
+  }
+
+  // One blunt stroke from (x0, y0) up to (x1, y1): every pixel closer than
+  // the radius to the line is painted (that also rounds the tip). The stroke
+  // narrows a little toward the top and gets lighter, like sunlit grass tips.
+  private void paintStroke(PImage img, float x0, float y0, float x1, float y1, float radius, float tone) {
+    int left = (int) Math.floor(Math.min(x0, x1) - radius - 1.0f);
+    int right = (int) Math.ceil(Math.max(x0, x1) + radius + 1.0f);
+    int top = (int) Math.floor(y1 - radius - 1.0f);
+    int bottom = (int) Math.ceil(y0);
+    float dx = x1 - x0;
+    float dy = y1 - y0;
+    float len2 = Math.max(0.001f, dx * dx + dy * dy);
+    for (int py = Math.max(0, top); py <= Math.min(127, bottom); py++) {
+      for (int px = Math.max(0, left); px <= Math.min(511, right); px++) {
+        float t = constrain(((px - x0) * dx + (py - y0) * dy) / len2, 0.0f, 1.0f);
+        float ex = px - (x0 + dx * t);
+        float ey = py - (y0 + dy * t);
+        float r = radius * (1.0f - 0.3f * t);
+        if (ex * ex + ey * ey < r * r) {
+          img.set(px, py, grayPixel(tone * (0.68f + 0.32f * t)));
+        }
+      }
+    }
+  }
+
+  // Lay clumps on a jittered 12-unit grid. Only clumps in the given wind band
+  // go into this shape (the 4 bands sway one after another, as before).
+  private PShape buildClumpField(int band) {
+    PShape s = createShape();
+    s.beginShape(QUADS);
+    s.texture(this.clumpTexture);
+    s.noStroke();
+    for (int gx = 0; gx < 84; gx++) {
+      for (int gz = 0; gz < 100; gz++) {
+        float x = constrain(-495.0f + gx * 12.0f + (hash01(gx + 301, gz + 7) - 0.5f) * 11.0f, -498.0f, 498.0f);
+        float z = constrain(-595.0f + gz * 12.0f + (hash01(gz + 409, gx + 3) - 0.5f) * 11.0f, -598.0f, 598.0f);
+        boolean onPedestal = dist(x, z, -200.0f, 0.0f) < 56.0f || dist(x, z, 200.0f, 0.0f) < 56.0f;
+        boolean onDoorSill = Math.abs(x) < 100.0f && Math.abs(z) > 560.0f;
+        if (windBand(x, z) == band && !onPedestal && !onDoorSill && !nearStone(x, z)) {
+          addClump(s, x, z, gx, gz);
+        }
+      }
+    }
+    s.endShape();
+    return s;
+  }
+
+  // Keep clumps off the stepping stones (checks the centre and 4 points around it).
+  private boolean nearStone(float x, float z) {
+    return onSteppingStone(x, z) || onSteppingStone(x + 7.0f, z) || onSteppingStone(x - 7.0f, z)
+        || onSteppingStone(x, z + 7.0f) || onSteppingStone(x, z - 7.0f);
+  }
+
+  private void addClump(PShape s, float x, float z, int gx, int gz) {
+    boolean nearScreen = nearScreenSlot(x, z);
+    boolean edgeBand = Math.abs(x) > 445.0f || Math.abs(z) > 545.0f;
+    boolean tall = edgeBand && !nearScreen && Math.abs(x) >= 140.0f;
+    float onPath = 1.0f - smooth01(18.0f, 40.0f, pathDistance(x, z));
+    float growth = valueNoise(x / 45.0f + 17.0f, z / 45.0f + 17.0f, 98);
+    float h1 = hash01(gx * 13 + 5, gz * 17 + 3);
+    float h2 = hash01(gz * 11 + 9, gx * 19 + 7);
+
+    float height;
+    float width;
+    if (tall) {
+      height = 22.0f + 12.0f * h1;
+      width = 30.0f + 10.0f * h2;
+    } else if (nearScreen) {
+      height = 5.0f + 2.0f * h1;
+      width = 16.0f + 6.0f * h2;
+    } else {
+      // Low clumps; a bit shorter and narrower on the stone path
+      // Sizes vary a lot (h1 * h1: mostly small, some big soft clumps)
+      float size = 0.75f + 0.7f * h1 * h1;
+      height = 9.0f * size * (0.75f + 0.5f * growth) * (1.0f - 0.35f * onPath);
+      width = (24.0f + 8.0f * h2) * size * (1.0f - 0.45f * onPath);
+    }
+
+    // Colors: meadow color of this spot, shaded in soft ~25-unit patches
+    int ground = meadowColor(x, z);
+    float dry = meadowDry(x, z);
+    float patch = valueNoise(x / 24.0f + 23.0f, z / 24.0f + 23.0f, 100);
+    float shade = 0.86f + 0.24f * patch + 0.08f * (h1 - 0.5f);
+    int rootC = scaleColor(ground, 0.8f * shade);
+    int topC = lerpColor(scaleColor(ground, 1.12f * shade), color(204, 190, 116), 0.12f + 0.3f * dry);
+
+    float baseY = 131.0f - meadowBump(x, z);
+    boolean second = hash01(gx * 31 + 2, gz * 37 + 4) > 0.5f;
+    boolean flip = hash01(gx + 101, gz + 53) > 0.5f;
+    addClumpCard(s, x, baseY, z, width, height, second, flip, rootC, topC);
+  }
+
+  // One clump card. All 4 corners sit at the root point (x, baseY, z); the
+  // normal slot holds each corner's offset (sideways, up), which the clump
+  // shader uses to turn the card toward the visitor. u picks the left or right
+  // clump of the picture (flipped half of the time); v = 1 at the root, 0 at the top.
+  private void addClumpCard(PShape s, float x, float baseY, float z, float width, float height,
+                            boolean second, boolean flip, int rootC, int topC) {
+    float half = width * 0.5f;
+    float up = height * 128.0f / 124.0f;
+    float uLeft = second ? 0.5f : 0.0f;
+    float uRight = uLeft + 0.5f;
+    if (flip) {
+      float tmp = uLeft;
+      uLeft = uRight;
+      uRight = tmp;
+    }
+    s.tint(rootC);
+    s.normal(-half, 0.0f, 0.0f);
+    s.vertex(x, baseY, z, uLeft, 1.0f);
+    s.normal(half, 0.0f, 0.0f);
+    s.vertex(x, baseY, z, uRight, 1.0f);
+    s.tint(topC);
+    s.normal(half, up, 0.0f);
+    s.vertex(x, baseY, z, uRight, 0.0f);
+    s.normal(-half, up, 0.0f);
+    s.vertex(x, baseY, z, uLeft, 0.0f);
+  }
+
+  // Draw the clumps through the clump shader: cards turn to face the visitor,
+  // clear pixels of the picture are thrown away (cut-out), the rest is
+  // gray x card color. (Processing wants lights on for a shader that reads
+  // normals, so this runs after the room light; the colors ignore lighting.)
+  private void drawClumpGrass() {
+    shader(this.clumpShader);
+    this.clumpShader.set("uMode", 2);
+    this.clumpShader.set("uSunset", this.sunsetAmount);
+    drawGrassInWind(this.grassBand0, 0);
+    drawGrassInWind(this.grassBand1, 1);
+    drawGrassInWind(this.grassBand2, 2);
+    drawGrassInWind(this.grassBand3, 3);
+    resetShader();
+  }
+
   // Which wind band a tuft belongs to: diagonal stripes 160 units wide, numbered
   // 0, 1, 2, 3, 0, 1, ... Each band sways a quarter-swing later than the one
   // before it, so gusts look like waves rolling across the meadow.
@@ -1781,6 +1952,7 @@ class Room2_StudentTemplate {
     drawMountainRanges(north, south, true);
     drawMeadowGround(true);
     this.roomLight.display(engine);
+    drawClumpGrass();
 
     // Painted surfaces: keep their vertex colors (only the sunset tint applies)
     shader(this.toonShader);
@@ -1791,10 +1963,6 @@ class Room2_StudentTemplate {
     if (south) {
       shape(this.landSouth);
     }
-    drawGrassInWind(this.grassBand0, 0);
-    drawGrassInWind(this.grassBand1, 1);
-    drawGrassInWind(this.grassBand2, 2);
-    drawGrassInWind(this.grassBand3, 3);
 
     // Trees: comic light/shadow edge, darker green outline
     this.toonShader.set("uMode", 1);

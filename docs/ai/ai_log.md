@@ -307,3 +307,21 @@
   - **Accepted**: screen-space smooth Kuwahara filter (`oil_frag.glsl`) via Processing `filter(PShader)` in the middle of `display()`: scenery before it, artworks after it. No teacher file changed.
   - **Accepted**: guard so it only runs in the visitor's room, plus missing-file fallback and an on/off field.
   - **Rejected**: plain Gaussian blur (looks out of focus, not painted); blurring the artworks too (they must stay readable); clearing depth after the filter (would let Room 1 draw over our foreground grass).
+
+---
+
+## Entry 16 — 2026-12-06 · Painted Grass Clumps (Billboards)
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"这个草还是不行，看起来像打马赛克了。你就往这个图的质感那边靠近的改吧（就是一种温馨的感觉的，比较矮的低饱和草簇在一起的感觉）"* (+ 1 reference image)
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Rejected (removed)**: screen-space Kuwahara oil filter: it averages square blocks of pixels, which read as mosaic.
+  - **Rejected (tried)**: 3 crossed cards per clump: edge-on cards look like vertical streaks.
+  - **Accepted**: one procedurally painted clump picture + ~8,000 camera-facing clump cards (billboard vertex shader, offsets stored in the normal slot), cut-out pixel shader, meadow-color tint per clump, size variety, wind bands kept.
+  - **Kept**: thin-blade grass as the fallback when shader files are missing.
