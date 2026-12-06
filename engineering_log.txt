@@ -105,3 +105,9 @@ Day 9 Follow-up 2 (2026-12-06) | Milestone: Softer Meadow, No Trees, Olive Hills
 - Technical Setbacks & Fixes: Straight seams beside the screens came from hard "inside a box" checks (tall edge grass on/off, ground flat/not flat). Replaced them with one screenDistance() helper and smooth fades (tall grass fades out within 40-140 units of a screen, the ground flattens within 10-70 units). The old nearScreenSlot() box check is no longer needed and was removed.
 - Collaboration Notes: Requests from the AP 2D Art team via Eason.
 - Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; 14-view screenshot run ~48-54 fps (Room 1 view, sunset OK); fallback run without shader files OK.
+
+Day 9 Follow-up 3 (2026-12-06) | Milestone: No Village Houses + Push
+- Done: Removed the three background villages (small houses) and their now-unused helper methods (addVillage, addHouse, addWall, addGable). The pond and the windmill stay. Pushed team-new-gallery to GitHub at Eason's request.
+- Technical Setbacks & Fixes: The temporary screenshot harness had been cleared from the scratch folder; rebuilt it (6 views) from the current sketch.
+- Collaboration Notes: Request from Eason (art team direction: only meadow and hills behind the room).
+- Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; 6-view screenshot run ~54-55 fps; fallback run without shader files OK (6 views).

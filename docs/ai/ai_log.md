@@ -361,3 +361,19 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: wider, gentler meadow color blends; trees removed; hills/fields/haze in the meadow's olive palette; smooth distance-based fades near the screens.
   - **Reverted before commit**: grass flush with the ground beside the screens (user correction: it should match the surrounding grass).
+
+---
+
+## Entry 19 — 2026-12-06 · Remove Background Houses, Push
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"把背景的小房子也删了，push 到 github"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: villages removed with their helper methods; pond and windmill kept (not houses).
+  - **Accepted**: `git push` of `team-new-gallery` (explicitly requested by Eason).

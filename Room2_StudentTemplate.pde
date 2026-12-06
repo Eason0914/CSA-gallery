@@ -340,9 +340,9 @@ class Room2_StudentTemplate {
 
   // ==========================================================================
   // ANIME-STYLE LANDSCAPE (reference video): soft olive meadow -> valley with
-  // patchwork fields, a village and a windmill -> grassy olive hills -> snowy
+  // patchwork fields, a pond and a windmill -> grassy olive hills -> snowy
   // peaks, under a blue sky with big cumulus clouds. No trees (art team).
-  // Rocks and houses are drawn through a small toon shader
+  // Rocks, the pond and the windmill are drawn through a small toon shader
   // (data/new_gallery/toon_*.glsl): hard light/shadow edges.
   // Clouds and the two mountain ranges are painted textures generated at start-up
   // (data/new_gallery/paint_*.glsl recolors them for sunset).
@@ -623,7 +623,7 @@ class Room2_StudentTemplate {
     s.vertex(x, 130.5f - h, z);
   }
 
-  // ---- Comic-style objects (clouds, trees, rocks, houses) --------------------
+  // ---- Comic-style objects (clouds, rocks, pond, windmill) ------------------
   // These shapes store a plain base color plus a NORMAL (the direction each
   // point of the surface faces). The toon shader turns that into a hard
   // light/shadow edge with an ink outline. Without the shader file, Processing's
@@ -1185,92 +1185,18 @@ class Room2_StudentTemplate {
     }
   }
 
-  // Villages, a pond and the windmill tower in one half.
+  // A pond and the windmill tower (north half only).
   private PShape buildBuildings(int half) {
     PShape s = createShape();
     s.beginShape(QUADS);
     s.noStroke();
-    if (half > 0) {
-      addVillage(s, -1150.0f, 700.0f, 6, 61);
-    } else {
-      addVillage(s, -1080.0f, -1080.0f, 8, 71);
-      addVillage(s, 1150.0f, -760.0f, 5, 81);
+    // (no village houses: the art team wants only meadow and hills behind)
+    if (half < 0) {
       addPond(s, -900.0f, -760.0f, 70.0f, 45.0f);
       addWindmillTower(s, -860.0f, -1330.0f);
     }
     s.endShape();
     return s;
-  }
-
-  private void addVillage(PShape s, float vx, float vz, int houses, int seed) {
-    for (int i = 0; i < houses; i++) {
-      float ang = TWO_PI * hash01(seed, i);
-      float dd = 30.0f + 120.0f * hash01(seed + i, 3);
-      float hx = vx + (float) Math.cos(ang) * dd;
-      float hz = vz + (float) Math.sin(ang) * dd;
-      float w = 34.0f + 18.0f * hash01(seed + i, 5);
-      float depth = 26.0f + 12.0f * hash01(seed + i, 7);
-      float wallH = 22.0f + 12.0f * hash01(seed + i, 9);
-      float rot = HALF_PI * Math.round(2.0f * hash01(seed + i, 11)) + 0.2f * hash01(seed + i, 13);
-      addHouse(s, hx, hz, w, depth, wallH, rot);
-    }
-  }
-
-  // House: cream walls + orange-red gable roof. Corners are rotated by hand
-  // with cos/sin (local x along the ridge, local z across it).
-  private void addHouse(PShape s, float x, float z, float w, float depth, float wallH, float rot) {
-    float baseY = groundY(x, z) + 8.0f;
-    float eaveY = baseY - 8.0f - wallH;
-    float ridgeY = eaveY - depth * 0.6f;
-    float c = (float) Math.cos(rot);
-    float sn = (float) Math.sin(rot);
-    float hw = w * 0.5f;
-    float hd = depth * 0.5f;
-
-    int wall = color(238, 226, 200);
-    addWall(s, x, z, c, sn, hw, -hd, hw, hd, baseY, eaveY, 1.0f, 0.0f, wall);
-    addWall(s, x, z, c, sn, -hw, hd, -hw, -hd, baseY, eaveY, -1.0f, 0.0f, wall);
-    addWall(s, x, z, c, sn, hw, hd, -hw, hd, baseY, eaveY, 0.0f, 1.0f, wall);
-    addWall(s, x, z, c, sn, -hw, -hd, hw, -hd, baseY, eaveY, 0.0f, -1.0f, wall);
-    addGable(s, x, z, c, sn, hw, hd, eaveY, ridgeY, wall);
-    addGable(s, x, z, c, sn, -hw, hd, eaveY, ridgeY, wall);
-
-    // Two roof slopes, overhanging a little
-    s.fill(color(214, 96, 60));
-    float ox = hw + 4.0f;
-    for (int side = -1; side <= 1; side += 2) {
-      float slopeZ = side * (hd + 4.0f);
-      float nLocalZ = side * 0.6f;
-      s.normal(-sn * nLocalZ, -0.8f, c * nLocalZ);
-      s.vertex(x + c * -ox - sn * slopeZ, eaveY + 2.0f, z + sn * -ox + c * slopeZ);
-      s.vertex(x + c * ox - sn * slopeZ, eaveY + 2.0f, z + sn * ox + c * slopeZ);
-      s.vertex(x + c * ox, ridgeY, z + sn * ox);
-      s.vertex(x + c * -ox, ridgeY, z + sn * -ox);
-    }
-  }
-
-  private void addWall(PShape s, float x, float z, float c, float sn,
-                       float lx0, float lz0, float lx1, float lz1, float baseY, float topY,
-                       float nxLocal, float nzLocal, int wall) {
-    s.fill(wall);
-    s.normal(c * nxLocal - sn * nzLocal, 0, sn * nxLocal + c * nzLocal);
-    s.vertex(x + c * lx0 - sn * lz0, baseY, z + sn * lx0 + c * lz0);
-    s.vertex(x + c * lx1 - sn * lz1, baseY, z + sn * lx1 + c * lz1);
-    s.vertex(x + c * lx1 - sn * lz1, topY, z + sn * lx1 + c * lz1);
-    s.vertex(x + c * lx0 - sn * lz0, topY, z + sn * lx0 + c * lz0);
-  }
-
-  // Triangular gable at one end of the ridge (local x = gx), drawn as a quad
-  // whose last two corners meet at the ridge point.
-  private void addGable(PShape s, float x, float z, float c, float sn, float gx, float hd,
-                        float eaveY, float ridgeY, int wall) {
-    float sideSign = (gx > 0) ? 1.0f : -1.0f;
-    s.fill(wall);
-    s.normal(c * sideSign, 0, sn * sideSign);
-    s.vertex(x + c * gx - sn * -hd, eaveY, z + sn * gx + c * -hd);
-    s.vertex(x + c * gx - sn * hd, eaveY, z + sn * gx + c * hd);
-    s.vertex(x + c * gx, ridgeY, z + sn * gx);
-    s.vertex(x + c * gx, ridgeY, z + sn * gx);
   }
 
   private void addPond(PShape s, float px, float pz, float rx, float rz) {
@@ -1647,7 +1573,7 @@ class Room2_StudentTemplate {
     drawGrassInWind(this.grassBand2, 2);
     drawGrassInWind(this.grassBand3, 3);
 
-    // Houses, windmill tower, pond, rocks: comic shading, no outline
+    // Windmill tower, pond, rocks: comic shading, no outline
     // (no trees: the art team wants open meadow and hills behind the room)
     this.toonShader.set("uMode", 1);
     this.toonShader.set("uLitBias", 0.0f);
@@ -1670,7 +1596,7 @@ class Room2_StudentTemplate {
   }
 
   // Fallback without the shader files: painted parts and clouds unlit,
-  // houses/rocks shaded by Processing's normal lights. No sunset colors,
+  // windmill/pond/rocks shaded by Processing's normal lights. No sunset colors,
   // but nothing breaks.
   private void drawSceneryPlain(GalleryEngine engine) {
     boolean north = this.showDistantLandscape && wantNorthHalf();
