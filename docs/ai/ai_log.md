@@ -425,3 +425,19 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: code-painted brush texture multiplied into the land colors (paint shader mode 2); distance-scaled sparse hill tufts (`buildHillGrass`, `addHillTuft`) colored from `landColor`.
   - **Rejected**: the meadow's dense 7-unit grass on the hills (millions of blades, far too slow); wind sway on hill grass (the floor-anchored shear would slide raised tufts sideways).
+
+---
+
+## Entry 23 — 2026-12-06 · Finer Hill Grass, Unstretched Hill Texture
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"山坡上的草可以再细一些或者短小一些。下一个 room 那边山上草地的贴图有点拉伸的感觉，重新画一下。"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: thinner/shorter/denser hill tufts; texture coordinates "unrolled" by land height; gentler, lower slope at the corridor end; hill grass allowed there past r = 1880.
+  - **Rejected**: a full triplanar texture in the shader: more shader code for the same result here, since the hills rise mostly toward the rim.

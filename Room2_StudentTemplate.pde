@@ -461,7 +461,9 @@ class Room2_StudentTemplate {
   // so inside the corridor the land stays flat until r > 1900 (|z| > 1830).
   private float landHeight(float x, float z) {
     float r = (float) Math.sqrt(x * x + z * z);
-    float corridorSafe = Math.max(smooth01(560.0f, 1200.0f, Math.abs(x)), smooth01(1900.0f, 2000.0f, r));
+    // At the far end of the corridor the hills only rise to about 60% and
+    // over a longer run (1880 -> 2050), so that slope is not a steep wall.
+    float corridorSafe = Math.max(smooth01(560.0f, 1200.0f, Math.abs(x)), 0.6f * smooth01(1880.0f, 2050.0f, r));
     float angle = (float) Math.atan2(z, x);
 
     float nearZone = smooth01(650.0f, 1100.0f, r);
@@ -636,20 +638,27 @@ class Room2_StudentTemplate {
     int c = landColor(x, z, h, r);
     s.fill(c);
     s.tint(c);
-    s.vertex(x, 130.5f - h, z, (x + 2050.0f) / 4100.0f, (z + 2050.0f) / 4100.0f);
+    // Texture position: the point is pushed outward by its height, which is
+    // roughly how far you walk up the slope. Hills rise toward the rim, so a
+    // steep slope gets more texture instead of one row of pixels stretched
+    // into tall streaks (which a straight top-down projection gave).
+    float unrolled = (r + 0.9f * Math.max(h, 0.0f)) / Math.max(r, 1.0f);
+    float u = (x * unrolled + 2600.0f) / 5200.0f;
+    float v = (z * unrolled + 2600.0f) / 5200.0f;
+    s.vertex(x, 130.5f - h, z, u, v);
   }
 
-  // Brush texture for the land, seen from above (1536 x 1536 pixels for the
-  // 4100 x 4100 land disc, about 2.7 units per pixel). It is almost white:
+  // Brush texture for the land (1792 x 1792 pixels for a 5200 x 5200 area:
+  // the land disc plus room for the slopes, about 2.9 units per pixel). It is almost white:
   // it only darkens or lightens the land's own color a little (dark dabs like
   // shadowed grass clumps, light yellowish flecks like sunny blade tips).
   private PImage paintLandDetail() {
-    int size = 1536;
+    int size = 1792;
     PImage img = createImage(size, size, RGB);
     for (int py = 0; py < size; py++) {
       for (int px = 0; px < size; px++) {
-        float x = -2050.0f + (px + 0.5f) * 4100.0f / size;
-        float z = -2050.0f + (py + 0.5f) * 4100.0f / size;
+        float x = -2600.0f + (px + 0.5f) * 5200.0f / size;
+        float z = -2600.0f + (py + 0.5f) * 5200.0f / size;
         float f = 0.86f + 0.08f * valueNoise(x / 11.0f, z / 11.0f, 120)
                         + 0.06f * valueNoise(x / 45.0f, z / 45.0f, 121);
         float r = f;
@@ -676,7 +685,7 @@ class Room2_StudentTemplate {
   // look about as dense as the meadow grass, without costing millions of blades.
   private PShape buildHillGrass(int half) {
     float startAngle = (half > 0) ? 0.0f : PI;
-    int slices = 110;
+    int slices = 160;
     PShape s = createShape();
     s.beginShape(QUADS);
     s.noStroke();
@@ -685,24 +694,25 @@ class Room2_StudentTemplate {
     while (ringR < 2020.0f) {
       for (int j = 0; j < slices; j++) {
         float angle = startAngle + PI * (j + hash01(ring * 7 + half * 500, j + 40)) / slices;
-        float r = ringR * (1.0f + 0.028f * hash01(j + 900, ring * 5 + half * 300));
+        float r = ringR * (1.0f + 0.02f * hash01(j + 900, ring * 5 + half * 300));
         float x = r * (float) Math.cos(angle);
         float z = r * (float) Math.sin(angle);
-        boolean inCorridor = Math.abs(x) < 580.0f;
+        // (beyond r = 1880 the corridor is past the neighbour rooms: hills again)
+        boolean inCorridor = Math.abs(x) < 580.0f && r < 1880.0f;
         // Near the room the meadow's own fading grass is already there
         boolean kept = hash01(j * 3 + 77, ring * 11 + half * 900) > outerGrassFade(x, z);
         if (!inCorridor && kept) {
           addHillTuft(s, x, z, r, ring * 1000 + j + half * 70000);
         }
       }
-      ringR = ringR * 1.028f;
+      ringR = ringR * 1.02f;
       ring++;
     }
     s.endShape();
     return s;
   }
 
-  // One hill tuft: 3 blades sized to the distance, colored from the land under
+  // One hill tuft: 2 thin, short blades sized to the distance, colored from the land under
   // them (so the haze and the slope light match), lighter and warmer at the tips.
   private void addHillTuft(PShape s, float x, float z, float r, int id) {
     float h = landHeight(x, z);
@@ -714,12 +724,12 @@ class Room2_StudentTemplate {
     float baseY = 130.5f - h + 0.5f;
     float growth = valueNoise(x / 140.0f + 5.0f, z / 140.0f + 5.0f, 124);
     float startAngle = TWO_PI * hash01(id, 17);
-    for (int b = 0; b < 3; b++) {
+    for (int b = 0; b < 2; b++) {
       float h1 = hash01(id + b * 31, 23);
       float h2 = hash01(id + b * 47, 29);
-      float height = r * 0.02f * (0.6f + 0.5f * h1) * (0.6f + 0.7f * growth);
-      float width = r * 0.0065f * (0.8f + 0.4f * h2);
-      float out = startAngle + TWO_PI * b / 3.0f + (h2 - 0.5f) * 0.8f;
+      float height = r * 0.012f * (0.6f + 0.5f * h1) * (0.6f + 0.7f * growth);
+      float width = r * 0.004f * (0.8f + 0.4f * h2);
+      float out = startAngle + PI * b + (h2 - 0.5f) * 1.2f;
       float lean = height * (0.25f + 0.3f * h1);
       float leanX = (float) Math.cos(out) * lean;
       float leanZ = (float) Math.sin(out) * lean;
