@@ -50,8 +50,6 @@ class Room2_StudentTemplate {
   private PShape landSouth;
   private PShape farRangeNorth;
   private PShape farRangeSouth;
-  private PShape midRangeNorth;
-  private PShape midRangeSouth;
   private PShape cloudsNorth;
   private PShape cloudsSouth;
   private PShape meadowGround;
@@ -182,11 +180,8 @@ class Room2_StudentTemplate {
     this.landNorth = buildDistantLand(-1);
     this.landSouth = buildDistantLand(1);
     PImage farRange = paintMountainRange(true);
-    PImage midRange = paintMountainRange(false);
     this.farRangeNorth = buildRangeBand(-1, farRange, 2150.0f, -1350.0f, 400.0f);
     this.farRangeSouth = buildRangeBand(1, farRange, 2150.0f, -1350.0f, 400.0f);
-    this.midRangeNorth = buildRangeBand(-1, midRange, 1900.0f, -430.0f, 400.0f);
-    this.midRangeSouth = buildRangeBand(1, midRange, 1900.0f, -430.0f, 400.0f);
     PImage cloudAtlas = buildCloudAtlas();
     this.cloudsNorth = buildCloudCards(-1, cloudAtlas);
     this.cloudsSouth = buildCloudCards(1, cloudAtlas);
@@ -453,13 +448,16 @@ class Room2_StudentTemplate {
   }
 
   // Height of the land around the room (positive = up, negative = valley).
-  // The real mountains are the painted ranges further out; this is the valley
-  // and its foothills.
+  // Real 3D hills (they replaced the painted near range): a shallow valley
+  // around the meadow, a front row of low hills around r = 1450, then taller
+  // grassy ridges rising toward the rim (r = 2050). Only the snowy peaks
+  // behind them are still a painting (far enough that it never shows).
   // Neighbour rooms sit in the North/South corridor (|x| < 510) up to |z| = 1812,
   // so inside the corridor the land stays flat until r > 1900 (|z| > 1830).
   private float landHeight(float x, float z) {
     float r = (float) Math.sqrt(x * x + z * z);
     float corridorSafe = Math.max(smooth01(560.0f, 1200.0f, Math.abs(x)), smooth01(1900.0f, 2000.0f, r));
+    float angle = (float) Math.atan2(z, x);
 
     float nearZone = smooth01(650.0f, 1100.0f, r);
     float footZone = smooth01(1250.0f, 1750.0f, r);
@@ -469,16 +467,22 @@ class Room2_StudentTemplate {
     float valleyDrop = 170.0f * nearZone * (1.0f - footZone);
     float undulation = 45.0f * rolling * nearZone;
 
-    // Gentle foothills that lead up to the painted mountain ranges
-    float angle = (float) Math.atan2(z, x);
-    float foothills = (90.0f + 70.0f * (float) Math.sin(angle * 5.0 + 0.7)) * footZone;
+    // Front row of low, rounded hills (a dip behind them separates the rows)
+    float rowShape = (float) Math.exp(-Math.pow((r - 1450.0f) / 170.0f, 2.0));
+    float frontRow = 170.0f * rowShape * (0.35f + 0.65f * ringNoise(angle, 5.0f, 64));
 
-    return (undulation - valleyDrop + foothills) * corridorSafe;
+    // Back ridges: tall and uneven along the circle, with bumps across it
+    float ridges = 0.45f * ringNoise(angle, 3.0f, 61) + 0.25f * ringNoise(angle, 8.0f, 62)
+                 + 0.3f * valueNoise(x / 300.0f + 40.0f, z / 300.0f + 40.0f, 63);
+    float backHills = (60.0f + 420.0f * ridges) * smooth01(1550.0f, 2000.0f, r);
+
+    return (undulation - valleyDrop + frontRow + backHills) * corridorSafe;
   }
 
-  // Land color: meadow near the room, patchwork fields in the valley, dark forest
-  // on the mountain sides, grassy shoulders, gray rock, white snow, then a blue
-  // haze that grows with distance (aerial perspective).
+  // Land color: meadow near the room, soft patchwork fields in the valley,
+  // olive grassy hills (soft darker and lighter patches), lit by the sun
+  // according to the slope, then a blue-gray haze that grows with distance
+  // (aerial perspective: farther hills look paler, which reads as depth).
   private int landColor(float x, float z, float h, float r) {
     int c = groundColor(x, z);
 
@@ -496,26 +500,31 @@ class Room2_StudentTemplate {
     } else {
       field = color(80, 102, 44);
     }
-    c = lerpColor(c, field, valley * 0.85f);
+    c = lerpColor(c, field, valley * 0.55f);
 
-    // Dark forest: patches on the far valley slopes plus a band on the mountain sides
-    float slopes = smooth01(1000.0f, 1250.0f, r) * (1.0f - smooth01(1850.0f, 2000.0f, r));
-    boolean forestPatch = hash01((int) Math.floor(x / 160.0f) + 500, (int) Math.floor(z / 160.0f) + 500) > 0.45f;
-    float forest = smooth01(60.0f, 200.0f, h) * (1.0f - smooth01(450.0f, 600.0f, h));
-    if (forestPatch) {
-      forest = Math.max(forest, slopes * 0.85f * (1.0f - smooth01(450.0f, 600.0f, h)));
-    }
-    int forestC = (hash01((int) (x / 23.0f), (int) (z / 23.0f)) > 0.7f) ? color(96, 114, 52) : color(76, 96, 44);
-    c = lerpColor(c, forestC, forest);
-    c = lerpColor(c, color(136, 146, 86), smooth01(450.0f, 600.0f, h) * (1.0f - smooth01(620.0f, 720.0f, h)));
-    c = lerpColor(c, color(136, 134, 156), smooth01(620.0f, 700.0f, h));
-    c = lerpColor(c, color(248, 250, 255), smooth01(720.0f, 770.0f, h));
+    // Grassy hills: big soft patches between deep olive and sunny olive
+    float hillAmount = smooth01(30.0f, 220.0f, h);
+    float hillPatch = valueNoise(x / 260.0f + 31.0f, z / 260.0f + 31.0f, 65);
+    int hillC = lerpColor(color(82, 102, 46), color(150, 150, 80), hillPatch);
+    c = lerpColor(c, hillC, hillAmount * 0.85f);
 
-    float lit = constrain(1.0f + (landHeight(x - 20.0f, z + 20.0f) - landHeight(x + 20.0f, z - 20.0f)) * 0.003f, 0.88f, 1.08f);
-    c = color(red(c) * lit, green(c) * lit, blue(c) * lit);
+    c = scaleColor(c, landLight(x, z));
 
-    float haze = (float) Math.pow(smooth01(700.0f, 2050.0f, r), 1.3) * 0.4f;
-    return lerpColor(c, color(180, 194, 196), haze);
+    float haze = (float) Math.pow(smooth01(700.0f, 2050.0f, r), 1.2) * 0.5f;
+    return lerpColor(c, color(176, 192, 200), haze);
+  }
+
+  // Sunlight on the land from its slope: 1 on flat ground, brighter on slopes
+  // that face the sun (south-west), darker on slopes facing away. The sun
+  // direction is the same one the toon shader uses for the daytime sky.
+  private float landLight(float x, float z) {
+    float slopeX = (landHeight(x + 25.0f, z) - landHeight(x - 25.0f, z)) / 50.0f;
+    float slopeZ = (landHeight(x, z + 25.0f) - landHeight(x, z - 25.0f)) / 50.0f;
+    // Surface normal with y pointing UP: (-slopeX, 1, -slopeZ), normalised
+    float len = (float) Math.sqrt(slopeX * slopeX + 1.0f + slopeZ * slopeZ);
+    float sunDot = (-slopeX * -0.46f + 1.0f * 0.53f + -slopeZ * 0.71f) / len;
+    float lit = (0.5f + 0.9f * Math.max(sunDot, -0.2f)) / (0.5f + 0.9f * 0.53f);
+    return constrain(lit, 0.55f, 1.3f);
   }
 
   // Half of a saturated blue sky dome (radius 2200): half = +1 is the South half
@@ -584,11 +593,11 @@ class Room2_StudentTemplate {
     return radius * (float) (Math.cos(elevation) * Math.sin(angle));
   }
 
-  // Half of the land disc (radius 2050): meadow, valley, mountains, snow.
+  // Half of the land disc (radius 2050): meadow, valley, 3D grassy hills.
   // Flat parts sit at y = 130.5 so they hide under a neighbour room's floor.
   private PShape buildDistantLand(int half) {
-    int rings = 48;
-    int slices = 72;
+    int rings = 72;
+    int slices = 160;
     float maxRadius = 2050.0f;
     float startAngle = (half > 0) ? 0.0f : PI;
 
@@ -853,11 +862,9 @@ class Room2_StudentTemplate {
     }
     if (north) {
       shape(this.farRangeNorth);
-      shape(this.midRangeNorth);
     }
     if (south) {
       shape(this.farRangeSouth);
-      shape(this.midRangeSouth);
     }
     if (useShader) {
       resetShader();

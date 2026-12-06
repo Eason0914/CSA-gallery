@@ -393,3 +393,19 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: windmill + pond removed; grass extension only East/West with a smooth fade (sparser, shorter, land-colored roots).
   - **Rejected**: extending grass North/South: those areas belong to neighbouring rooms in the merged museum.
+
+---
+
+## Entry 21 — 2026-12-06 · Real 3D Hills Replace the Painted Near Range
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompts</summary>
+
+  *"旁边的山全是贴图，有什么办法可以让它更沉浸一点吗？"* → then *"A"* (option A: real 3D rolling hills, keep the painted far snowy peaks).
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: `landHeight` now builds a front hill row + tall back ridges; `landColor` uses soft olive patches, slope-based sun lighting (`landLight`) and stronger blue-gray haze; finer land mesh; painted mid range removed.
+  - **Rejected (for now)**: turning the far snowy peaks into 3D too: they would need to sit beyond the sky dome edge or be very tall, and as a painting at that distance they already look fine.
