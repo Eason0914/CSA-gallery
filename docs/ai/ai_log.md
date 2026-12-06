@@ -409,3 +409,19 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: `landHeight` now builds a front hill row + tall back ridges; `landColor` uses soft olive patches, slope-based sun lighting (`landLight`) and stronger blue-gray haze; finer land mesh; painted mid range removed.
   - **Rejected (for now)**: turning the far snowy peaks into 3D too: they would need to sit beyond the sky dome edge or be very tall, and as a painting at that distance they already look fine.
+
+---
+
+## Entry 22 — 2026-12-06 · Grass and Texture on the Hills
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"我就是想说，这些山坡上都是光秃秃的。你在山坡上加些草和纹理"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: code-painted brush texture multiplied into the land colors (paint shader mode 2); distance-scaled sparse hill tufts (`buildHillGrass`, `addHillTuft`) colored from `landColor`.
+  - **Rejected**: the meadow's dense 7-unit grass on the hills (millions of blades, far too slow); wind sway on hill grass (the floor-anchored shear would slide raised tufts sideways).

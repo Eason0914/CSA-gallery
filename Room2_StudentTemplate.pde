@@ -48,6 +48,8 @@ class Room2_StudentTemplate {
   private PShape skySouth;
   private PShape landNorth;
   private PShape landSouth;
+  private PShape hillGrassNorth;
+  private PShape hillGrassSouth;
   private PShape farRangeNorth;
   private PShape farRangeSouth;
   private PShape cloudsNorth;
@@ -177,8 +179,11 @@ class Room2_StudentTemplate {
     // TODO 2C (L1 decor): build the open-air scenery once.
     this.skyNorth = buildSkyDome(-1);
     this.skySouth = buildSkyDome(1);
-    this.landNorth = buildDistantLand(-1);
-    this.landSouth = buildDistantLand(1);
+    PImage landTexture = paintLandDetail();
+    this.landNorth = buildDistantLand(-1, landTexture);
+    this.landSouth = buildDistantLand(1, landTexture);
+    this.hillGrassNorth = buildHillGrass(-1);
+    this.hillGrassSouth = buildHillGrass(1);
     PImage farRange = paintMountainRange(true);
     this.farRangeNorth = buildRangeBand(-1, farRange, 2150.0f, -1350.0f, 400.0f);
     this.farRangeSouth = buildRangeBand(1, farRange, 2150.0f, -1350.0f, 400.0f);
@@ -595,7 +600,9 @@ class Room2_StudentTemplate {
 
   // Half of the land disc (radius 2050): meadow, valley, 3D grassy hills.
   // Flat parts sit at y = 130.5 so they hide under a neighbour room's floor.
-  private PShape buildDistantLand(int half) {
+  // The land carries a brush texture (paintLandDetail) on top of its vertex
+  // colors, so the hills show small strokes and dabs instead of flat paint.
+  private PShape buildDistantLand(int half, PImage detail) {
     int rings = 72;
     int slices = 160;
     float maxRadius = 2050.0f;
@@ -603,6 +610,7 @@ class Room2_StudentTemplate {
 
     PShape s = createShape();
     s.beginShape(QUADS);
+    s.texture(detail);
     s.noStroke();
     for (int i = 0; i < rings; i++) {
       float r0 = maxRadius * (float) Math.pow((float) i / rings, 1.4);
@@ -624,8 +632,132 @@ class Room2_StudentTemplate {
     float x = r * (float) Math.cos(angle);
     float z = r * (float) Math.sin(angle);
     float h = landHeight(x, z);
-    s.fill(landColor(x, z, h, r));
-    s.vertex(x, 130.5f - h, z);
+    // On a textured shape Processing colors each point with its TINT
+    int c = landColor(x, z, h, r);
+    s.fill(c);
+    s.tint(c);
+    s.vertex(x, 130.5f - h, z, (x + 2050.0f) / 4100.0f, (z + 2050.0f) / 4100.0f);
+  }
+
+  // Brush texture for the land, seen from above (1536 x 1536 pixels for the
+  // 4100 x 4100 land disc, about 2.7 units per pixel). It is almost white:
+  // it only darkens or lightens the land's own color a little (dark dabs like
+  // shadowed grass clumps, light yellowish flecks like sunny blade tips).
+  private PImage paintLandDetail() {
+    int size = 1536;
+    PImage img = createImage(size, size, RGB);
+    for (int py = 0; py < size; py++) {
+      for (int px = 0; px < size; px++) {
+        float x = -2050.0f + (px + 0.5f) * 4100.0f / size;
+        float z = -2050.0f + (py + 0.5f) * 4100.0f / size;
+        float f = 0.86f + 0.08f * valueNoise(x / 11.0f, z / 11.0f, 120)
+                        + 0.06f * valueNoise(x / 45.0f, z / 45.0f, 121);
+        float r = f;
+        float g = f;
+        float b = f;
+        if (valueNoise(x / 8.0f + 3.0f, z / 8.0f + 3.0f, 122) > 0.72f) {
+          r = r * 0.84f;
+          g = g * 0.87f;
+          b = b * 0.86f;
+        } else if (valueNoise(x / 7.0f + 9.0f, z / 7.0f + 9.0f, 123) > 0.78f) {
+          r = Math.min(r * 1.12f, 1.0f);
+          g = Math.min(g * 1.1f, 1.0f);
+          b = b * 0.96f;
+        }
+        img.set(px, py, color(r * 255.0f, g * 255.0f, b * 255.0f));
+      }
+    }
+    return img;
+  }
+
+  // Sparse grass on the hills (outside the room, never in the North/South
+  // corridor where neighbour rooms stand). Tufts sit on rings around the room;
+  // the farther out, the bigger and farther apart they are, so on screen they
+  // look about as dense as the meadow grass, without costing millions of blades.
+  private PShape buildHillGrass(int half) {
+    float startAngle = (half > 0) ? 0.0f : PI;
+    int slices = 110;
+    PShape s = createShape();
+    s.beginShape(QUADS);
+    s.noStroke();
+    float ringR = 650.0f;
+    int ring = 0;
+    while (ringR < 2020.0f) {
+      for (int j = 0; j < slices; j++) {
+        float angle = startAngle + PI * (j + hash01(ring * 7 + half * 500, j + 40)) / slices;
+        float r = ringR * (1.0f + 0.028f * hash01(j + 900, ring * 5 + half * 300));
+        float x = r * (float) Math.cos(angle);
+        float z = r * (float) Math.sin(angle);
+        boolean inCorridor = Math.abs(x) < 580.0f;
+        // Near the room the meadow's own fading grass is already there
+        boolean kept = hash01(j * 3 + 77, ring * 11 + half * 900) > outerGrassFade(x, z);
+        if (!inCorridor && kept) {
+          addHillTuft(s, x, z, r, ring * 1000 + j + half * 70000);
+        }
+      }
+      ringR = ringR * 1.028f;
+      ring++;
+    }
+    s.endShape();
+    return s;
+  }
+
+  // One hill tuft: 3 blades sized to the distance, colored from the land under
+  // them (so the haze and the slope light match), lighter and warmer at the tips.
+  private void addHillTuft(PShape s, float x, float z, float r, int id) {
+    float h = landHeight(x, z);
+    int landC = landColor(x, z, h, r);
+    float haze = (float) Math.pow(smooth01(700.0f, 2050.0f, r), 1.2);
+    int rootC = scaleColor(landC, 0.86f);
+    int tipC = lerpColor(scaleColor(landC, 1.12f), color(196, 186, 118), 0.16f * (1.0f - haze));
+    int midC = lerpColor(rootC, tipC, 0.45f);
+    float baseY = 130.5f - h + 0.5f;
+    float growth = valueNoise(x / 140.0f + 5.0f, z / 140.0f + 5.0f, 124);
+    float startAngle = TWO_PI * hash01(id, 17);
+    for (int b = 0; b < 3; b++) {
+      float h1 = hash01(id + b * 31, 23);
+      float h2 = hash01(id + b * 47, 29);
+      float height = r * 0.02f * (0.6f + 0.5f * h1) * (0.6f + 0.7f * growth);
+      float width = r * 0.0065f * (0.8f + 0.4f * h2);
+      float out = startAngle + TWO_PI * b / 3.0f + (h2 - 0.5f) * 0.8f;
+      float lean = height * (0.25f + 0.3f * h1);
+      float leanX = (float) Math.cos(out) * lean;
+      float leanZ = (float) Math.sin(out) * lean;
+      float bx = x + (float) Math.cos(out) * width * 0.4f;
+      float bz = z + (float) Math.sin(out) * width * 0.4f;
+      addBlade(s, bx, bz, baseY, height, width, out + HALF_PI, leanX, leanZ, rootC, midC, tipC);
+    }
+  }
+
+  // Land + hill grass, unlit. With the shader: the paint shader multiplies the
+  // brush texture into the land colors and warms them at sunset; the hill grass
+  // goes through the toon shader like the meadow grass.
+  private void drawLand(boolean north, boolean south, boolean useShader) {
+    noLights();
+    if (useShader) {
+      shader(this.paintShader);
+      this.paintShader.set("uMode", 2);
+      this.paintShader.set("uSunset", this.sunsetAmount);
+    }
+    if (north) {
+      shape(this.landNorth);
+    }
+    if (south) {
+      shape(this.landSouth);
+    }
+    if (useShader) {
+      shader(this.toonShader);
+      this.toonShader.set("uMode", 0);
+    }
+    if (north) {
+      shape(this.hillGrassNorth);
+    }
+    if (south) {
+      shape(this.hillGrassSouth);
+    }
+    if (useShader) {
+      resetShader();
+    }
   }
 
   // ---- Comic-style objects (clouds, rocks) ----------------------------------
@@ -1512,17 +1644,12 @@ class Room2_StudentTemplate {
     }
     drawMountainRanges(north, south, true);
     drawMeadowGround(true);
+    drawLand(north, south, true);
     this.roomLight.display(engine);
 
     // Painted surfaces: keep their vertex colors (only the sunset tint applies)
     shader(this.toonShader);
     this.toonShader.set("uMode", 0);
-    if (north) {
-      shape(this.landNorth);
-    }
-    if (south) {
-      shape(this.landSouth);
-    }
     drawGrassInWind(this.grassBand0, 0);
     drawGrassInWind(this.grassBand1, 1);
     drawGrassInWind(this.grassBand2, 2);
@@ -1560,13 +1687,8 @@ class Room2_StudentTemplate {
       drawSun();
     }
     drawMountainRanges(north, south, false);
+    drawLand(north, south, false);
     noLights();
-    if (north) {
-      shape(this.landNorth);
-    }
-    if (south) {
-      shape(this.landSouth);
-    }
     drawMeadowGround(false);
     drawGrassInWind(this.grassBand0, 0);
     drawGrassInWind(this.grassBand1, 1);
