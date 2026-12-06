@@ -377,3 +377,19 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: villages removed with their helper methods; pond and windmill kept (not houses).
   - **Accepted**: `git push` of `team-new-gallery` (explicitly requested by Eason).
+
+---
+
+## Entry 20 — 2026-12-06 · Remove Windmill/Pond, Extend Grass Past the Edges
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"风车和池塘也删了。现在的草到区域外就突然没了，有点割裂。你觉得要不要给它稍微拓展一下，还是说会有很大的性能开销？"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: windmill + pond removed; grass extension only East/West with a smooth fade (sparser, shorter, land-colored roots).
+  - **Rejected**: extending grass North/South: those areas belong to neighbouring rooms in the merged museum.

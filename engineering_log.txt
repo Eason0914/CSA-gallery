@@ -111,3 +111,9 @@ Day 9 Follow-up 3 (2026-12-06) | Milestone: No Village Houses + Push
 - Technical Setbacks & Fixes: The temporary screenshot harness had been cleared from the scratch folder; rebuilt it (6 views) from the current sketch.
 - Collaboration Notes: Request from Eason (art team direction: only meadow and hills behind the room).
 - Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; 6-view screenshot run ~54-55 fps; fallback run without shader files OK (6 views).
+
+Day 9 Follow-up 4 (2026-12-06) | Milestone: No Windmill/Pond + Grass Fades Past the Edges
+- Done: Removed the windmill (tower + turning sails) and the pond with their helper methods; the background is now only meadow, olive hills, snowy peaks and clouds. The grass used to stop at the room's East/West edge in a straight line; now it carries on about 300 units further out (and up to |z| = 880 on those sides), thinning and getting shorter, standing on the land height and blending into the land color, so it fades into the hills.
+- Technical Setbacks & Fixes: (1) Merge safety: no grass in the North/South corridor (|x| < 560 beyond |z| = 600), where neighbouring rooms stand. (2) The wind stripe formula gave negative numbers for the new far-west tufts (Java's % keeps the sign), which would have dropped them; the offset was raised so every tuft gets a band 0-3. (3) Tuft height now uses groundY(), which equals the old floor height inside the room and follows the land outside.
+- Collaboration Notes: Eason asked whether extending the grass was worth the cost; answered (East/West only, ~17% more blades) and built it.
+- Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; 8-view screenshot run ~55-57 fps (incl. views across the East and West edges, Room 1 view, sunset); fallback run without shader files OK.

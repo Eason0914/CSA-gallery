@@ -54,8 +54,6 @@ class Room2_StudentTemplate {
   private PShape midRangeSouth;
   private PShape cloudsNorth;
   private PShape cloudsSouth;
-  private PShape buildingsNorth;
-  private PShape buildingsSouth;
   private PShape meadowGround;
   private PShape meadowProps;
   private PShape grassBand0;
@@ -192,8 +190,6 @@ class Room2_StudentTemplate {
     PImage cloudAtlas = buildCloudAtlas();
     this.cloudsNorth = buildCloudCards(-1, cloudAtlas);
     this.cloudsSouth = buildCloudCards(1, cloudAtlas);
-    this.buildingsNorth = buildBuildings(-1);
-    this.buildingsSouth = buildBuildings(1);
 
     // Comic shader: only used if both files are really there (otherwise the
     // room falls back to plain lighting instead of crashing the merged museum)
@@ -340,9 +336,9 @@ class Room2_StudentTemplate {
 
   // ==========================================================================
   // ANIME-STYLE LANDSCAPE (reference video): soft olive meadow -> valley with
-  // patchwork fields, a pond and a windmill -> grassy olive hills -> snowy
+  // patchwork fields -> grassy olive hills -> snowy
   // peaks, under a blue sky with big cumulus clouds. No trees (art team).
-  // Rocks, the pond and the windmill are drawn through a small toon shader
+  // The meadow rocks are drawn through a small toon shader
   // (data/new_gallery/toon_*.glsl): hard light/shadow edges.
   // Clouds and the two mountain ranges are painted textures generated at start-up
   // (data/new_gallery/paint_*.glsl recolors them for sunset).
@@ -623,7 +619,7 @@ class Room2_StudentTemplate {
     s.vertex(x, 130.5f - h, z);
   }
 
-  // ---- Comic-style objects (clouds, rocks, pond, windmill) ------------------
+  // ---- Comic-style objects (clouds, rocks) ----------------------------------
   // These shapes store a plain base color plus a NORMAL (the direction each
   // point of the surface faces). The toon shader turns that into a hard
   // light/shadow edge with an ink outline. Without the shader file, Processing's
@@ -1167,87 +1163,6 @@ class Room2_StudentTemplate {
     return 130.5f - landHeight(x, z);
   }
 
-  // Upright prism (windmill tower) with outward side normals.
-  private void addToonPrism(PShape s, float x, float baseY, float z, float bottomR, float topR, float height,
-                            int baseC, int sides) {
-    float topY = baseY - height;
-    s.fill(baseC);
-    for (int side = 0; side < sides; side++) {
-      float a0 = TWO_PI * side / sides;
-      float a1 = TWO_PI * (side + 1) / sides;
-      s.normal((float) Math.cos(a0), 0, (float) Math.sin(a0));
-      s.vertex(x + (float) Math.cos(a0) * bottomR, baseY, z + (float) Math.sin(a0) * bottomR);
-      s.normal((float) Math.cos(a1), 0, (float) Math.sin(a1));
-      s.vertex(x + (float) Math.cos(a1) * bottomR, baseY, z + (float) Math.sin(a1) * bottomR);
-      s.vertex(x + (float) Math.cos(a1) * topR, topY, z + (float) Math.sin(a1) * topR);
-      s.normal((float) Math.cos(a0), 0, (float) Math.sin(a0));
-      s.vertex(x + (float) Math.cos(a0) * topR, topY, z + (float) Math.sin(a0) * topR);
-    }
-  }
-
-  // A pond and the windmill tower (north half only).
-  private PShape buildBuildings(int half) {
-    PShape s = createShape();
-    s.beginShape(QUADS);
-    s.noStroke();
-    // (no village houses: the art team wants only meadow and hills behind)
-    if (half < 0) {
-      addPond(s, -900.0f, -760.0f, 70.0f, 45.0f);
-      addWindmillTower(s, -860.0f, -1330.0f);
-    }
-    s.endShape();
-    return s;
-  }
-
-  private void addPond(PShape s, float px, float pz, float rx, float rz) {
-    float y = groundY(px, pz) - 1.0f;
-    int steps = 24;
-    s.fill(color(112, 168, 214));
-    for (int i = 0; i < steps; i++) {
-      float a0 = TWO_PI * i / steps;
-      float a1 = TWO_PI * (i + 1) / steps;
-      s.normal(0, -1, 0);
-      s.vertex(px, y, pz);
-      s.vertex(px, y, pz);
-      s.vertex(px + rx * (float) Math.cos(a1), y, pz + rz * (float) Math.sin(a1));
-      s.vertex(px + rx * (float) Math.cos(a0), y, pz + rz * (float) Math.sin(a0));
-    }
-  }
-
-  private void addWindmillTower(PShape s, float x, float z) {
-    float baseY = groundY(x, z) + 6.0f;
-    addToonPrism(s, x, baseY, z, 16.0f, 9.0f, 92.0f, color(240, 236, 226), 8);
-    float capY = baseY - 96.0f;
-    addToonBlob(s, x, capY, z, 13.0f, 10.0f, 13.0f, color(130, 86, 62), x, capY, z, 0.0f, false, 6, 10);
-  }
-
-  // Windmill sails: 4 slowly turning blades facing the room, redrawn each frame.
-  private void drawWindmillSails() {
-    float x = -860.0f;
-    float z = -1330.0f;
-    float hubY = groundY(x, z) + 6.0f - 92.0f;
-    noStroke();
-    pushMatrix();
-    translate(x, hubY, z);
-    rotateY((float) Math.atan2(-x, -z));
-    translate(0, 0, 16.0f);
-    rotateZ(frameCount * 0.01f);
-    for (int b = 0; b < 4; b++) {
-      rotateZ(HALF_PI);
-      fill(120, 90, 66);
-      pushMatrix();
-      translate(0, -32.0f, 0);
-      box(3, 64, 2);
-      popMatrix();
-      fill(246, 242, 232);
-      pushMatrix();
-      translate(6.0f, -38.0f, 0);
-      box(10, 46, 1);
-      popMatrix();
-    }
-    popMatrix();
-  }
-
   // Rounded gray boulders in the meadow (edge band and beside the path).
   private PShape buildMeadowProps() {
     PShape s = createShape();
@@ -1355,7 +1270,7 @@ class Room2_StudentTemplate {
   // always differ by just one step. Each step sways an eighth of a swing later,
   // so the gust rolls across the meadow without a visible seam between stripes.
   private int windBand(float x, float z) {
-    int stripe = (int) Math.floor((x + z + 1200.0f) / 160.0f) % 6;
+    int stripe = (int) Math.floor((x + z + 2400.0f) / 160.0f) % 6;
     if (stripe > 3) {
       return 6 - stripe;
     } else {
@@ -1388,15 +1303,38 @@ class Room2_StudentTemplate {
         }
       }
     }
+
+    // Beyond the East and West edges the meadow carries on and thins out over
+    // about 300 units, so it fades into the land instead of stopping at a line.
+    // Never in the North/South corridor (|x| < 560 beyond |z| = 600), where
+    // the neighbouring rooms stand.
+    for (int side = -1; side <= 1; side += 2) {
+      for (int gx = 0; gx < 32; gx++) {
+        for (int gz = 0; gz < 180; gz++) {
+          float x = side * (505.0f + gx * 10.0f + hash01(gx + 600, gz + 5) * 8.0f);
+          float z = -895.0f + gz * 10.0f + (hash01(gz + 700, gx + 9) - 0.5f) * 8.0f;
+          boolean inCorridor = Math.abs(x) < 560.0f && Math.abs(z) > 600.0f;
+          float keep = outerGrassFade(x, z);
+          boolean kept = hash01(gx * 7 + side * 300 + 1000, gz * 3 + 1) < keep;
+          if (windBand(x, z) == band && kept && !inCorridor) {
+            addTuft(s, x, z, gx + 250 + side * 60, gz + 400);
+          }
+        }
+      }
+    }
     s.endShape();
     return s;
+  }
+
+  // 1 inside the room, falling smoothly to 0 about 300 units outside the
+  // East/West edges (and toward the far North/South ends of that strip).
+  private float outerGrassFade(float x, float z) {
+    return (1.0f - smooth01(560.0f, 820.0f, Math.abs(x))) * (1.0f - smooth01(600.0f, 880.0f, Math.abs(z)));
   }
 
   // One tuft: 2-3 short, wide, blunt blades fanning out a little and combed
   // toward the local wind direction.
   private void addTuft(PShape s, float x, float z, int gx, int gz) {
-    // Very short in front of the screens (plaques stay visible); taller wild
-    // grass in the edge band visitors cannot walk into.
     // How much this spot belongs to the wild edge band (0..1, smooth): near the
     // room edge, but fading out toward the screens and the two gates.
     float edge = Math.max(smooth01(425.0f, 465.0f, Math.abs(x)), smooth01(525.0f, 565.0f, Math.abs(z)));
@@ -1409,10 +1347,20 @@ class Room2_StudentTemplate {
     float patch = valueNoise(x / 30.0f + 23.0f, z / 30.0f + 23.0f, 100);
     int tipC = lerpColor(scaleColor(meadowColor(x, z), (1.0f + 0.06f * patch) * light), color(190, 180, 114),
                          0.06f + 0.18f * meadowDry(x, z));
+    // Outside the room the grass takes on the color of the land it grows from
+    float outside = Math.max(smooth01(500.0f, 700.0f, Math.abs(x)), smooth01(600.0f, 800.0f, Math.abs(z)));
+    if (outside > 0.0f) {
+      float r = (float) Math.sqrt(x * x + z * z);
+      int landC = landColor(x, z, landHeight(x, z), r);
+      rootC = lerpColor(rootC, landC, outside);
+      tipC = lerpColor(tipC, scaleColor(landC, 1.12f), outside * 0.7f);
+    }
     int midC = lerpColor(rootC, tipC, 0.45f);
 
     float combAngle = 0.8f + 1.2f * valueNoise(x / 200.0f + 19.0f, z / 200.0f + 19.0f, 99);
-    float baseY = 129.8f - meadowBump(x, z);
+    // Stand on the ground: the meadow mounds inside the room, the land outside
+    float baseY = groundY(x, z) - 0.7f - meadowBump(x, z);
+    float outerFade = outerGrassFade(x, z);
     int blades = 2 + ((growth > 0.5f) ? 1 : 0);
     float startAngle = TWO_PI * hash01(gx * 17 + 1, gz * 19 + 3);
 
@@ -1420,7 +1368,7 @@ class Room2_StudentTemplate {
       float h1 = hash01(gx * 13 + b, gz * 17 + 3);
       float h2 = hash01(gz * 11 + b * 5, gx * 19 + 7);
       float shortHeight = (6.0f + 7.0f * h1) * (0.7f + 0.6f * growth) * (1.0f - 0.35f * onPath);
-      float height = lerp(shortHeight, 20.0f + 14.0f * h1, tallness);
+      float height = lerp(shortHeight, 20.0f + 14.0f * h1, tallness) * (0.45f + 0.55f * outerFade);
       float out = startAngle + TWO_PI * b / blades + (h2 - 0.5f) * 0.8f;
       float lean = height * (0.3f + 0.3f * h1);
       float leanX = (float) Math.cos(out) * lean * 0.6f + (float) Math.cos(combAngle) * lean * 0.5f;
@@ -1573,30 +1521,21 @@ class Room2_StudentTemplate {
     drawGrassInWind(this.grassBand2, 2);
     drawGrassInWind(this.grassBand3, 3);
 
-    // Windmill tower, pond, rocks: comic shading, no outline
-    // (no trees: the art team wants open meadow and hills behind the room)
+    // Meadow rocks: comic shading, no outline. (No trees, houses or windmill:
+    // the art team wants only open meadow and hills behind the room.)
     this.toonShader.set("uMode", 1);
     this.toonShader.set("uLitBias", 0.0f);
     this.toonShader.set("uUpWeight", 0.1f);
     this.toonShader.set("uInkWidth", 0.0f);
-    if (north) {
-      shape(this.buildingsNorth);
-    }
-    if (south) {
-      shape(this.buildingsSouth);
-    }
     shape(this.meadowProps);
     resetShader();
 
     drawCloudCards(north, south, true);
     this.roomLight.display(engine);
-    if (north) {
-      drawWindmillSails();
-    }
   }
 
   // Fallback without the shader files: painted parts and clouds unlit,
-  // windmill/pond/rocks shaded by Processing's normal lights. No sunset colors,
+  // rocks shaded by Processing's normal lights. No sunset colors,
   // but nothing breaks.
   private void drawSceneryPlain(GalleryEngine engine) {
     boolean north = this.showDistantLandscape && wantNorthHalf();
@@ -1628,13 +1567,6 @@ class Room2_StudentTemplate {
     drawGrassInWind(this.grassBand3, 3);
 
     this.roomLight.display(engine);
-    if (north) {
-      shape(this.buildingsNorth);
-      drawWindmillSails();
-    }
-    if (south) {
-      shape(this.buildingsSouth);
-    }
     shape(this.meadowProps);
 
     drawCloudCards(north, south, false);
