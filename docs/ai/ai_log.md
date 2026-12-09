@@ -441,3 +441,22 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: thinner/shorter/denser hill tufts; texture coordinates "unrolled" by land height; gentler, lower slope at the corridor end; hill grass allowed there past r = 1880.
   - **Rejected**: a full triplanar texture in the shader: more shader code for the same result here, since the hills rise mostly toward the rim.
+
+---
+
+## Entry 24 — 2026-12-09 · Final 2D Works, White Walls, Custom Frames, Freestanding Door
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt (art team message relayed by Eason, shortened)</summary>
+
+  *"2D的都出来了……12呢，他们两个是共用一张墙，然后3也是一张墙……门就像哆啦A梦一样，就是只有一个门框和门本身……第一个就是类似于木头的材质……第二个就是很普通的金属的框……中间是一截儿突出来的白色……第三个……底板是玻璃的吧，反正就是一种透明的底板……墙的话，就是很普通的那种白色的，有点体积的那种墙就行了。"* + *"开始把这些按照他说的改，然后把作品放到我们的 gallery 里面"*
+
+  </details>
+- **Skills / Docs Referenced**: art team sketch (plan + elevations II/III), 3 reference photos (branch frame, museum frame, acrylic display), `GalleryEngine.drawFramedPaintingOnWall` / `drawTexturedQuad` / `createWallPlaqueTexture` source.
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: images extracted from the PDFs' embedded JPEGs (no re-render), sRGB, 2048 px max; walls, frames and door drawn inside the Room class (L1).
+  - **Accepted**: drawing the images with the engine's public `drawTexturedQuad` instead of `Painting.display()`, because the engine's fixed gold frame + label position cannot fit the requested frames. No teacher file changed.
+  - **Rejected**: copying the look of the famous cartoon door (pink); the door is a plain wooden door in a white frame, freestanding as asked.
+  - **Open**: the plan view numbering differs from the elevations/text; the text + elevations (1 + 2 on one wall, 3 beside the door) were followed. Titles/FFCC are drafts.

@@ -1,8 +1,11 @@
 // ============================================================================
 // Room2_StudentTemplate.pde — Team new Gallery() Curated Room (AP CSA Units 1-3)
-// Theme: an open meadow gallery. Artworks stand on folding screens in the grass
-// (Lacey's sketch); story arc = human overdevelopment -> nature reclaims what we
-// built -> a balance where both live together.
+// Theme: an open meadow gallery. The 2D works hang on two freestanding white
+// walls in the grass (art team sketch 2026-12-09): works 1 + 2 share the West
+// wall, work 3 has its own short wall beside a freestanding exit door. Each
+// work has its own frame: lashed branches (1), museum metal + white mat (2),
+// clear acrylic (3). Story arc = human overdevelopment -> nature reclaims what
+// we built -> a balance where both live together.
 // ============================================================================
 // AP CSA UNITS 1-3 COMPLIANCE (NO UNIT 4 ARRAYS / ARRAYLISTS):
 // - Unit 1: Primitives, Math (sin/cos/sqrt/floor), String, calling object methods
@@ -28,12 +31,20 @@ class Room2_StudentTemplate {
   private String curatorNames;
 
   // 4 Individual Wall Paintings (no Unit 4 arrays)
-  // cy:  northLeftPainting (North-West), westPainting (West, north), westSouthPainting (West, south)
-  // qxy: eastPainting (East)
+  // westSouthPainting = work 1, westPainting = work 2 (both on the West wall),
+  // northLeftPainting = work 3 (North-West wall, beside the exit door),
+  // eastPainting = qxy placeholder (East wall)
   private Painting westPainting;
   private Painting eastPainting;
   private Painting northLeftPainting;
   private Painting westSouthPainting;
+
+  // Wall labels under each work, made once by the engine (we draw our own
+  // frames, so the engine's built-in gold frame + label are not used)
+  private PImage westPlaque;
+  private PImage eastPlaque;
+  private PImage northLeftPlaque;
+  private PImage westSouthPlaque;
 
   // 2 Individual Floor Statues placed at (x, z) coordinates
   private Statue westFloorStatue;   // cy's 3D work
@@ -88,49 +99,50 @@ class Room2_StudentTemplate {
       sunIntensity
     );
 
-    // TODO 2A: 4 Painting objects, laid out from the art team's top-view sketch
-    // (2026-12-03). cy: North-West screen + two West screens; qxy: East screen.
-    // Frames match the placeholder pixel ratios in data/new_gallery/ (4:5 and 3:2).
-    this.northLeftPainting = new Painting(
+    // TODO 2A: 4 Painting objects, from the art team's sketch (2026-12-09).
+    // x, z = the point on the wall surface where the work hangs; width/height
+    // follow each image's pixel ratio (1639x2048, 2048x1253, 1678x2048) so
+    // nothing is stretched. Titles and texts are drafts for the art team.
+    this.westSouthPainting = new Painting(
       engine,
-      "cy 2D #1 (North-West)",
+      "Work I - Overdevelopment",
       "cy (AP 2D Art)",
-      "2026, Placeholder (4:5)",
-      "new_gallery/placeholder_cy_1.jpg",
-      "NORTH",
-      -295.0f, -20.0f, -592.0f,
+      "2026, Digital painting",
+      "new_gallery/cy_work_1.jpg",
+      "WEST",
+      -466.0f, -60.0f, 220.0f,
       160.0f, 200.0f,
       false,
-      "FORM & CONTENT: Placeholder 4:5 portrait for cy's first 2D work, on the North-West folding screen at (-295, -20, -592), beside the North stone gate.",
-      "CONTEXT: The path loops around the two sculptures and leaves through the North gate, so this is the last 2D work visitors pass before exiting."
+      "FORM & CONTENT: A bare tree on teal: a dark twisting trunk, a pale web of branches behind it, and red saws cutting into the limbs, each cut marked by a glowing white circle. Warm pink ground below.",
+      "CONTEXT: Act I of the room's story, human overdevelopment. It hangs in a frame of lashed branches, so the cut wood returns as the frame. First work after entering."
     );
 
     this.westPainting = new Painting(
       engine,
-      "cy 2D #2 (West, north)",
+      "Work II - Nature Reclaims",
       "cy (AP 2D Art)",
-      "2026, Placeholder (3:2)",
-      "new_gallery/placeholder_cy_2.jpg",
+      "2026, Digital painting",
+      "new_gallery/cy_work_2.jpg",
       "WEST",
-      -492.0f, -15.0f, -210.0f,
-      270.0f, 180.0f,
+      -466.0f, -60.0f, -130.0f,
+      320.0f, 196.0f,
       false,
-      "FORM & CONTENT: Placeholder 3:2 canvas for cy's second 2D work on the northern West screen at (-492, -15, -210), facing the stone ring path.",
-      "CONTEXT: The two West screens stand 500 units apart so their viewing zones never overlap; each card appears only in front of its own work."
+      "FORM & CONTENT: A flooded, overgrown city: vines cover empty towers, giant trees rise between them and white birds fly over green water where one small boat drifts. Soft light and misty depth.",
+      "CONTEXT: Act II, nature reclaims what we built. The widest work, in a museum-style frame (metal edge, raised white mat), sharing the West wall with Work I."
     );
 
-    this.westSouthPainting = new Painting(
+    this.northLeftPainting = new Painting(
       engine,
-      "cy 2D #3 (West, south)",
+      "Work III - Symbiosis",
       "cy (AP 2D Art)",
-      "2026, Placeholder (3:2)",
-      "new_gallery/placeholder_cy_3.jpg",
-      "WEST",
-      -492.0f, -15.0f, 290.0f,
-      270.0f, 180.0f,
+      "2026, Digital painting",
+      "new_gallery/cy_work_3.jpg",
+      "NORTH",
+      -265.0f, -50.0f, -566.0f,
+      164.0f, 200.0f,
       false,
-      "FORM & CONTENT: Placeholder 3:2 canvas for cy's third 2D work on the southern West screen at (-492, -15, +290), the first work seen after entering.",
-      "CONTEXT: cy's three 2D works line the North-West corner and the West side; cy's sculpture stands just inside the ring path nearby."
+      "FORM & CONTENT: A close-up of a forest floor: moss, ferns, shelf fungi and stones in many greens around one glowing, white-spotted form at the centre. Loose, layered brush marks.",
+      "CONTEXT: Act III, symbiosis: life growing on and through itself. Floated between clear acrylic plates on its own wall beside the exit door, the last work before leaving."
     );
 
     this.eastPainting = new Painting(
@@ -140,12 +152,21 @@ class Room2_StudentTemplate {
       "2026, Placeholder (3:2)",
       "new_gallery/placeholder_qxy_1.jpg",
       "EAST",
-      492.0f, -15.0f, 0.0f,
+      466.0f, -50.0f, 0.0f,
       270.0f, 180.0f,
       false,
-      "FORM & CONTENT: Placeholder 3:2 canvas for qxy's 2D work on the East folding screen at (+492, -15, 0), across the ring from qxy's sculpture.",
-      "CONTEXT: cy and qxy share this room: cy takes the West side, qxy the East side, and their two sculptures meet in the middle of the stone ring."
+      "FORM & CONTENT: Placeholder 3:2 canvas for qxy's 2D work on the East wall at (+466, -50, 0), across the ring from qxy's sculpture.",
+      "CONTEXT: cy's three 2D works line the West side and the exit; qxy takes the East side, and the two sculptures meet in the middle of the stone ring."
     );
+
+    this.westSouthPlaque = engine.createWallPlaqueTexture(this.westSouthPainting.getTitle(),
+        this.westSouthPainting.getArtist(), this.westSouthPainting.getYearAndMedium());
+    this.westPlaque = engine.createWallPlaqueTexture(this.westPainting.getTitle(),
+        this.westPainting.getArtist(), this.westPainting.getYearAndMedium());
+    this.northLeftPlaque = engine.createWallPlaqueTexture(this.northLeftPainting.getTitle(),
+        this.northLeftPainting.getArtist(), this.northLeftPainting.getYearAndMedium());
+    this.eastPlaque = engine.createWallPlaqueTexture(this.eastPainting.getTitle(),
+        this.eastPainting.getArtist(), this.eastPainting.getYearAndMedium());
 
     // TODO 2B: 2 Floor Statues side by side inside the stone ring path, at
     // x = -200 (cy) and x = +200 (qxy), z = 0. They are 400 apart (> 195 + 195,
@@ -244,26 +265,19 @@ class Room2_StudentTemplate {
       drawRuinedStump(xPos, -572.0f, xPos);
     }
 
-    // Folding screens behind the 4 paintings (V-shaped, from Lacey's sketch)
-    // (y, frame width, frame height must match each Painting's constructor values)
-    drawFoldingScreen(this.northLeftPainting, -20.0f, 160.0f, 200.0f, 0.0f, -1);
-    drawFoldingScreen(this.westPainting, -15.0f, 270.0f, 180.0f, HALF_PI, 1);
-    drawFoldingScreen(this.westSouthPainting, -15.0f, 270.0f, 180.0f, HALF_PI, -1);
-    drawFoldingScreen(this.eastPainting, -15.0f, 270.0f, 180.0f, -HALF_PI, -1);
+    // Two freestanding white gallery walls (art team sketch): the West wall
+    // carries works 1 + 2, the short North-West wall carries work 3 beside
+    // the exit door; a third wall on the East side holds qxy's placeholder.
+    drawWhiteWall(-479.0f, 15.0f, 26.0f, 750.0f);
+    drawWhiteWall(-265.0f, -579.0f, 220.0f, 26.0f);
+    drawWhiteWall(479.0f, 0.0f, 26.0f, 400.0f);
 
-    // Display all 4 Paintings
-    if (this.westPainting != null) {
-      this.westPainting.display(engine);
-    }
-    if (this.eastPainting != null) {
-      this.eastPainting.display(engine);
-    }
-    if (this.northLeftPainting != null) {
-      this.northLeftPainting.display(engine);
-    }
-    if (this.westSouthPainting != null) {
-      this.westSouthPainting.display(engine);
-    }
+    // Display all 4 Paintings, each in the frame the art team asked for
+    // (the engine's standard gold frame is replaced by these)
+    drawBranchFrame(engine, this.westSouthPainting, this.westSouthPlaque, -60.0f, 160.0f, 200.0f);
+    drawMuseumFrame(engine, this.westPainting, this.westPlaque, -60.0f, 320.0f, 196.0f);
+    drawAcrylicFrame(engine, this.northLeftPainting, this.northLeftPlaque, -50.0f, 164.0f, 200.0f);
+    drawMuseumFrame(engine, this.eastPainting, this.eastPlaque, -50.0f, 270.0f, 180.0f);
 
     // Display both 3D Floor Statues
     if (this.westFloorStatue != null) {
@@ -274,8 +288,61 @@ class Room2_StudentTemplate {
     }
   }
 
+  // The exit (future Room 3 connection) is a freestanding door: just a frame
+  // and the door itself standing in the meadow, with no wall around it
+  // (art team request). It stays inside z >= -600, out of Room 3's space.
   public void drawNorthClosedWall(GalleryEngine engine) {
-    engine.drawClosedDoorwayPanel("NORTH", "FUTURE ROOM 3 CONNECTION");
+    float doorZ = -593.0f;
+    noStroke();
+
+    // Stone threshold
+    fill(176, 172, 162);
+    pushMatrix();
+    translate(0, 128.0f, doorZ);
+    box(150, 4, 22);
+    popMatrix();
+
+    // White frame: two posts and a top beam (self-glow like the walls)
+    emissive(110, 108, 104);
+    fill(240, 238, 232);
+    pushMatrix();
+    translate(-62.0f, 8.0f, doorZ);
+    box(12, 244, 12);
+    popMatrix();
+    pushMatrix();
+    translate(62.0f, 8.0f, doorZ);
+    box(12, 244, 12);
+    popMatrix();
+    pushMatrix();
+    translate(0, -110.0f, doorZ);
+    box(136, 12, 12);
+    popMatrix();
+    emissive(0, 0, 0);
+
+    // Wooden door leaf with two raised panels on each face
+    fill(164, 118, 74);
+    pushMatrix();
+    translate(0, 14.0f, doorZ);
+    box(112, 232, 4);
+    popMatrix();
+    fill(140, 98, 60);
+    for (int face = -1; face <= 1; face += 2) {
+      pushMatrix();
+      translate(0, -44.0f, doorZ + face * 2.6f);
+      box(84, 96, 1.2f);
+      popMatrix();
+      pushMatrix();
+      translate(0, 76.0f, doorZ + face * 2.6f);
+      box(84, 84, 1.2f);
+      popMatrix();
+    }
+
+    // Brass knob on both sides
+    fill(214, 178, 90);
+    pushMatrix();
+    translate(42.0f, 18.0f, doorZ);
+    box(7, 7, 14);
+    popMatrix();
   }
 
   // === STUDENT TODO 4 (AP CSA Unit 2: Selection if / else if / else) ===
@@ -384,17 +451,15 @@ class Room2_StudentTemplate {
     return onRingStone || onGateStone;
   }
 
-  // Distance from (x, z) to the nearest painting screen's footprint (the strip
-  // beside and in front of it). Used for smooth fades instead of hard boxes.
+  // Distance from (x, z) to the strip in front of the nearest gallery wall
+  // (West wall for works 1-2, North-West wall for work 3, East wall). Used for
+  // smooth fades (short, flat grass under the works) instead of hard boxes.
   private float screenDistance(float x, float z) {
-    float west1 = dist(0.0f, 0.0f, Math.max(0.0f, x + 410.0f), Math.max(0.0f, Math.abs(z + 210.0f) - 150.0f));
-    float west2 = dist(0.0f, 0.0f, Math.max(0.0f, x + 410.0f), Math.max(0.0f, Math.abs(z - 290.0f) - 150.0f));
-    float east = dist(0.0f, 0.0f, Math.max(0.0f, 410.0f - x), Math.max(0.0f, Math.abs(z) - 150.0f));
-    float northWest = dist(0.0f, 0.0f, Math.max(0.0f, Math.abs(x + 295.0f) - 100.0f), Math.max(0.0f, z + 510.0f));
-    return Math.min(Math.min(west1, west2), Math.min(east, northWest));
+    float west = dist(0.0f, 0.0f, Math.max(0.0f, x + 466.0f), Math.max(0.0f, Math.abs(z - 15.0f) - 375.0f));
+    float east = dist(0.0f, 0.0f, Math.max(0.0f, 466.0f - x), Math.max(0.0f, Math.abs(z) - 200.0f));
+    float northWest = dist(0.0f, 0.0f, Math.max(0.0f, Math.abs(x + 265.0f) - 110.0f), Math.max(0.0f, z + 566.0f));
+    return Math.min(west, Math.min(east, northWest));
   }
-
-
 
   // ---- One shared meadow color field -----------------------------------------
   // Ground, grass and the nearby land all take their color from here, so every
@@ -1741,64 +1806,341 @@ class Room2_StudentTemplate {
     popMatrix();
   }
 
-  // V-shaped folding screen behind a painting (Lacey's sketch): a main panel
-  // just behind the frame plus a wing panel hinged at one side, angled 20 degrees
-  // toward the visitor. wingSide = +1 or -1 picks the hinge side.
-  // Painting has no public getY()/size getters in the teacher's class, so the
-  // painting's y and frame size are passed in.
-  private void drawFoldingScreen(Painting p, float paintingY, float frameW, float frameH,
-                                 float rotY, int wingSide) {
+  // ---- Gallery walls and frames (art team sketch, 2026-12-09) ---------------
+
+  // A plain white gallery wall with some thickness, standing on the meadow
+  // from the ground (y = 130) up to y = -250 (the old ceiling height), with
+  // a slightly darker base strip.
+  // The sun light comes from high above, so it barely reaches upright walls;
+  // a little self-glow (emissive) keeps them reading as white, not gray.
+  private void drawWhiteWall(float centerX, float centerZ, float sizeX, float sizeZ) {
+    noStroke();
+    emissive(110, 108, 104);
+    fill(238, 236, 230);
+    pushMatrix();
+    translate(centerX, -60.0f, centerZ);
+    box(sizeX, 380, sizeZ);
+    popMatrix();
+    emissive(70, 68, 64);
+    fill(206, 202, 194);
+    pushMatrix();
+    translate(centerX, 125.0f, centerZ);
+    box(sizeX + 2, 10, sizeZ + 2);
+    popMatrix();
+    emissive(0, 0, 0);
+  }
+
+  // Turn angle for a work on a given wall: its front then faces into the room.
+  private float wallTurn(Painting p) {
+    String side = p.getWallSide();
+    if (side.equals("WEST")) {
+      return HALF_PI;
+    } else if (side.equals("EAST")) {
+      return -HALF_PI;
+    } else if (side.equals("SOUTH")) {
+      return PI;
+    } else {
+      return 0.0f;
+    }
+  }
+
+  // The artwork image `offset` units in front of the wall, plus its label
+  // centered at labelY. Uses the engine's own textured-quad method, so the
+  // image gets the same room-light tint as every other painting.
+  private void drawArtworkImage(GalleryEngine engine, Painting p, PImage plaque, float y,
+                                float w, float h, float offset, float labelY) {
+    float turn = wallTurn(p);
+    float nx = (float) Math.sin(turn);
+    float nz = (float) Math.cos(turn);
+    engine.drawTexturedQuad(p.getCanvasImage(), p.getX() + nx * offset, y, p.getZ() + nz * offset, w, h, turn);
+    engine.drawTexturedQuad(plaque, p.getX() + nx * 0.6f, labelY, p.getZ() + nz * 0.6f, 128, 30, turn);
+  }
+
+  // Frame 1 (reference: cat picture): the work on a sheet of handmade paper,
+  // laced with twine to four rough branches that cross at the corners, where
+  // they are tied with rope. Hangs from a twine loop on a nail.
+  private void drawBranchFrame(GalleryEngine engine, Painting p, PImage plaque, float y, float w, float h) {
     if (p == null) {
       return;
     }
-    float panelW = frameW + 70.0f;
-    float topY = paintingY - frameH * 0.5f - 40.0f;
-    float bottomY = 124.0f;
-    float panelH = bottomY - topY;
-    float centerY = (topY + bottomY) * 0.5f;
-    float wingW = panelW * 0.4f;
-    float wingAngle = radians(20);
+    float pad = 10.0f;
+    float radius = 5.0f;
+    float stickX = w * 0.5f + pad + 9.0f + radius;
+    float stickY = h * 0.5f + pad + 9.0f + radius;
+    float backZ = radius;
+    float frontZ = radius * 3.0f;
 
+    pushMatrix();
+    translate(p.getX(), y, p.getZ());
+    rotateY(wallTurn(p));
     noStroke();
-    pushMatrix();
-    translate(p.getX(), 0, p.getZ());
-    rotateY(rotY);
 
-    // Main panel: front face 0.5 behind the frame back, back face 0.5 before
-    // any neighbour wall at the room edge (no z-fighting).
-    fill(226, 224, 238);
+    // Handmade paper sheet behind the image
+    emissive(90, 88, 80);
+    fill(234, 228, 210);
     pushMatrix();
-    translate(0, centerY, -6.75f);
-    box(panelW, panelH, 1.5f);
+    translate(0, 0, 0.4f);
+    box(w + pad * 2.0f, h + pad * 2.0f, 0.8f);
+    popMatrix();
+    emissive(0, 0, 0);
+
+    // Two upright branches at the back, two across in front
+    drawBranch(-stickX, -stickY - 18.0f, -stickX, stickY + 18.0f, backZ, radius, 11);
+    drawBranch(stickX, -stickY - 16.0f, stickX, stickY + 20.0f, backZ, radius, 12);
+    drawBranch(-stickX - 20.0f, -stickY, stickX + 16.0f, -stickY, frontZ, radius, 13);
+    drawBranch(-stickX - 14.0f, stickY, stickX + 22.0f, stickY, frontZ, radius, 14);
+
+    // Rope tied around each crossing (for-loop over the 4 corners)
+    for (int corner = 0; corner < 4; corner++) {
+      float cx = stickX;
+      if (corner % 2 == 0) {
+        cx = -stickX;
+      }
+      float cy = stickY;
+      if (corner < 2) {
+        cy = -stickY;
+      }
+      drawRopeWrap(cx - 8.0f, cy, cx + 8.0f, cy, frontZ, radius + 1.8f);
+      drawRopeWrap(cx, cy - 8.0f, cx, cy + 8.0f, backZ, radius + 1.8f);
+    }
+
+    // Twine lacing from the paper's edge to the branches, every 16 units
+    stroke(222, 204, 160);
+    strokeWeight(1.3f);
+    for (float t = -w * 0.5f - pad + 8.0f; t < w * 0.5f + pad - 4.0f; t += 16.0f) {
+      line(t, -h * 0.5f - pad + 1.5f, 1.0f, t + 4.0f, -stickY + radius * 0.3f, frontZ + radius);
+      line(t, h * 0.5f + pad - 1.5f, 1.0f, t + 4.0f, stickY - radius * 0.3f, frontZ + radius);
+    }
+    for (float t = -h * 0.5f - pad + 8.0f; t < h * 0.5f + pad - 4.0f; t += 16.0f) {
+      line(-w * 0.5f - pad + 1.5f, t, 1.0f, -stickX + radius * 0.3f, t + 4.0f, backZ + radius);
+      line(w * 0.5f + pad - 1.5f, t, 1.0f, stickX - radius * 0.3f, t + 4.0f, backZ + radius);
+    }
+
+    // Hanging twine up to a nail
+    line(-stickX + 4.0f, -stickY, frontZ, 0, -stickY - 44.0f, 1.0f);
+    line(stickX - 4.0f, -stickY, frontZ, 0, -stickY - 44.0f, 1.0f);
+    strokeWeight(1);
+    noStroke();
+    fill(90, 88, 84);
+    pushMatrix();
+    translate(0, -stickY - 45.0f, 1.5f);
+    box(3, 3, 3);
+    popMatrix();
     popMatrix();
 
-    // Darker lavender cap along the top edge (the sketch's pen line)
-    fill(150, 148, 200);
+    drawArtworkImage(engine, p, plaque, y, w, h, 1.2f, y + stickY + radius + 26.0f);
+  }
+
+  // One rough branch from (x1, y1) to (x2, y2), lying `z` in front of the wall:
+  // a 6-sided tube in 4 pieces whose centre wobbles a little, so it looks
+  // hand-cut rather than machine-made.
+  private void drawBranch(float x1, float y1, float x2, float y2, float z, float radius, int seed) {
+    float len = dist(x1, y1, x2, y2);
+    float ux = (x2 - x1) / len;
+    float uy = (y2 - y1) / len;
+    float px = -uy;
+    float py = ux;
+    noStroke();
+    for (int seg = 0; seg < 4; seg++) {
+      float t0 = seg / 4.0f;
+      float t1 = (seg + 1) / 4.0f;
+      float wob0 = (hash01(seed, seg) - 0.5f) * 2.4f;
+      float wob1 = (hash01(seed, seg + 1) - 0.5f) * 2.4f;
+      float r0 = radius * (0.85f + 0.3f * hash01(seed + 50, seg));
+      float r1 = radius * (0.85f + 0.3f * hash01(seed + 50, seg + 1));
+      fill(lerpColor(color(92, 64, 40), color(128, 94, 62), hash01(seed + 90, seg)));
+      beginShape(QUADS);
+      for (int side = 0; side < 6; side++) {
+        float a0 = TWO_PI * side / 6.0f;
+        float a1 = TWO_PI * (side + 1) / 6.0f;
+        addBranchVertex(x1, y1, ux, uy, px, py, len * t0, wob0, z, r0, a0);
+        addBranchVertex(x1, y1, ux, uy, px, py, len * t1, wob1, z, r1, a0);
+        addBranchVertex(x1, y1, ux, uy, px, py, len * t1, wob1, z, r1, a1);
+        addBranchVertex(x1, y1, ux, uy, px, py, len * t0, wob0, z, r0, a1);
+      }
+      endShape();
+    }
+  }
+
+  private void addBranchVertex(float x1, float y1, float ux, float uy, float px, float py,
+                               float along, float wobble, float z, float radius, float angle) {
+    float c = (float) Math.cos(angle);
+    float sn = (float) Math.sin(angle);
+    float cx = x1 + ux * along + px * wobble;
+    float cy = y1 + uy * along + py * wobble;
+    normal(px * c, py * c, sn);
+    vertex(cx + px * c * radius, cy + py * c * radius, z + sn * radius);
+  }
+
+  // A short, thicker rope-colored tube: rope wound around a branch crossing.
+  private void drawRopeWrap(float x1, float y1, float x2, float y2, float z, float radius) {
+    float len = dist(x1, y1, x2, y2);
+    float ux = (x2 - x1) / len;
+    float uy = (y2 - y1) / len;
+    noStroke();
+    fill(200, 176, 126);
+    beginShape(QUADS);
+    for (int side = 0; side < 8; side++) {
+      float a0 = TWO_PI * side / 8.0f;
+      float a1 = TWO_PI * (side + 1) / 8.0f;
+      addBranchVertex(x1, y1, ux, uy, -uy, ux, 0.0f, 0.0f, z, radius, a0);
+      addBranchVertex(x1, y1, ux, uy, -uy, ux, len, 0.0f, z, radius, a0);
+      addBranchVertex(x1, y1, ux, uy, -uy, ux, len, 0.0f, z, radius, a1);
+      addBranchVertex(x1, y1, ux, uy, -uy, ux, 0.0f, 0.0f, z, radius, a1);
+    }
+    endShape();
+  }
+
+  // Frame 2 (reference: museum painting): a wide white mat standing out from
+  // the wall around a slightly recessed image, a thin dark gap around the
+  // image, and a narrow metal frame on the outside.
+  private void drawMuseumFrame(GalleryEngine engine, Painting p, PImage plaque, float y, float w, float h) {
+    if (p == null) {
+      return;
+    }
+    float gap = 3.0f;
+    float mat = 24.0f;
+    float metal = 6.0f;
+    float innerW = w + gap * 2.0f;
+    float innerH = h + gap * 2.0f;
+    float matW = innerW + mat * 2.0f;
+    float matH = innerH + mat * 2.0f;
+
     pushMatrix();
-    translate(0, topY, -5.0f);
-    box(panelW, 3, 4);
+    translate(p.getX(), y, p.getZ());
+    rotateY(wallTurn(p));
+    noStroke();
+
+    // Dark gap board behind the image
+    fill(62, 60, 56);
+    pushMatrix();
+    translate(0, 0, 0.3f);
+    box(innerW, innerH, 0.6f);
     popMatrix();
 
-    // Small feet in front of the panel
-    fill(120, 118, 150);
-    pushMatrix();
-    translate(-panelW * 0.4f, 127.0f, 2.0f);
-    box(14, 6, 16);
-    popMatrix();
-    pushMatrix();
-    translate(panelW * 0.4f, 127.0f, 2.0f);
-    box(14, 6, 16);
+    // White mat: 4 raised strips around the image (6 units deep).
+    // Some self-glow, like the walls, so it reads white under the high sun.
+    emissive(100, 98, 94);
+    fill(238, 233, 222);
+    drawFrameBorder(innerW, innerH, mat, 6.0f);
+
+    // Metal outer frame (9 units deep, so it stands out past the mat)
+    emissive(30, 31, 31);
+    fill(110, 114, 112);
+    drawFrameBorder(matW, matH, metal, 9.0f);
+    emissive(0, 0, 0);
     popMatrix();
 
-    // Wing panel hinged at one vertical edge
-    fill(214, 212, 232);
+    drawArtworkImage(engine, p, plaque, y, w, h, 1.0f, y + matH * 0.5f + metal + 26.0f);
+  }
+
+  // Four boxes forming a border of `band` width around a holeW x holeH hole,
+  // `depth` units out from the wall (in the frame's own coordinates).
+  private void drawFrameBorder(float holeW, float holeH, float band, float depth) {
+    float outerW = holeW + band * 2.0f;
     pushMatrix();
-    translate(wingSide * panelW * 0.5f, centerY, -6.75f);
-    rotateY(-wingSide * wingAngle);
-    translate(wingSide * wingW * 0.5f, 0, 0);
-    box(wingW, panelH, 1.5f);
+    translate(0, -(holeH + band) * 0.5f, depth * 0.5f);
+    box(outerW, band, depth);
+    popMatrix();
+    pushMatrix();
+    translate(0, (holeH + band) * 0.5f, depth * 0.5f);
+    box(outerW, band, depth);
+    popMatrix();
+    pushMatrix();
+    translate(-(holeW + band) * 0.5f, 0, depth * 0.5f);
+    box(band, holeH, depth);
+    popMatrix();
+    pushMatrix();
+    translate((holeW + band) * 0.5f, 0, depth * 0.5f);
+    box(band, holeH, depth);
+    popMatrix();
+  }
+
+  // Frame 3 (reference: blue exhibition): the work floats between two clear
+  // acrylic plates with blue-tinted edges, held off the wall by 4 metal
+  // standoffs, casting a soft shadow on the wall. Transparent parts are drawn
+  // after the image so the image shows through them.
+  private void drawAcrylicFrame(GalleryEngine engine, Painting p, PImage plaque, float y, float w, float h) {
+    if (p == null) {
+      return;
+    }
+    float margin = 14.0f;
+    float plateW = w + margin * 2.0f;
+    float plateH = h + margin * 2.0f;
+    float turn = wallTurn(p);
+
+    pushMatrix();
+    translate(p.getX(), y, p.getZ());
+    rotateY(turn);
+    noStroke();
+
+    // Soft shadow on the wall, a little below and to the right
+    fill(60, 62, 66, 55);
+    pushMatrix();
+    translate(5.0f, 7.0f, 0.3f);
+    box(plateW, plateH, 0.2f);
     popMatrix();
 
+    // 4 metal standoffs (for-loop over the corners)
+    fill(206, 208, 212);
+    for (int corner = 0; corner < 4; corner++) {
+      float cx = plateW * 0.5f - 9.0f;
+      if (corner % 2 == 0) {
+        cx = -cx;
+      }
+      float cy = plateH * 0.5f - 9.0f;
+      if (corner < 2) {
+        cy = -cy;
+      }
+      pushMatrix();
+      translate(cx, cy, 4.2f);
+      box(5, 5, 8.4f);
+      popMatrix();
+      pushMatrix();
+      translate(cx, cy, 8.0f);
+      box(7.5f, 7.5f, 1.2f);
+      popMatrix();
+    }
+
+    // Back plate (clear)
+    fill(205, 228, 240, 28);
+    pushMatrix();
+    translate(0, 0, 4.6f);
+    box(plateW, plateH, 1.2f);
+    popMatrix();
+    popMatrix();
+
+    drawArtworkImage(engine, p, plaque, y, w, h, 5.6f, y + plateH * 0.5f + 30.0f);
+
+    pushMatrix();
+    translate(p.getX(), y, p.getZ());
+    rotateY(turn);
+    noStroke();
+    // Front plate (clear) and its blue edges
+    fill(215, 235, 246, 32);
+    pushMatrix();
+    translate(0, 0, 6.6f);
+    box(plateW, plateH, 1.6f);
+    popMatrix();
+    fill(110, 165, 212, 200);
+    float edgeZ = 5.7f;
+    float edgeDepth = 3.4f;
+    pushMatrix();
+    translate(0, -plateH * 0.5f, edgeZ);
+    box(plateW, 1.6f, edgeDepth);
+    popMatrix();
+    pushMatrix();
+    translate(0, plateH * 0.5f, edgeZ);
+    box(plateW, 1.6f, edgeDepth);
+    popMatrix();
+    pushMatrix();
+    translate(-plateW * 0.5f, 0, edgeZ);
+    box(1.6f, plateH, edgeDepth);
+    popMatrix();
+    pushMatrix();
+    translate(plateW * 0.5f, 0, edgeZ);
+    box(1.6f, plateH, edgeDepth);
+    popMatrix();
     popMatrix();
   }
 

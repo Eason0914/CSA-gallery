@@ -15,20 +15,24 @@
 - **Lighting Mood / Preset**: sunny daylight (11-arg `GalleryLight`, ambient `166,168,160`, sun `196,186,156`, light at `y = -1500`, intensity `0.95f`); blue sky with white cumulus clouds, a sun in the South-West, green mountains around the horizon (revised 2026-12-02 per Eason); `[L]` cycles day -> golden hour -> sunset -> dusk
 
 ## 2. Room Coordinate Map (`X ∈ [-500, +500]`, `Z ∈ [-600, +600]`)
-> Layout from the art team's top-view sketch (2026-12-03): **cy** and **qxy** share this room. Visitors enter at the South gate, follow a stone ring path around the two sculptures, and leave through the North gate. North (`Z=-600, X∈[-90,+90]`) & South (`Z=+600, X∈[-90,+90]`) doorways stay open; statues keep `X∈[-100,+100]` clear.
+> Layout from the art team's sketch (2026-12-09, replaces the 2026-12-03 folding-screen layout). Visitors enter at the South gate, follow the stone ring path around the two sculptures, and leave through a **freestanding door** at the North (frame + door only, no wall). The 2D works hang on **plain white walls with thickness** (wall top `y = -250`): works 1 + 2 share the West wall, work 3 has its own short North-West wall beside the door. qxy's placeholder keeps a white wall on the East side. North (`Z=-600, X∈[-90,+90]`) & South doorways stay clear; statues keep `X∈[-100,+100]` clear.
 
-| Owner | Slot (Room field) | Type | Title (≤30 chars) | Asset Path (`data/new_gallery/...`) | Pixel Size / Aspect | 3D Position `(x, y, z)` / Wall | Frame `(w × h)` / Pedestal & Speed |
+| Owner | Slot (Room field) | Type | Title (≤30 chars) | Asset Path (`data/new_gallery/...`) | Pixel Size / Aspect | Wall point `(x, y, z)` / Wall | Image `(w × h)` / Frame |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| cy | North-West (`northLeftPainting`) | Painting | `cy 2D #1 (North-West)` *(TBD)* | `placeholder_cy_1.jpg` | `800×1000` (4:5) | `(-295, -20, -592)` `NORTH` | `160 × 200` |
-| cy | West, north (`westPainting`) | Painting | `cy 2D #2 (West, north)` *(TBD)* | `placeholder_cy_2.jpg` | `1200×800` (3:2) | `(-492, -15, -210)` `WEST` | `270 × 180` |
-| cy | West, south (`westSouthPainting`, returned by `getNorthRightPainting()`) | Painting | `cy 2D #3 (West, south)` *(TBD)* | `placeholder_cy_3.jpg` | `1200×800` (3:2) | `(-492, -15, +290)` `WEST` | `270 × 180` |
-| qxy | East (`eastPainting`) | Painting | `qxy 2D #1 (East)` *(TBD)* | `placeholder_qxy_1.jpg` | `1200×800` (3:2) | `(+492, -15, 0)` `EAST` | `270 × 180` |
+| cy *(to confirm)* | West, south (`westSouthPainting`, returned by `getNorthRightPainting()`) | Painting | `Work I - Overdevelopment` *(draft)* | `cy_work_1.jpg` | `1639×2048` (0.800) | `(-466, -60, +220)` `WEST` | `160 × 200` · lashed branches + handmade paper + twine |
+| cy *(to confirm)* | West, north (`westPainting`) | Painting | `Work II - Nature Reclaims` *(draft)* | `cy_work_2.jpg` | `2048×1253` (1.634) | `(-466, -60, -130)` `WEST` | `320 × 196` · metal edge + raised white mat |
+| cy *(to confirm)* | North-West (`northLeftPainting`) | Painting | `Work III - Symbiosis` *(draft)* | `cy_work_3.jpg` | `1678×2048` (0.819) | `(-265, -50, -566)` `NORTH` | `164 × 200` · clear acrylic plates + standoffs |
+| qxy | East (`eastPainting`) | Painting | `qxy 2D #1 (East)` *(TBD)* | `placeholder_qxy_1.jpg` | `1200×800` (3:2) | `(+466, -50, 0)` `EAST` | `270 × 180` · metal + white mat |
 | cy | West statue (`westFloorStatue`) | Statue | `cy 3D Work` *(TBD, Meshy scan)* | `MEDICI_BUST` *(placeholder)* | Built-in | `(-200, floor, 0)` | `BLOCK`, `+20 deg/s` |
 | qxy | East statue (`eastFloorStatue`) | Statue | `qxy 3D Work` *(TBD, Meshy scan)* | `PORPHYRY_URN` *(placeholder)* | Built-in | `(+200, floor, 0)` | `BLOCK`, `+30 deg/s` *(overloaded ctor)* |
 
-- **Stone ring path**: oval, radius 320 (E-W) × 360 (N-S), centred on the room, 28 stones; 4 stones link it to each gate. Grass grows on the path too, ~35% shorter.
-- **Viewing zones**: the two West screens are 500 apart (no card overlap). Statues are 400 apart (no overlap). Each statue card (radius 195) can take over a small part of the nearest painting's zone (radius 250) when a visitor steps toward the statue — expected with sculptures in the middle.
-- **Minimap note**: the engine's minimap draws fixed gold marks at the 4 canonical slots (W centre, E centre, NW, NE); our NE slot is empty and the West wall holds two works. Cosmetic only (teacher engine, not changed).
+- **Walls**: West wall `x ∈ [-492, -466]`, `z ∈ [-360, +390]`; North-West wall `x ∈ [-375, -155]`, `z ∈ [-592, -566]`; East wall `x ∈ [466, 492]`, `z ∈ [-200, 200]`. All outside the walkable area (`|x| < 445`, `|z| < 545`), so collision is unchanged.
+- **Exit door**: posts at `x = ±62`, door leaf `112 × 232` at `z = -593` (inside `z ≥ -600`).
+- **Frames**: drawn by the Room (`drawBranchFrame`, `drawMuseumFrame`, `drawAcrylicFrame`) with the engine's public `drawTexturedQuad` + `createWallPlaqueTexture`; the engine's standard gold frame is not used, because its fixed label position would sit under the new, wider frames.
+- **Stone ring path**: oval, radius 320 (E-W) × 360 (N-S), centred on the room, 28 stones; 4 stones link it to each gate.
+- **Viewing zones**: works I and II are 350 apart (no card overlap where visitors stand in front of either). Each statue card (radius 195) can take over part of a painting zone (radius 250) when a visitor steps toward the statue — expected with sculptures in the middle.
+- **Minimap note**: the engine's minimap draws fixed gold marks at the 4 canonical slots; cosmetic only (teacher engine, not changed).
+- **Open (art team)**: final titles, artist name for each work, medium, and FFCC text (current texts are drafts written from the images).
 
 ## 3. Customization Requests & Tier Decisions (L1 / L2 / L3)
 | Date | Requested By | Request Description | Tier (`L1`/`L2`/`L3`) | Decision & Compromise | Status |
@@ -53,6 +57,7 @@
 | 2026-12-06 | Eason | Side mountains feel like a flat picture -> real 3D rolling hills | L1 (code-only, outside footprint, corridor kept flat) | Painted near range replaced by 3D hill terrain with slope lighting and distance haze; painted far snowy peaks kept. | Done |
 | 2026-12-06 | Eason | Hillsides look bare -> grass and texture on the hills | L1 (code-only, outside footprint, corridor kept clear) | Brush texture on the land + distance-scaled sparse tufts colored like the land. | Done |
 | 2026-12-06 | Eason | Finer hill grass; stretched hill texture toward the next room | L1 (code-only) | Thinner/shorter/denser tufts; texture unrolled by height; gentler corridor-end slope (still flat inside the corridor up to r = 1880). | Done |
+| 2026-12-09 | Art Team | 3 final 2D works; white walls with thickness (1+2 share one wall, 3 on its own); freestanding exit door; one frame style per work | L1 (code-only) | Built as asked: West wall (I + II), North-West wall (III) beside a freestanding door; branch / museum / acrylic frames drawn in the Room class. | Done (titles/FFCC drafts) |
 | 2026-12-02 | Art Team | Sculpture idea: birds/fish hung from above by threads hitting a man-made object | Pending | Engine scales every `.obj` to 115 units on a floor pedestal, so a hanging piece must be scanned/modelled as ONE object including its frame. To discuss before Dec 5. | Open |
 
 ## 4. Key Milestones (Agreed)
