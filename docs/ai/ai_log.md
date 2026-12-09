@@ -476,3 +476,19 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: x = ±180 (the AGENTS.md walkway limit) and nearer-statue card selection.
   - **Rejected (needs Eason's decision)**: going closer than ±180, which would put the pedestals into the centre walkway the project rules keep clear.
+
+---
+
+## Entry 26 — 2026-12-09 · Detailed Branch Frame
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"第一幅画的木头边框，这个木棍做得稍微歪歪扭扭一点，绳子更粗一些，要有细节"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: crooked tube branches (bow + kinks, taper, bark patches, knot bumps, twig stubs, sawn ends); twisted rope lacing that wraps over each branch; 5-turn corner lashings with X wrap, knot and tails.
+  - **Rejected**: knots as full rings (looked like metal bands); a bark image texture (more files and memory for a small frame).

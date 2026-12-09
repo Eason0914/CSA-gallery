@@ -59,6 +59,7 @@
 | 2026-12-06 | Eason | Finer hill grass; stretched hill texture toward the next room | L1 (code-only) | Thinner/shorter/denser tufts; texture unrolled by height; gentler corridor-end slope (still flat inside the corridor up to r = 1880). | Done |
 | 2026-12-09 | Art Team | 3 final 2D works; white walls with thickness (1+2 share one wall, 3 on its own); freestanding exit door; one frame style per work | L1 (code-only) | Built as asked: West wall (I + II), North-West wall (III) beside a freestanding door; branch / museum / acrylic frames drawn in the Room class. | Done (titles/FFCC drafts) |
 | 2026-12-09 | Eason | Move the two sculptures toward the middle | L1 | Moved from x = ±200 to ±180 (closest allowed: centre walkway X∈[-100,100] must stay clear, pedestal collision radius 72). Card overlap handled by picking the nearer statue. | Done |
+| 2026-12-09 | Eason | Work I frame: crooked branches, thicker rope, more detail | L1 | Crooked branches with knots, twigs, sawn ends; twisted rope lacing and corner lashings. | Done |
 | 2026-12-02 | Art Team | Sculpture idea: birds/fish hung from above by threads hitting a man-made object | Pending | Engine scales every `.obj` to 115 units on a floor pedestal, so a hanging piece must be scanned/modelled as ONE object including its frame. To discuss before Dec 5. | Open |
 
 ## 4. Key Milestones (Agreed)

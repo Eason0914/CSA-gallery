@@ -1863,18 +1863,28 @@ class Room2_StudentTemplate {
   }
 
   // Frame 1 (reference: cat picture): the work on a sheet of handmade paper,
-  // laced with twine to four rough branches that cross at the corners, where
-  // they are tied with rope. Hangs from a twine loop on a nail.
+  // laced with thick twine to four crooked branches that cross at the
+  // corners, where they are lashed with several turns of rope plus an X wrap.
+  // Hangs from a twine loop on a nail.
   private void drawBranchFrame(GalleryEngine engine, Painting p, PImage plaque, float y, float w, float h) {
     if (p == null) {
       return;
     }
     float pad = 10.0f;
-    float radius = 5.0f;
+    float radius = 5.5f;
     float stickX = w * 0.5f + pad + 9.0f + radius;
     float stickY = h * 0.5f + pad + 9.0f + radius;
     float backZ = radius;
     float frontZ = radius * 3.0f;
+    // Branch ends: uprights at the back, cross pieces in front (overhanging)
+    float leftTop = -stickY - 18.0f;
+    float leftBottom = stickY + 18.0f;
+    float rightTop = -stickY - 15.0f;
+    float rightBottom = stickY + 21.0f;
+    float topLeft = -stickX - 20.0f;
+    float topRight = stickX + 16.0f;
+    float bottomLeft = -stickX - 14.0f;
+    float bottomRight = stickX + 22.0f;
 
     pushMatrix();
     translate(p.getX(), y, p.getZ());
@@ -1890,109 +1900,318 @@ class Room2_StudentTemplate {
     popMatrix();
     emissive(0, 0, 0);
 
-    // Two upright branches at the back, two across in front
-    drawBranch(-stickX, -stickY - 18.0f, -stickX, stickY + 18.0f, backZ, radius, 11);
-    drawBranch(stickX, -stickY - 16.0f, stickX, stickY + 20.0f, backZ, radius, 12);
-    drawBranch(-stickX - 20.0f, -stickY, stickX + 16.0f, -stickY, frontZ, radius, 13);
-    drawBranch(-stickX - 14.0f, stickY, stickX + 22.0f, stickY, frontZ, radius, 14);
+    // Four crooked branches (seed 11-14 makes each one bend differently).
+    // A little self-glow: the high sun barely lights their sides.
+    emissive(52, 40, 28);
+    drawBranch(-stickX, leftTop, -stickX, leftBottom, backZ, radius, 11, -1.0f, 0.0f);
+    drawBranch(stickX, rightTop, stickX, rightBottom, backZ, radius, 12, 1.0f, 0.0f);
+    drawBranch(topLeft, -stickY, topRight, -stickY, frontZ, radius, 13, 0.0f, -1.0f);
+    drawBranch(bottomLeft, stickY, bottomRight, stickY, frontZ, radius, 14, 0.0f, 1.0f);
 
-    // Rope tied around each crossing (for-loop over the 4 corners)
+    // Rope lashing at each crossing (for-loop over the 4 corners)
+    emissive(84, 74, 54);
     for (int corner = 0; corner < 4; corner++) {
       float cx = stickX;
+      int upright = 12;
+      float uTop = rightTop;
+      float uBottom = rightBottom;
       if (corner % 2 == 0) {
         cx = -stickX;
+        upright = 11;
+        uTop = leftTop;
+        uBottom = leftBottom;
       }
       float cy = stickY;
+      int cross = 14;
+      float cLeft = bottomLeft;
+      float cRight = bottomRight;
       if (corner < 2) {
         cy = -stickY;
+        cross = 13;
+        cLeft = topLeft;
+        cRight = topRight;
       }
-      drawRopeWrap(cx - 8.0f, cy, cx + 8.0f, cy, frontZ, radius + 1.8f);
-      drawRopeWrap(cx, cy - 8.0f, cx, cy + 8.0f, backZ, radius + 1.8f);
+      // Where the two (bent) branches really are at this corner
+      float crossY = cy + branchBend(cross, (cx - cLeft) / (cRight - cLeft));
+      float uprightX = cx - branchBend(upright, (cy - uTop) / (uBottom - uTop));
+      drawLashing(uprightX, crossY, backZ, frontZ, radius, corner);
     }
 
-    // Twine lacing from the paper's edge to the branches, every 16 units
-    stroke(222, 204, 160);
-    strokeWeight(1.3f);
+    // Thick twine lacing from the paper's edge around the branches
     for (float t = -w * 0.5f - pad + 8.0f; t < w * 0.5f + pad - 4.0f; t += 16.0f) {
-      line(t, -h * 0.5f - pad + 1.5f, 1.0f, t + 4.0f, -stickY + radius * 0.3f, frontZ + radius);
-      line(t, h * 0.5f + pad - 1.5f, 1.0f, t + 4.0f, stickY - radius * 0.3f, frontZ + radius);
+      float topY = -stickY + branchBend(13, (t + 4.0f - topLeft) / (topRight - topLeft));
+      float bottomY = stickY + branchBend(14, (t + 4.0f - bottomLeft) / (bottomRight - bottomLeft));
+      drawLace(t, -h * 0.5f - pad + 1.5f, t + 4.0f, topY, frontZ, radius, 0.0f, -1.0f);
+      drawLace(t, h * 0.5f + pad - 1.5f, t + 4.0f, bottomY, frontZ, radius, 0.0f, 1.0f);
     }
     for (float t = -h * 0.5f - pad + 8.0f; t < h * 0.5f + pad - 4.0f; t += 16.0f) {
-      line(-w * 0.5f - pad + 1.5f, t, 1.0f, -stickX + radius * 0.3f, t + 4.0f, backZ + radius);
-      line(w * 0.5f + pad - 1.5f, t, 1.0f, stickX - radius * 0.3f, t + 4.0f, backZ + radius);
+      float leftX = -stickX - branchBend(11, (t + 4.0f - leftTop) / (leftBottom - leftTop));
+      float rightX = stickX - branchBend(12, (t + 4.0f - rightTop) / (rightBottom - rightTop));
+      drawLace(-w * 0.5f - pad + 1.5f, t, leftX, t + 4.0f, backZ, radius, -1.0f, 0.0f);
+      drawLace(w * 0.5f + pad - 1.5f, t, rightX, t + 4.0f, backZ, radius, 1.0f, 0.0f);
     }
 
     // Hanging twine up to a nail
-    line(-stickX + 4.0f, -stickY, frontZ, 0, -stickY - 44.0f, 1.0f);
-    line(stickX - 4.0f, -stickY, frontZ, 0, -stickY - 44.0f, 1.0f);
-    strokeWeight(1);
+    float nailY = -stickY - 46.0f;
+    drawRope(-stickX + 6.0f, -stickY - radius, frontZ, 0, nailY, 1.5f, 1.1f);
+    drawRope(stickX - 6.0f, -stickY - radius, frontZ, 0, nailY, 1.5f, 1.1f);
     noStroke();
+    emissive(0, 0, 0);
     fill(90, 88, 84);
     pushMatrix();
-    translate(0, -stickY - 45.0f, 1.5f);
-    box(3, 3, 3);
+    translate(0, nailY, 2.0f);
+    box(3.5f, 3.5f, 4);
     popMatrix();
     popMatrix();
 
-    drawArtworkImage(engine, p, plaque, y, w, h, 1.2f, y + stickY + radius + 26.0f);
+    drawArtworkImage(engine, p, plaque, y, w, h, 1.2f, y + stickY + radius + 24.0f);
   }
 
-  // One rough branch from (x1, y1) to (x2, y2), lying `z` in front of the wall:
-  // a 6-sided tube in 4 pieces whose centre wobbles a little, so it looks
-  // hand-cut rather than machine-made.
-  private void drawBranch(float x1, float y1, float x2, float y2, float z, float radius, int seed) {
+  // How far a branch bows sideways at position t (0 = start, 1 = end): one
+  // gentle overall bend plus two smaller kinks, different for every seed.
+  private float branchBend(int seed, float t) {
+    float bow = (hash01(seed, 1) - 0.5f) * 9.0f * (float) Math.sin(PI * t);
+    float kink = 1.8f * (float) Math.sin(TWO_PI * 1.6f * t + hash01(seed, 2) * 6.0f);
+    float jitter = 0.9f * (float) Math.sin(TWO_PI * 4.3f * t + hash01(seed, 3) * 6.0f);
+    return bow + kink + jitter;
+  }
+
+  // One crooked branch from (x1, y1) to (x2, y2), `z` in front of the wall.
+  // Built from 12 short tubes that follow branchBend, get thinner toward the
+  // tip, wobble in and out a little, change bark color, and swell at 2 knots.
+  // Two short twig stubs point outward (outX, outY), and both ends show a
+  // pale sawn cut.
+  private void drawBranch(float x1, float y1, float x2, float y2, float z, float radius, int seed,
+                          float outX, float outY) {
+    int pieces = 12;
     float len = dist(x1, y1, x2, y2);
     float ux = (x2 - x1) / len;
     float uy = (y2 - y1) / len;
     float px = -uy;
     float py = ux;
     noStroke();
-    for (int seg = 0; seg < 4; seg++) {
-      float t0 = seg / 4.0f;
-      float t1 = (seg + 1) / 4.0f;
-      float wob0 = (hash01(seed, seg) - 0.5f) * 2.4f;
-      float wob1 = (hash01(seed, seg + 1) - 0.5f) * 2.4f;
-      float r0 = radius * (0.85f + 0.3f * hash01(seed + 50, seg));
-      float r1 = radius * (0.85f + 0.3f * hash01(seed + 50, seg + 1));
-      fill(lerpColor(color(92, 64, 40), color(128, 94, 62), hash01(seed + 90, seg)));
-      beginShape(QUADS);
-      for (int side = 0; side < 6; side++) {
-        float a0 = TWO_PI * side / 6.0f;
-        float a1 = TWO_PI * (side + 1) / 6.0f;
-        addBranchVertex(x1, y1, ux, uy, px, py, len * t0, wob0, z, r0, a0);
-        addBranchVertex(x1, y1, ux, uy, px, py, len * t1, wob1, z, r1, a0);
-        addBranchVertex(x1, y1, ux, uy, px, py, len * t1, wob1, z, r1, a1);
-        addBranchVertex(x1, y1, ux, uy, px, py, len * t0, wob0, z, r0, a1);
+    for (int k = 0; k < pieces; k++) {
+      float t0 = (float) k / pieces;
+      float t1 = (float) (k + 1) / pieces;
+      float b0 = branchBend(seed, t0);
+      float b1 = branchBend(seed, t1);
+      float z0 = z + (hash01(seed + 30, k) - 0.5f) * 1.4f;
+      float z1 = z + (hash01(seed + 30, k + 1) - 0.5f) * 1.4f;
+      float r0 = radius * (1.12f - 0.25f * t0) * (0.9f + 0.2f * hash01(seed + 50, k));
+      float r1 = radius * (1.12f - 0.25f * t1) * (0.9f + 0.2f * hash01(seed + 50, k + 1));
+      // Bark: dark brown with lighter, grayer patches
+      int bark = lerpColor(color(78, 54, 34), color(122, 96, 70), hash01(seed + 90, k));
+      if (hash01(seed + 70, k) > 0.75f) {
+        bark = lerpColor(bark, color(132, 124, 108), 0.5f);
       }
-      endShape();
+      fill(bark);
+      drawTube(x1 + ux * len * t0 + px * b0, y1 + uy * len * t0 + py * b0, z0,
+               x1 + ux * len * t1 + px * b1, y1 + uy * len * t1 + py * b1, z1, r0, r1, 7);
+      // Knots: a small dark bump growing out of the bark at two joints
+      if (k == 3 || k == 8) {
+        float side = 1.0f;
+        if (hash01(seed + 20, k) > 0.5f) {
+          side = -1.0f;
+        }
+        float kx = x1 + ux * len * t1 + px * b1;
+        float ky = y1 + uy * len * t1 + py * b1;
+        fill(70, 50, 32);
+        drawTube(kx, ky, z1 + r1 * 0.3f, kx + px * side * r1 * 1.05f, ky + py * side * r1 * 1.05f, z1 + r1 * 0.75f,
+                 r1 * 0.55f, r1 * 0.25f, 6);
+      }
+    }
+
+    // Two twig stubs pointing away from the picture
+    for (int twig = 0; twig < 2; twig++) {
+      float t = 0.28f + 0.42f * twig + 0.08f * hash01(seed, 40 + twig);
+      float b = branchBend(seed, t);
+      float sx = x1 + ux * len * t + px * b;
+      float sy = y1 + uy * len * t + py * b;
+      float lean = (hash01(seed, 50 + twig) - 0.5f) * 1.2f;
+      float twigLen = 9.0f + 6.0f * hash01(seed, 60 + twig);
+      float dx = outX * 0.8f + ux * lean;
+      float dy = outY * 0.8f + uy * lean;
+      float dLen = (float) Math.sqrt(dx * dx + dy * dy);
+      fill(96, 70, 46);
+      drawTube(sx, sy, z, sx + dx / dLen * twigLen, sy + dy / dLen * twigLen, z + 1.5f, radius * 0.38f, radius * 0.16f, 5);
+    }
+
+    // Pale sawn ends
+    fill(196, 160, 112);
+    float bStart = branchBend(seed, 0.0f);
+    float bEnd = branchBend(seed, 1.0f);
+    drawDisc(x1 + px * bStart, y1 + py * bStart, z, -ux, -uy, 0.0f, radius * 1.1f);
+    drawDisc(x2 + px * bEnd, y2 + py * bEnd, z, ux, uy, 0.0f, radius * 0.86f);
+  }
+
+  // Rope lashing where an upright branch (at x = ux, behind) meets a cross
+  // branch (at y = cy, in front): 5 turns around each branch next to the
+  // crossing, an X wrap over the joint, and a loose tail on the lower corners.
+  private void drawLashing(float ux, float cy, float backZ, float frontZ, float radius, int corner) {
+    float turnR = radius * 1.15f + 1.0f;
+    for (int turn = -2; turn <= 2; turn++) {
+      float off = turn * 2.5f + 0.4f * (hash01(corner, turn + 10) - 0.5f);
+      // Turns around the cross branch (axis along x), on both sides of the joint
+      drawRopeRing(ux - radius - 5.0f + off * 0.6f, cy, frontZ, turnR, true);
+      drawRopeRing(ux + radius + 5.0f + off * 0.6f, cy, frontZ, turnR, true);
+      // Turns around the upright branch (axis along y)
+      drawRopeRing(ux, cy - radius - 8.0f + off * 0.6f, backZ, turnR, false);
+      drawRopeRing(ux, cy + radius + 8.0f + off * 0.6f, backZ, turnR, false);
+    }
+    // X wrap over the crossing
+    float frontFace = frontZ + turnR;
+    drawRope(ux - 9.0f, cy - 9.0f, frontFace - 1.0f, ux + 9.0f, cy + 9.0f, frontFace - 1.0f, 1.3f);
+    drawRope(ux + 9.0f, cy - 9.0f, frontFace - 0.6f, ux - 9.0f, cy + 9.0f, frontFace - 0.6f, 1.3f);
+    // Knot and loose tail
+    fill(176, 150, 104);
+    pushMatrix();
+    translate(ux + 2.0f, cy + 3.0f, frontFace);
+    box(4.5f, 4.0f, 3.0f);
+    popMatrix();
+    if (corner >= 2) {
+      float side = 1.0f;
+      if (corner % 2 == 0) {
+        side = -1.0f;
+      }
+      drawRope(ux + 2.0f, cy + 4.0f, frontFace, ux + 2.0f + side * 4.0f, cy + 14.0f, frontFace - 1.5f, 1.1f);
+      drawRope(ux + 2.0f + side * 4.0f, cy + 14.0f, frontFace - 1.5f, ux + side * 3.0f, cy + 22.0f, frontFace - 3.0f, 1.0f);
     }
   }
 
-  private void addBranchVertex(float x1, float y1, float ux, float uy, float px, float py,
-                               float along, float wobble, float z, float radius, float angle) {
-    float c = (float) Math.cos(angle);
-    float sn = (float) Math.sin(angle);
-    float cx = x1 + ux * along + px * wobble;
-    float cy = y1 + uy * along + py * wobble;
-    normal(px * c, py * c, sn);
-    vertex(cx + px * c * radius, cy + py * c * radius, z + sn * radius);
+  // One stitch of lacing: from the paper's edge (px, py) up over the front of
+  // the branch whose centre is at (bx, by, bz), then down its outer side
+  // (outX, outY points away from the picture) toward the wall.
+  private void drawLace(float px, float py, float bx, float by, float bz, float radius, float outX, float outY) {
+    float wrapR = radius + 0.9f;
+    float frontX = bx - outX * wrapR * 0.35f;
+    float frontY = by - outY * wrapR * 0.35f;
+    float topX = bx + outX * wrapR * 0.55f;
+    float topY = by + outY * wrapR * 0.55f;
+    drawRope(px, py, 1.2f, frontX, frontY, bz + wrapR * 0.92f, 0.85f);
+    drawRope(frontX, frontY, bz + wrapR * 0.92f, topX, topY, bz + wrapR * 0.8f, 0.85f);
+    drawRope(topX, topY, bz + wrapR * 0.8f, bx + outX * wrapR, by + outY * wrapR, bz - wrapR * 0.2f, 0.85f);
   }
 
-  // A short, thicker rope-colored tube: rope wound around a branch crossing.
-  private void drawRopeWrap(float x1, float y1, float x2, float y2, float z, float radius) {
-    float len = dist(x1, y1, x2, y2);
-    float ux = (x2 - x1) / len;
-    float uy = (y2 - y1) / len;
+  // One turn of rope around a branch: a ring of 10 short rope pieces, around
+  // the x axis (alongX = true, for a cross branch) or the y axis (upright).
+  private void drawRopeRing(float cx, float cy, float cz, float ringR, boolean alongX) {
+    for (int k = 0; k < 10; k++) {
+      float a0 = TWO_PI * k / 10.0f;
+      float a1 = TWO_PI * (k + 1) / 10.0f;
+      if (alongX) {
+        drawRope(cx, cy + (float) Math.cos(a0) * ringR, cz + (float) Math.sin(a0) * ringR,
+                 cx, cy + (float) Math.cos(a1) * ringR, cz + (float) Math.sin(a1) * ringR, 1.15f);
+      } else {
+        drawRope(cx + (float) Math.cos(a0) * ringR, cy, cz + (float) Math.sin(a0) * ringR,
+                 cx + (float) Math.cos(a1) * ringR, cy, cz + (float) Math.sin(a1) * ringR, 1.15f);
+      }
+    }
+  }
+
+  // A piece of twisted rope: short tube pieces in alternating light/dark
+  // twine colors, so it reads as twisted strands.
+  private void drawRope(float x1, float y1, float z1, float x2, float y2, float z2, float r) {
+    float len = (float) Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1) + (z2 - z1) * (z2 - z1));
+    int pieces = Math.max(1, Math.round(len / 2.4f));
     noStroke();
-    fill(200, 176, 126);
+    for (int k = 0; k < pieces; k++) {
+      float t0 = (float) k / pieces;
+      float t1 = (float) (k + 1) / pieces;
+      if (k % 2 == 0) {
+        fill(218, 194, 144);
+      } else {
+        fill(178, 150, 104);
+      }
+      drawTube(lerp(x1, x2, t0), lerp(y1, y2, t0), lerp(z1, z2, t0),
+               lerp(x1, x2, t1), lerp(y1, y2, t1), lerp(z1, z2, t1), r, r, 5);
+    }
+  }
+
+  // A tube (open cylinder) from point 1 (radius r1) to point 2 (radius r2)
+  // with `sides` flat sides and smooth normals, in the current fill color.
+  private void drawTube(float x1, float y1, float z1, float x2, float y2, float z2, float r1, float r2, int sides) {
+    float ax = x2 - x1;
+    float ay = y2 - y1;
+    float az = z2 - z1;
+    float len = (float) Math.sqrt(ax * ax + ay * ay + az * az);
+    if (len < 0.001f) {
+      return;
+    }
+    ax = ax / len;
+    ay = ay / len;
+    az = az / len;
+    // Helper direction: wall normal (0,0,1), unless the axis points along it
+    float hx = 0.0f;
+    float hy = 0.0f;
+    float hz = 1.0f;
+    if (Math.abs(az) > 0.9f) {
+      hy = 1.0f;
+      hz = 0.0f;
+    }
+    // side = axis x helper, other = axis x side
+    float sx = ay * hz - az * hy;
+    float sy = az * hx - ax * hz;
+    float sz = ax * hy - ay * hx;
+    float sLen = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+    sx = sx / sLen;
+    sy = sy / sLen;
+    sz = sz / sLen;
+    float ox = ay * sz - az * sy;
+    float oy = az * sx - ax * sz;
+    float oz = ax * sy - ay * sx;
+
     beginShape(QUADS);
-    for (int side = 0; side < 8; side++) {
-      float a0 = TWO_PI * side / 8.0f;
-      float a1 = TWO_PI * (side + 1) / 8.0f;
-      addBranchVertex(x1, y1, ux, uy, -uy, ux, 0.0f, 0.0f, z, radius, a0);
-      addBranchVertex(x1, y1, ux, uy, -uy, ux, len, 0.0f, z, radius, a0);
-      addBranchVertex(x1, y1, ux, uy, -uy, ux, len, 0.0f, z, radius, a1);
-      addBranchVertex(x1, y1, ux, uy, -uy, ux, 0.0f, 0.0f, z, radius, a1);
+    for (int k = 0; k < sides; k++) {
+      float c0 = (float) Math.cos(TWO_PI * k / sides);
+      float s0 = (float) Math.sin(TWO_PI * k / sides);
+      float c1 = (float) Math.cos(TWO_PI * (k + 1) / sides);
+      float s1 = (float) Math.sin(TWO_PI * (k + 1) / sides);
+      float n0x = sx * c0 + ox * s0;
+      float n0y = sy * c0 + oy * s0;
+      float n0z = sz * c0 + oz * s0;
+      float n1x = sx * c1 + ox * s1;
+      float n1y = sy * c1 + oy * s1;
+      float n1z = sz * c1 + oz * s1;
+      normal(n0x, n0y, n0z);
+      vertex(x1 + n0x * r1, y1 + n0y * r1, z1 + n0z * r1);
+      vertex(x2 + n0x * r2, y2 + n0y * r2, z2 + n0z * r2);
+      normal(n1x, n1y, n1z);
+      vertex(x2 + n1x * r2, y2 + n1y * r2, z2 + n1z * r2);
+      vertex(x1 + n1x * r1, y1 + n1y * r1, z1 + n1z * r1);
+    }
+    endShape();
+  }
+
+  // A flat round cap (sawn branch end) centred at (cx, cy, cz), facing the
+  // direction (dx, dy, dz) in the wall plane.
+  private void drawDisc(float cx, float cy, float cz, float dx, float dy, float dz, float r) {
+    // In-plane side direction (perpendicular to the facing) and the wall normal
+    float sx = -dy;
+    float sy = dx;
+    beginShape(TRIANGLES);
+    normal(dx, dy, dz);
+    for (int k = 0; k < 8; k++) {
+      float c0 = (float) Math.cos(TWO_PI * k / 8);
+      float s0 = (float) Math.sin(TWO_PI * k / 8);
+      float c1 = (float) Math.cos(TWO_PI * (k + 1) / 8);
+      float s1 = (float) Math.sin(TWO_PI * (k + 1) / 8);
+      vertex(cx, cy, cz);
+      vertex(cx + sx * c0 * r, cy + sy * c0 * r, cz + s0 * r);
+      vertex(cx + sx * c1 * r, cy + sy * c1 * r, cz + s1 * r);
+    }
+    endShape();
+    // Growth rings: a darker inner circle
+    fill(160, 124, 82);
+    beginShape(TRIANGLES);
+    normal(dx, dy, dz);
+    for (int k = 0; k < 8; k++) {
+      float c0 = (float) Math.cos(TWO_PI * k / 8);
+      float s0 = (float) Math.sin(TWO_PI * k / 8);
+      float c1 = (float) Math.cos(TWO_PI * (k + 1) / 8);
+      float s1 = (float) Math.sin(TWO_PI * (k + 1) / 8);
+      vertex(cx + dx * 0.05f, cy + dy * 0.05f, cz);
+      vertex(cx + dx * 0.05f + sx * c0 * r * 0.45f, cy + dy * 0.05f + sy * c0 * r * 0.45f, cz + s0 * r * 0.45f);
+      vertex(cx + dx * 0.05f + sx * c1 * r * 0.45f, cy + dy * 0.05f + sy * c1 * r * 0.45f, cz + s1 * r * 0.45f);
     }
     endShape();
   }
