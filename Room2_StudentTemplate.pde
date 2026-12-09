@@ -169,8 +169,10 @@ class Room2_StudentTemplate {
         this.eastPainting.getArtist(), this.eastPainting.getYearAndMedium());
 
     // TODO 2B: 2 Floor Statues side by side inside the stone ring path, at
-    // x = -200 (cy) and x = +200 (qxy), z = 0. They are 400 apart (> 195 + 195,
-    // so their cards never overlap) and leave the centre X in [-100, +100] free.
+    // x = -180 (cy) and x = +180 (qxy), z = 0 (moved in from +-200 on 2026-12-09).
+    // 180 is the closest allowed: pedestal collision radius 72 keeps the
+    // centre walkway X in [-100, +100] free. Their card zones (195 each) now
+    // overlap a little in the middle, so getActiveStatue picks the nearer one.
     // Uses Full 11-parameter Statue constructor (cube BLOCK pedestal like Lacey's sketch & 20 deg/s):
     this.westFloorStatue = new Statue(
       engine,
@@ -178,10 +180,10 @@ class Room2_StudentTemplate {
       "cy (AP 2D Art)",
       "2026, Built-in Marble Placeholder",
       "MEDICI_BUST",
-      -200.0f, 0.0f,
+      -180.0f, 0.0f,
       "BLOCK",
       20.0f,
-      "FORM & CONTENT: Placeholder for cy's sculpture on a cube BLOCK pedestal at (-200, 0), the West half of the pair in the centre of the stone ring.",
+      "FORM & CONTENT: Placeholder for cy's sculpture on a cube BLOCK pedestal at (-180, 0), the West half of the pair in the centre of the stone ring.",
       "CONTEXT: Placeholder until cy's handmade sculpture is scanned in Meshy. Visitors circle it on the ring path that links the South and North gates."
     );
 
@@ -192,8 +194,8 @@ class Room2_StudentTemplate {
       "qxy (AP 2D Art)",
       "2026, Built-in Porphyry Placeholder",
       "PORPHYRY_URN",
-      200.0f, 0.0f,
-      "FORM & CONTENT: Placeholder for qxy's sculpture on a default BLOCK pedestal at (+200, 0), the East half of the pair in the centre of the stone ring.",
+      180.0f, 0.0f,
+      "FORM & CONTENT: Placeholder for qxy's sculpture on a default BLOCK pedestal at (+180, 0), the East half of the pair in the centre of the stone ring.",
       "CONTEXT: Built with the overloaded 9-argument Statue constructor (default pedestal and rotation), shown next to cy's work for a shared dialogue."
     );
 
@@ -361,7 +363,11 @@ class Room2_StudentTemplate {
   }
 
   public Statue getActiveStatue(float visitorX, float visitorZ) {
-    if (this.westFloorStatue != null && this.westFloorStatue.isVisitorNear(visitorX, visitorZ)) {
+    boolean nearWest = this.westFloorStatue != null && this.westFloorStatue.isVisitorNear(visitorX, visitorZ);
+    boolean nearEast = this.eastFloorStatue != null && this.eastFloorStatue.isVisitorNear(visitorX, visitorZ);
+    // Standing between both: show the card of the closer sculpture
+    if (nearWest && (!nearEast || this.westFloorStatue.distanceToVisitor(visitorX, visitorZ)
+                                  <= this.eastFloorStatue.distanceToVisitor(visitorX, visitorZ))) {
       return this.westFloorStatue;
     } else if (this.eastFloorStatue != null && this.eastFloorStatue.isVisitorNear(visitorX, visitorZ)) {
       return this.eastFloorStatue;
@@ -498,7 +504,7 @@ class Room2_StudentTemplate {
                 + valueNoise(x / 28.0f + 13.0f, z / 28.0f + 13.0f, 95) * 0.3f;
     float edgeFade = (1.0f - smooth01(430.0f, 490.0f, Math.abs(x))) * (1.0f - smooth01(530.0f, 590.0f, Math.abs(z)));
     float pathFlat = smooth01(25.0f, 60.0f, pathDistance(x, z));
-    float pedestalFlat = smooth01(55.0f, 90.0f, Math.min(dist(x, z, -200.0f, 0.0f), dist(x, z, 200.0f, 0.0f)));
+    float pedestalFlat = smooth01(55.0f, 90.0f, Math.min(dist(x, z, -180.0f, 0.0f), dist(x, z, 180.0f, 0.0f)));
     float screenFlat = smooth01(10.0f, 70.0f, screenDistance(x, z));
     return 9.0f * mound * edgeFade * pathFlat * pedestalFlat * screenFlat;
   }
@@ -1510,7 +1516,7 @@ class Room2_StudentTemplate {
         float x = constrain(-497.0f + gx * 7.0f + (hash01(gx, gz) - 0.5f) * 6.0f, -498.0f, 498.0f);
         float z = constrain(-597.0f + gz * 7.0f + (hash01(gz + 71, gx + 13) - 0.5f) * 6.0f, -598.0f, 598.0f);
         boolean onStone = onSteppingStone(x, z);
-        boolean onPedestal = dist(x, z, -200.0f, 0.0f) < 46.0f || dist(x, z, 200.0f, 0.0f) < 46.0f;
+        boolean onPedestal = dist(x, z, -180.0f, 0.0f) < 46.0f || dist(x, z, 180.0f, 0.0f) < 46.0f;
         boolean onDoorSill = Math.abs(x) < 100.0f && Math.abs(z) > 560.0f;
         if (windBand(x, z) == band && !onStone && !onPedestal && !onDoorSill) {
           addTuft(s, x, z, gx, gz);

@@ -141,3 +141,9 @@ Day 12 (2026-12-09) | Milestone: Final 2D Works, White Walls, Custom Frames, Fre
 - Technical Setbacks & Fixes: (1) The engine's drawFramedPaintingOnWall always adds a gold frame and puts the label only 11 units under the image, which the new wider frames would cover; the Room now draws each image itself with the engine's public drawTexturedQuad (same light tint) and its own label made with createWallPlaqueTexture, placed under each frame. (2) The sun light is high above, so upright white surfaces looked gray; walls, mat, paper and door frame get a little emissive glow. (3) New frame code uses if/else instead of the ternary operator.
 - Collaboration Notes: Request relayed by Eason from the art team (sketch + 3 reference photos + 3 PDFs). Titles, artist names and FFCC texts are drafts written from the images; the art team should replace them.
 - Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS (aspect ratios match frames, 2.58 MB team data); 13-view screenshot run ~54-56 fps; fallback run without shader files OK (~51-53 fps).
+
+Day 12 Follow-up 1 (2026-12-09) | Milestone: Sculptures Moved Toward the Middle
+- Done: The two sculptures moved from x = -200 / +200 to x = -180 / +180 (z = 0). The grass and mound clearing around the pedestals moved with them.
+- Technical Setbacks & Fixes: 180 is the closest allowed: the pedestal collision radius is 72, and the centre walkway X in [-100, 100] must stay clear. At 360 apart the two statue card zones (195 each) overlap a little in the middle, so getActiveStatue now compares distanceToVisitor and shows the nearer sculpture (compound boolean with && / || / !).
+- Collaboration Notes: Eason: move the two sculptures a bit toward the middle.
+- Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; 13-view screenshot run ~55-56 fps; fallback run OK.

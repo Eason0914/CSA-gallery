@@ -460,3 +460,19 @@
   - **Accepted**: drawing the images with the engine's public `drawTexturedQuad` instead of `Painting.display()`, because the engine's fixed gold frame + label position cannot fit the requested frames. No teacher file changed.
   - **Rejected**: copying the look of the famous cartoon door (pink); the door is a plain wooden door in a white frame, freestanding as asked.
   - **Open**: the plan view numbering differs from the elevations/text; the text + elevations (1 + 2 on one wall, 3 beside the door) were followed. Titles/FFCC are drafts.
+
+---
+
+## Entry 25 — 2026-12-09 · Sculptures Toward the Middle
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"两个雕塑往中间移一点"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: x = ±180 (the AGENTS.md walkway limit) and nearer-statue card selection.
+  - **Rejected (needs Eason's decision)**: going closer than ±180, which would put the pedestals into the centre walkway the project rules keep clear.

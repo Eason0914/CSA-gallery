@@ -23,14 +23,14 @@
 | cy *(to confirm)* | West, north (`westPainting`) | Painting | `Work II - Nature Reclaims` *(draft)* | `cy_work_2.jpg` | `2048×1253` (1.634) | `(-466, -60, -130)` `WEST` | `320 × 196` · metal edge + raised white mat |
 | cy *(to confirm)* | North-West (`northLeftPainting`) | Painting | `Work III - Symbiosis` *(draft)* | `cy_work_3.jpg` | `1678×2048` (0.819) | `(-265, -50, -566)` `NORTH` | `164 × 200` · clear acrylic plates + standoffs |
 | qxy | East (`eastPainting`) | Painting | `qxy 2D #1 (East)` *(TBD)* | `placeholder_qxy_1.jpg` | `1200×800` (3:2) | `(+466, -50, 0)` `EAST` | `270 × 180` · metal + white mat |
-| cy | West statue (`westFloorStatue`) | Statue | `cy 3D Work` *(TBD, Meshy scan)* | `MEDICI_BUST` *(placeholder)* | Built-in | `(-200, floor, 0)` | `BLOCK`, `+20 deg/s` |
-| qxy | East statue (`eastFloorStatue`) | Statue | `qxy 3D Work` *(TBD, Meshy scan)* | `PORPHYRY_URN` *(placeholder)* | Built-in | `(+200, floor, 0)` | `BLOCK`, `+30 deg/s` *(overloaded ctor)* |
+| cy | West statue (`westFloorStatue`) | Statue | `cy 3D Work` *(TBD, Meshy scan)* | `MEDICI_BUST` *(placeholder)* | Built-in | `(-180, floor, 0)` | `BLOCK`, `+20 deg/s` |
+| qxy | East statue (`eastFloorStatue`) | Statue | `qxy 3D Work` *(TBD, Meshy scan)* | `PORPHYRY_URN` *(placeholder)* | Built-in | `(+180, floor, 0)` | `BLOCK`, `+30 deg/s` *(overloaded ctor)* |
 
 - **Walls**: West wall `x ∈ [-492, -466]`, `z ∈ [-360, +390]`; North-West wall `x ∈ [-375, -155]`, `z ∈ [-592, -566]`; East wall `x ∈ [466, 492]`, `z ∈ [-200, 200]`. All outside the walkable area (`|x| < 445`, `|z| < 545`), so collision is unchanged.
 - **Exit door**: posts at `x = ±62`, door leaf `112 × 232` at `z = -593` (inside `z ≥ -600`).
 - **Frames**: drawn by the Room (`drawBranchFrame`, `drawMuseumFrame`, `drawAcrylicFrame`) with the engine's public `drawTexturedQuad` + `createWallPlaqueTexture`; the engine's standard gold frame is not used, because its fixed label position would sit under the new, wider frames.
 - **Stone ring path**: oval, radius 320 (E-W) × 360 (N-S), centred on the room, 28 stones; 4 stones link it to each gate.
-- **Viewing zones**: works I and II are 350 apart (no card overlap where visitors stand in front of either). Each statue card (radius 195) can take over part of a painting zone (radius 250) when a visitor steps toward the statue — expected with sculptures in the middle.
+- **Viewing zones**: works I and II are 350 apart (no card overlap where visitors stand in front of either). Statues at `x = ±180` (moved in 2026-12-09; 180 = closest that keeps the centre walkway clear with collision radius 72) are 360 apart, so their card zones overlap slightly in the middle; `getActiveStatue` then shows the nearer one. Each statue card (radius 195) can take over part of a painting zone (radius 250) when a visitor steps toward the statue — expected with sculptures in the middle.
 - **Minimap note**: the engine's minimap draws fixed gold marks at the 4 canonical slots; cosmetic only (teacher engine, not changed).
 - **Open (art team)**: final titles, artist name for each work, medium, and FFCC text (current texts are drafts written from the images).
 
@@ -58,6 +58,7 @@
 | 2026-12-06 | Eason | Hillsides look bare -> grass and texture on the hills | L1 (code-only, outside footprint, corridor kept clear) | Brush texture on the land + distance-scaled sparse tufts colored like the land. | Done |
 | 2026-12-06 | Eason | Finer hill grass; stretched hill texture toward the next room | L1 (code-only) | Thinner/shorter/denser tufts; texture unrolled by height; gentler corridor-end slope (still flat inside the corridor up to r = 1880). | Done |
 | 2026-12-09 | Art Team | 3 final 2D works; white walls with thickness (1+2 share one wall, 3 on its own); freestanding exit door; one frame style per work | L1 (code-only) | Built as asked: West wall (I + II), North-West wall (III) beside a freestanding door; branch / museum / acrylic frames drawn in the Room class. | Done (titles/FFCC drafts) |
+| 2026-12-09 | Eason | Move the two sculptures toward the middle | L1 | Moved from x = ±200 to ±180 (closest allowed: centre walkway X∈[-100,100] must stay clear, pedestal collision radius 72). Card overlap handled by picking the nearer statue. | Done |
 | 2026-12-02 | Art Team | Sculpture idea: birds/fish hung from above by threads hitting a man-made object | Pending | Engine scales every `.obj` to 115 units on a floor pedestal, so a hanging piece must be scanned/modelled as ONE object including its frame. To discuss before Dec 5. | Open |
 
 ## 4. Key Milestones (Agreed)
