@@ -2506,26 +2506,22 @@ class Room2_StudentTemplate {
     emissive(0, 0, 0);
     popMatrix();
 
-    // Small slanted labels on dark metal stakes on the sculpture's front (West,
-    // toward work II) and back (East, toward the centre of the room)
-    for (int side = -1; side <= 1; side += 2) {
-      pushMatrix();
-      translate(0, 0, side * 56.0f);
-      if (side < 0) {
-        rotateY(PI);
-      }
-      fill(52, 50, 48);
-      pushMatrix();
-      translate(0, 121.0f, 0);
-      box(4, 18, 4);
-      popMatrix();
-      translate(0, 108.0f, 0);
-      rotateX(0.6f);
-      fill(46, 44, 42);
-      box(54, 18, 2);
-      engine.drawTexturedQuad(cy.getPlaqueImage(), 0, 0, 1.2f, 48, 13, 0);
-      popMatrix();
-    }
+    // One small slanted label on a dark metal stake, on the sculpture's front
+    // (West side, toward work II); the East side toward the ring path is left
+    // clear (art team, 2026-12-10)
+    pushMatrix();
+    translate(0, 0, 56.0f);
+    fill(52, 50, 48);
+    pushMatrix();
+    translate(0, 121.0f, 0);
+    box(4, 18, 4);
+    popMatrix();
+    translate(0, 108.0f, 0);
+    rotateX(0.6f);
+    fill(46, 44, 42);
+    box(54, 18, 2);
+    engine.drawTexturedQuad(cy.getPlaqueImage(), 0, 0, 1.2f, 48, 13, 0);
+    popMatrix();
     popMatrix();
 
     // Grass at the foot of the stone (world coordinates)

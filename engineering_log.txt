@@ -183,3 +183,9 @@ Day 13 Follow-up 4 (2026-12-10) | Milestone: Bigger Middle Drops, Rock Texture o
 - Technical Setbacks & Fixes: Textured PShapes use tint, not fill, so the damp darker foot is a per-corner tint now.
 - Collaboration Notes: Eason: middle pair of drops 1.5x (confirmed: the two big drops in the middle of the sculpture, not the whole sculpture or the water beads); stone side texture should look better.
 - Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; 23-view run ~49-51 fps; fallback run OK.
+
+Day 13 Follow-up 5 (2026-12-10) | Milestone: One Label on the Stone (West Side)
+- Done: The label stake on the stone's East side (toward the ring path and the room centre) is removed; the only label is on the West side, the sculpture's front, facing work II.
+- Technical Setbacks & Fixes: none.
+- Collaboration Notes: Eason (annotated screenshot): move the stone's label to the other side.
+- Verification: bash tools/check_room.sh PASS; screenshot from the ring path shows no label on the East side.

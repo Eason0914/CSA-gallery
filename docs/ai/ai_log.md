@@ -573,3 +573,11 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: scale only the middle pair in the OBJ (connected-part analysis, colored preview to pick them); painted seamless granite texture on the stone sides.
   - **Rejected**: scaling the whole sculpture 1.5x (not what was meant; would also need a bigger collision zone).
+
+---
+
+## Entry 32 — 2026-12-10 · Stone Label to the West Side
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**: *"石头的介绍牌放到另一边"* (with a screenshot circling the East-side label).
+- **Accepted vs Rejected & Why**: Accepted: remove the East label, keep the West (front) one. Rejected: two labels (the art team wants the path side clear).
