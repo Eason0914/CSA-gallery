@@ -492,3 +492,20 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: crooked tube branches (bow + kinks, taper, bark patches, knot bumps, twig stubs, sawn ends); twisted rope lacing that wraps over each branch; 5-turn corner lashings with X wrap, knot and tails.
   - **Rejected**: knots as full rings (looked like metal bands); a bark image texture (more files and memory for a small frame).
+
+---
+
+## Entry 27 — 2026-12-10 · cy's 3D Sculpture
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"cy的3d作品"* (with `abstract-glass-sculpture.obj.zip`)
+
+  </details>
+- **Skills / Docs Referenced**: `GalleryEngine.loadNormalizedObjStatue` / `findObjTextureFile` / `loadSafeArtworkImage`, AGENTS.md §3.4 asset caps.
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: smooth normals added, texture 4096 → 2048 px, renamed into `data/new_gallery/cy_sculpture.*`; small emissive glow while drawing this statue.
+  - **Rejected**: metallic / roughness maps (engine ignores them, +0.5 MB); copying the texture to `data/` root to silence the engine's missing-file message (breaks the team subfolder rule); brightening the texture file itself (would change cy's colors).

@@ -176,15 +176,15 @@ class Room2_StudentTemplate {
     // Uses Full 11-parameter Statue constructor (cube BLOCK pedestal like Lacey's sketch & 20 deg/s):
     this.westFloorStatue = new Statue(
       engine,
-      "cy 3D Work",
+      "Abstract Glass Sculpture",
       "cy (AP 2D Art)",
-      "2026, Built-in Marble Placeholder",
-      "MEDICI_BUST",
+      "2026, Handmade, Meshy scan",
+      "new_gallery/cy_sculpture.obj",
       -180.0f, 0.0f,
       "BLOCK",
       20.0f,
-      "FORM & CONTENT: Placeholder for cy's sculpture on a cube BLOCK pedestal at (-180, 0), the West half of the pair in the centre of the stone ring.",
-      "CONTEXT: Placeholder until cy's handmade sculpture is scanned in Meshy. Visitors circle it on the ring path that links the South and North gates."
+      "FORM & CONTENT: A wide, thin wave of blue-green glass-like pieces that turns slowly on a cube BLOCK pedestal, so its flat face and its thin edge take turns facing the visitor.",
+      "CONTEXT: Made by hand by cy, then scanned with Meshy and placed in the meadow at (-180, 0). The cool glass colours echo water and sky inside the grass field."
     );
 
     // Uses Overloaded 9-parameter Statue constructor (chains via this(...) -> BLOCK & 30 deg/s):
@@ -282,8 +282,12 @@ class Room2_StudentTemplate {
     drawMuseumFrame(engine, this.eastPainting, this.eastPlaque, -50.0f, 270.0f, 180.0f);
 
     // Display both 3D Floor Statues
+    // cy's scanned glass sculpture has a dark blue texture; a soft glow keeps
+    // it readable under the high sun (same idea as the white walls).
     if (this.westFloorStatue != null) {
+      emissive(42, 48, 56);
       this.westFloorStatue.display(engine);
+      emissive(0, 0, 0);
     }
     if (this.eastFloorStatue != null) {
       this.eastFloorStatue.display(engine);
