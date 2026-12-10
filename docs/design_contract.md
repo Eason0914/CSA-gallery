@@ -26,7 +26,7 @@
 | cy | West statue (`westFloorStatue`) | Statue | `Abstract Glass Sculpture` *(draft title)* | `new_gallery/cy_sculpture.obj` (Meshy scan, 8,667 tris) | `cy_sculpture.jpg` 2048² | `(-180, floor, 0)` | water stone (drawn by Room), still, ×1.22 size |
 | qxy | East statue (`eastFloorStatue`) | Statue | `qxy 3D Work` *(TBD, Meshy scan)* | `PORPHYRY_URN` *(placeholder)* | Built-in | `(+180, floor, 0)` | `BLOCK`, `+30 deg/s` *(overloaded ctor)* |
 
-- **Walls**: West wall `x ∈ [-492, -466]`, `z ∈ [-360, +390]`; North-West wall `x ∈ [-375, -155]`, `z ∈ [-592, -566]`; East wall `x ∈ [466, 492]`, `z ∈ [-200, 200]`. All outside the walkable area (`|x| < 445`, `|z| < 545`), so collision is unchanged.
+- **Walls**: West wall `x ∈ [-492, -466]`, `z ∈ [-360, +390]`; North-West wall `x ∈ [-415, -115]` (widened 2026-12-10), `z ∈ [-592, -566]`; East wall `x ∈ [466, 492]`, `z ∈ [-200, 200]`. All outside the walkable area (`|x| < 445`, `|z| < 545`), so collision is unchanged.
 - **Exit door**: posts at `x = ±62`, door leaf `112 × 232` at `z = -593` (inside `z ≥ -600`).
 - **Frames**: drawn by the Room (`drawBranchFrame`, `drawMuseumFrame`, `drawAcrylicFrame`) with the engine's public `drawTexturedQuad` + `createWallPlaqueTexture`; the engine's standard gold frame is not used, because its fixed label position would sit under the new, wider frames.
 - **Stone ring path**: oval, radius 320 (E-W) × 360 (N-S), centred on the room, 28 stones; 4 stones link it to each gate.
