@@ -557,3 +557,19 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: turn the whole stone group by -90 degrees (one field `cyTurn`), found from the model's geometry which end is the wave.
   - **Rejected**: turning only the sculpture (the oval stone top would then run across it).
+
+---
+
+## Entry 31 — 2026-12-10 · Bigger Middle Drops, Rock Texture
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"主体的那对水滴也放大1.5倍（感觉小了），那个石头底座把柱面质感搞好一点"* — clarified by Eason: the two big drops in the middle of the sculpture.
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: scale only the middle pair in the OBJ (connected-part analysis, colored preview to pick them); painted seamless granite texture on the stone sides.
+  - **Rejected**: scaling the whole sculpture 1.5x (not what was meant; would also need a bigger collision zone).

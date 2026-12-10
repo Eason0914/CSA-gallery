@@ -2587,13 +2587,53 @@ class Room2_StudentTemplate {
          + stoneShift(j + 3, levels + 3) * 0.7f;
   }
 
-  // Dark granite color at a point: soft lighter / greenish patches, darker
-  // (damp) toward the ground.
-  private int stoneColor(float x, float y, float z) {
-    float patch = valueNoise(x / 16.0f + z / 23.0f + 40.0f, y / 14.0f + 40.0f, 331);
-    float g = (50.0f + 26.0f * patch) * (0.82f + 0.18f * smooth01(133.0f, this.cyStoneTop, y));
-    float moss = smooth01(0.62f, 0.9f, valueNoise(x / 20.0f + 80.0f, z / 20.0f + y / 30.0f + 80.0f, 333));
-    return lerpColor(color(g, g + 2, g + 5), color(g + 4, g + 14, g - 2), moss * 0.7f);
+  // Rough granite skin for the stone's sides, painted once (768 x 192 px,
+  // wraps once around the stone). A bumpy "height" made of noise at three
+  // sizes plus vertical chisel marks is lit from the upper left, so the
+  // surface looks rough; light and dark mineral specks and a little lichen
+  // on top of that.
+  private PImage paintStoneTexture() {
+    int w = 768;
+    int h = 192;
+    PImage img = createImage(w, h, RGB);
+    for (int py = 0; py < h; py++) {
+      for (int px = 0; px < w; px++) {
+        float relief = stoneRelief(px, py, w);
+        float slopeU = stoneRelief(px + 1, py, w) - stoneRelief(px - 1, py, w);
+        float slopeV = stoneRelief(px, py + 1, w) - stoneRelief(px, py - 1, w);
+        float light = 0.78f + 0.5f * relief - 2.6f * slopeU - 2.0f * slopeV;
+        float patch = stoneSeamless(px, py, w, 40.0f, 30.0f, 335);
+        float g = (54.0f + 26.0f * patch) * constrain(light, 0.45f, 1.35f);
+        int c = color(g, g + 2, g + 5);
+        float lichen = smooth01(0.7f, 0.9f, stoneSeamless(px, py, w, 22.0f, 16.0f, 336));
+        c = lerpColor(c, color(g * 1.05f + 6, g * 1.15f + 10, g * 0.9f), lichen * 0.6f);
+        float speck = hash01(px * 7 + 3, py * 13 + 5);
+        if (speck > 0.985f) {
+          c = lerpColor(c, color(168, 168, 162), 0.6f);
+        } else if (speck < 0.02f) {
+          c = lerpColor(c, color(18, 18, 20), 0.6f);
+        }
+        img.set(px, py, c);
+      }
+    }
+    return img;
+  }
+
+  // Bumpy height (0..1) of the stone skin at texture pixel (px, py).
+  private float stoneRelief(int px, int py, int w) {
+    return 0.45f * stoneSeamless(px, py, w, 26.0f, 20.0f, 337)
+         + 0.25f * stoneSeamless(px, py, w, 9.0f, 7.0f, 338)
+         + 0.15f * stoneSeamless(px, py, w, 3.0f, 2.6f, 339)
+         + 0.15f * stoneSeamless(px, py, w, 4.0f, 34.0f, 340);
+  }
+
+  // Value noise that joins up where the texture wraps around (px = 0 and
+  // px = w): blend the noise at px with the noise one full turn earlier.
+  private float stoneSeamless(int px, int py, int w, float sizeU, float sizeV, int seed) {
+    float t = (float) px / w;
+    float here = valueNoise(px / sizeU, py / sizeV, seed);
+    float turn = valueNoise((px - w) / sizeU, py / sizeV, seed);
+    return lerp(here, turn, t);
   }
 
   // One corner of the stone with its smooth normal: (up the stone) x (around
@@ -2622,8 +2662,11 @@ class Room2_StudentTemplate {
     if (len > 0.0f) {
       s.normal(nx / len, ny / len, nz / len);
     }
-    s.fill(stoneColor(x, y, z));
-    s.vertex(x, y, z);
+    // texture: once around the stone (u) and from top (v = 0) to foot (v = 1);
+    // the tint only darkens the damp foot a little
+    float damp = 0.8f + 0.2f * smooth01(133.0f, this.cyStoneTop, y);
+    s.tint(color(255 * damp, 255 * damp, 255 * damp));
+    s.vertex(x, y, z, (float) k / segs, 1.0f - (float) j / levels);
   }
 
   // From y = 133 (just under the ground) up to the top rim, with uneven steps.
@@ -2643,6 +2686,8 @@ class Room2_StudentTemplate {
     int segs = 28;
     PShape s = createShape();
     s.beginShape(QUADS);
+    s.textureMode(NORMAL);
+    s.texture(paintStoneTexture());
     s.noStroke();
     s.emissive(color(38, 39, 40));
     for (int j = 0; j < levels; j++) {
