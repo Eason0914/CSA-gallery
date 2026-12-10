@@ -623,3 +623,18 @@
 
 **Accepted:** Hill grass density 2.5x at 51-56 fps. Root-cause fix for the sunset glow (lights on for the hill-grass shader draw) plus one shared dusk grade for grass, land and mountains; rocks stay gray. Wider walkable meadow East/West with solid walls and rocks. [V] viewing written inside the Room (reads Processing's key state, eases the engine's public camera fields), so the teacher files stay unchanged.
 **Rejected:** My first reading of the sunset message (add a fluorescent glow and orange stones): the art team meant those were bugs; reverted before commit. Removing the bounds completely: would let visitors walk into neighbour rooms or float over the valley, and the rubric requires a bounds check in canMoveTo.
+
+## Entry 35 — 2026-12-10 · Self-Opening Exit Door
+
+| Date | Agent & Model | Task Goal |
+| :--- | :--- | :--- |
+| 2026-12-10 | Claude Code (`cc`), Claude Opus 5.5 | Make the exit door open by itself when the visitor comes near |
+
+<details><summary>Key prompt (verbatim)</summary>
+
+> 靠近这个门的时候门自动打开
+
+</details>
+
+**Accepted:** Hinged swing (eased, ~95 degrees) driven by distance from the visitor's camera to the door; opens away from the visitor so it does not cut through the ivy.
+**Rejected:** Opening toward the visitor (sweeps through the hanging ivy). Letting visitors walk through the door: it is the closed North doorway of the contract, so canMoveTo still stops them at z = -545.

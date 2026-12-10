@@ -88,6 +88,7 @@ class Room2_StudentTemplate {
   private PImage doorWear;
   private PShape doorIvy;
   private PShape doorRubble;
+  private float doorOpen = 0.0f;   // 0 = shut, 1 = wide open (opens as visitors come near)
   private PShader toonShader;
   private PShader paintShader;
   private boolean shaderReady;
@@ -356,6 +357,29 @@ class Room2_StudentTemplate {
     box(140, 12, 14);
     popMatrix();
 
+    // The door opens by itself when the visitor comes near (art team,
+    // 2026-12-10): within 230 units of the door it swings open on its
+    // right-hand hinges, away from the visitor (North, like a push door, so
+    // it never sweeps through the ivy hanging in front), and it closes again
+    // when they walk away.
+    // Only in the visitor's own room (not when seen from the room next door).
+    boolean myRoom = Math.abs(modelX(0, 0, 0)) < 1.0f && Math.abs(modelZ(0, 0, 0)) < 1.0f;
+    boolean visitorNear = myRoom && dist(engine.camX, engine.camZ, 0.0f, doorZ) < 230.0f;
+    if (visitorNear) {
+      this.doorOpen = Math.min(1.0f, this.doorOpen + 0.025f);
+    } else {
+      this.doorOpen = Math.max(0.0f, this.doorOpen - 0.025f);
+    }
+    // Ease in and out (slow start, slow finish), up to about 95 degrees
+    float swing = 1.65f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
+
+    // Everything on the leaf turns around the hinge line (x = 56, at the door)
+    emissive(104, 102, 98);
+    pushMatrix();
+    translate(56.0f, 0, doorZ);
+    rotateY(-swing);
+    translate(-56.0f, 0, -doorZ);
+
     // Door leaf
     fill(238, 236, 228);
     pushMatrix();
@@ -422,12 +446,21 @@ class Room2_StudentTemplate {
       popMatrix();
     }
 
-    // Peeling paint, rust streaks and grime: a transparent painted overlay
-    // laid over the leaf and the frame (unlit, so the worn colors stay true)
+    // Peeling paint on the leaf (unlit overlay, turns with the leaf)
     noLights();
     tint(236, 232, 224);
     for (int face = -1; face <= 1; face += 2) {
       drawWearQuad(0.0f, 14.0f, doorZ + face * 3.95f, 112.0f, 232.0f, 0.0f, 1.0f, 0.0f, 1.0f);
+    }
+    noTint();
+    this.roomLight.display(engine);
+    popMatrix();
+
+    // Peeling paint, rust streaks and grime: a transparent painted overlay
+    // laid over the frame (unlit, so the worn colors stay true)
+    noLights();
+    tint(236, 232, 224);
+    for (int face = -1; face <= 1; face += 2) {
       drawWearQuad(-62.0f, 8.0f, doorZ + face * 6.05f, 12.0f, 244.0f, 0.02f, 0.13f, 0.0f, 1.0f);
       drawWearQuad(62.0f, 8.0f, doorZ + face * 6.05f, 12.0f, 244.0f, 0.86f, 0.97f, 0.0f, 1.0f);
       drawWearQuad(0.0f, -110.0f, doorZ + face * 7.05f, 140.0f, 12.0f, 0.0f, 1.0f, 0.30f, 0.36f);
@@ -3067,7 +3100,7 @@ class Room2_StudentTemplate {
     addVine(s, 64.0f, -116.0f, 60.0f, 26.0f, front, 2, 30);
     addVine(s, 34.0f, -114.0f, 30.0f, -64.0f, front + 0.5f, 3, 11);
     addVine(s, -64.0f, 130.0f, -60.0f, 44.0f, front, 4, 18);
-    addVine(s, -58.0f, 130.0f, -38.0f, 92.0f, front + 1.5f, 5, 8);
+    addVine(s, -60.0f, 130.0f, -76.0f, 92.0f, front + 1.5f, 5, 8);
     s.endShape();
     return s;
   }
