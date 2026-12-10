@@ -11,7 +11,7 @@ Starter demo files (Botticelli-*.jpg, meshy_statue.*, ...) are skipped.
 
 Thresholds (WARN = fix if you can, FAIL = must fix before commit):
   Images (.jpg/.jpeg/.png): longest side > 2560 px FAIL; size > 2.5 MB WARN, > 5 MB FAIL
-  .obj : faces > 45,000 WARN, > 50,000 FAIL; size > 2.5 MB WARN, > 20 MB FAIL;
+  .obj : faces > 45,000 WARN, > 50,000 FAIL; size > 2.5 MB WARN, > 5 MB FAIL;
          negative (relative) or out-of-range indices FAIL;
          non-triangle faces / no normals (vn) / no UVs (vt) while textured: WARN
   Total team-added footprint: > 15 MB WARN, > 20 MB FAIL
@@ -32,7 +32,7 @@ REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 IMG_MAX_DIM = 2560
 IMG_WARN_BYTES, IMG_FAIL_BYTES = 2.5 * MB, 5 * MB
 OBJ_WARN_FACES, OBJ_FAIL_FACES = 45000, 50000
-OBJ_WARN_BYTES, OBJ_FAIL_BYTES = 2.5 * MB, 20 * MB
+OBJ_WARN_BYTES, OBJ_FAIL_BYTES = 2.5 * MB, 5 * MB
 TOTAL_WARN_BYTES, TOTAL_FAIL_BYTES = 15 * MB, 20 * MB
 
 

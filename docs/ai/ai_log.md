@@ -581,3 +581,22 @@
 - **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
 - **Prompt Summary**: *"石头的介绍牌放到另一边"* (with a screenshot circling the East-side label).
 - **Accepted vs Rejected & Why**: Accepted: remove the East label, keep the West (front) one. Rejected: two labels (the art team wants the path side clear).
+
+## Entry 33 — 2026-12-10 · 5 MB Per-File Asset Limit
+
+| Date | Agent & Model | Task Goal |
+| :--- | :--- | :--- |
+| 2026-12-10 | Claude Code (`cc`), Claude Opus 5.5 | Check our assets against the teacher's 5 MB note and tighten the asset checker |
+
+**Prompt summary:** Eason relayed that the teacher advises no art asset file over 5 MB and shared the exhibition guidelines link.
+
+<details><summary>Key prompt (verbatim)</summary>
+
+> 老师说艺术素材文件不建议超过 5m，可以把这个链接喂给 AI https://novemberwu.github.io/docs/csa/2026csa/unit3_lab4_exhibition_guidelines.html
+
+</details>
+
+**Docs referenced:** Unit 3 Lab 4 exhibition guidelines (image sweet spot 2560 px, 1-2.5 MB; 4K hard cap < 5 MB; 2-statue .obj sweet spot ~1.5-2.5 MB, 30k-45k faces).
+
+**Accepted:** .obj FAIL threshold lowered from 20 MB to 5 MB in `tools/check_assets.py`, AGENTS.md and PROJECT_GUIDE.md, so one rule (5 MB) covers every art file. All current team files pass (largest 1.39 MB).
+**Rejected:** Raising the 2560 px image cap to the page's 4K hard cap: we stay at 2560 px because the engine subsamples anything larger anyway.

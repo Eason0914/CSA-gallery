@@ -189,3 +189,9 @@ Day 13 Follow-up 5 (2026-12-10) | Milestone: One Label on the Stone (West Side)
 - Technical Setbacks & Fixes: none.
 - Collaboration Notes: Eason (annotated screenshot): move the stone's label to the other side.
 - Verification: bash tools/check_room.sh PASS; screenshot from the ring path shows no label on the East side.
+
+Day 13 Follow-up 6 (2026-12-10) | Milestone: 5 MB Per-File Asset Limit
+- Done: Teacher guidance (exhibition benchmarks page): art asset files should not go over 5 MB. tools/check_assets.py now FAILs any .obj over 5 MB (was 20 MB, the engine's hard cap); images already FAIL over 5 MB. Our files: largest is cy_sculpture.jpg at 1.39 MB, cy_sculpture.obj 1.15 MB, total team data 5.11 MB.
+- Technical Setbacks & Fixes: none.
+- Collaboration Notes: Eason passed on the teacher's 5 MB note with the guidelines link.
+- Verification: python3 tools/check_assets.py PASS (0 FAIL, 0 WARN); bash tools/check_room.sh PASS.
