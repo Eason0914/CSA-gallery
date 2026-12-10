@@ -171,3 +171,9 @@ Day 13 Follow-up 2 (2026-12-10) | Milestone: Smoother Stone, Cleaner Door
 - Technical Setbacks & Fixes: None beyond tuning; the scratches are short lines drawn pixel by pixel with img.set (no arrays).
 - Collaboration Notes: Eason: "stone sides look like mosaic; the door looks covered in dirt, just a few scratches and chipped paint is enough".
 - Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; 21-view run ~50-53 fps; fallback run OK.
+
+Day 13 Follow-up 3 (2026-12-10) | Milestone: Sculpture Turned Parallel to Work II
+- Done: Stone, water, sculpture and labels are turned -90 degrees as one group (rotateY(cyTurn) inside drawCyStatue), so the sculpture runs North-South, parallel to the West wall, and its front faces work II. Seen from work II it now matches cy's reference view: the small fish trail on the left (North) and the wave rises on the right (South). Labels now sit on the West (front) and East (back) sides.
+- Technical Setbacks & Fixes: Checked the model first: the tall "wave" is at the model's +x end (y up to 0.39 there, below 0 elsewhere), so -90 degrees sends it South. The grass clearing and the foot grass are built in world coordinates, so they use the same turn (turned oval). The collision circle (radius 72) is round, so collision is unchanged.
+- Collaboration Notes: Eason (with cy's reference render): turn the sculpture parallel to the painting; this is the view from work 2.
+- Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; 22-view run ~50-54 fps (new view from work II).

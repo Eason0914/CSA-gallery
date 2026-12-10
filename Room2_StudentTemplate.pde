@@ -78,6 +78,10 @@ class Room2_StudentTemplate {
   private PShape cyStone;
   private PShape cyStoneGrass;
   private float cyStoneTop = 62.0f;   // y of the stone's top rim (floor is 130)
+  // Stone + sculpture turned -90 degrees: the sculpture's front faces West,
+  // parallel to work II, with the rising "wave" end to the South (cy's view
+  // from work II, 2026-12-10)
+  private float cyTurn = -HALF_PI;
 
   // Exit door in the style of the art team's reference (a lone, weathered
   // white door): peeling-paint overlay, ivy, and broken white-wall rubble.
@@ -1599,8 +1603,11 @@ class Room2_StudentTemplate {
         float x = constrain(-497.0f + gx * 7.0f + (hash01(gx, gz) - 0.5f) * 6.0f, -498.0f, 498.0f);
         float z = constrain(-597.0f + gz * 7.0f + (hash01(gz + 71, gx + 13) - 0.5f) * 6.0f, -598.0f, 598.0f);
         boolean onStone = onSteppingStone(x, z);
-        float stoneDx = (x + 180.0f) / 36.0f;
-        float stoneDz = z / 28.0f;
+        // the stone's foot is an oval 36 x 28 in its own frame (turned by cyTurn)
+        float footX = (x + 180.0f) * (float) Math.cos(this.cyTurn) - z * (float) Math.sin(this.cyTurn);
+        float footZ = (x + 180.0f) * (float) Math.sin(this.cyTurn) + z * (float) Math.cos(this.cyTurn);
+        float stoneDx = footX / 36.0f;
+        float stoneDz = footZ / 28.0f;
         boolean onPedestal = stoneDx * stoneDx + stoneDz * stoneDz < 1.0f || dist(x, z, 180.0f, 0.0f) < 46.0f;
         boolean onDoorSill = Math.abs(x) < 100.0f && Math.abs(z) > 560.0f;
         if (windBand(x, z) == band && !onStone && !onPedestal && !onDoorSill) {
@@ -2475,6 +2482,7 @@ class Room2_StudentTemplate {
 
     pushMatrix();
     translate(cy.getX(), 0, cy.getZ());
+    rotateY(this.cyTurn);
     noStroke();
     shape(this.cyStone);
     drawStoneWater(engine, time);
@@ -2498,7 +2506,8 @@ class Room2_StudentTemplate {
     emissive(0, 0, 0);
     popMatrix();
 
-    // Small slanted labels on dark metal stakes in front of and behind the stone
+    // Small slanted labels on dark metal stakes on the sculpture's front (West,
+    // toward work II) and back (East, toward the centre of the room)
     for (int side = -1; side <= 1; side += 2) {
       pushMatrix();
       translate(0, 0, side * 56.0f);
@@ -2656,8 +2665,11 @@ class Room2_StudentTemplate {
     for (int i = 0; i < 46; i++) {
       float a = TWO_PI * i / 46 + 0.1f * hash01(i, 301);
       float foot = stoneOutline(a) * stoneTaper(0.0f) * (1.0f + 0.12f * hash01(i, 302));
-      float x = -180.0f + foot * 58.0f * (float) Math.cos(a);
-      float z = foot * 46.0f * (float) Math.sin(a);
+      // around the stone in its own (unturned) frame, then turned like the stone
+      float lx = foot * 58.0f * (float) Math.cos(a);
+      float lz = foot * 46.0f * (float) Math.sin(a);
+      float x = -180.0f + lx * (float) Math.cos(this.cyTurn) + lz * (float) Math.sin(this.cyTurn);
+      float z = -lx * (float) Math.sin(this.cyTurn) + lz * (float) Math.cos(this.cyTurn);
       int rootC = groundPaint(x, z);
       int tipC = lerpColor(scaleColor(meadowColor(x, z), 1.05f), color(190, 180, 114), 0.1f + 0.2f * hash01(i, 305));
       int midC = lerpColor(rootC, tipC, 0.45f);

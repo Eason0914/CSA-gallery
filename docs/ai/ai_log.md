@@ -541,3 +541,19 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: smooth per-corner normals and no color grain on the stone; door overlay reduced to small edge chips and faint scratches.
   - **Rejected**: keeping rust streaks / grime (read as dirt, not age).
+
+---
+
+## Entry 30 — 2026-12-10 · Sculpture Parallel to Work II
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"把雕塑方向改一下，和画平行，这是从2号画看的视角"* (with cy's front render of the sculpture)
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: turn the whole stone group by -90 degrees (one field `cyTurn`), found from the model's geometry which end is the wave.
+  - **Rejected**: turning only the sculpture (the oval stone top would then run across it).
