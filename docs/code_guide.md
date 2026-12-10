@@ -14,7 +14,8 @@
   3. `room2.drawNorthClosedWall(engine)`：画北边那扇门；
   4. `getActivePainting(...)` / `getActiveStatue(...)`：决定屏幕下方显示哪件作品的介绍卡；
   5. `isEnteringNorthDoor` / `isEnteringSouthDoor`：判断是不是走进了门，要换房间。
-- 所以这个类的结构是：**数据（instance variables）+ 老师要求的公开方法（public）+ 我们自己的辅助方法（private）**。
+- 所以这个类的结构是：**常量（final）+ 数据（instance variables）+ 老师要求的公开方法（public）+ 我们自己的辅助方法（private）**。
+- 文件从上到下的顺序：命名常量 → 实例变量 → 两个构造器（以及构造器用到的建场景小方法、画作尺寸方法）→ `display` → 门 → `getActivePainting` / `getActiveStatue` / `canMoveTo` → 一键观赏 → 各种画图辅助方法 → 文件最后是老师的门口接口和 getter。
 
 一句话版本（答辩开场可以用）：
 > "我们的展厅是一个类。它用 private 的实例变量保存 4 幅画、2 座雕塑、1 个灯光和场景形状；构造器在开始时把这些对象和形状建好；老师的主程序每一帧调用 display 画展厅、调用 canMoveTo 做碰撞、调用 getActivePainting/getActiveStatue 显示介绍卡。"
@@ -26,6 +27,21 @@
 **是什么**：写在类里面、方法外面的变量。每个对象都有自己的一份，整个对象活着它就一直在，所有方法都能用（用 `this.名字`）。
 
 **我们的规则**：全部是 `private`（封装 encapsulation）。别的类不能直接改，只能通过我们给的 public 方法（比如 getter）拿到。
+
+### 1.0 命名常量（`final`）—— Unit 1
+
+文件最上面有一组 `private final` 变量，例如：
+
+```java
+private final float STATUE_X = 180.0f;   // cy 的雕塑在 -180，qxy 的在 +180
+private final float DOOR_Z = -593.0f;    // 出口门的位置
+private final int RING_STONES = 28;      // 环形小路上的踏脚石数量
+private final int WORK_I = 1;            // 作品编号：WORK_I .. QXY_PAINTING、CY_STATUE、QXY_STATUE
+```
+
+1. `final` 表示赋值以后**不能再改**；名字全大写是 Java 常量的习惯写法；
+2. 同一个数字在好几处用到（比如门的位置在画门、藤蔓、碎砖三处都要用），写成常量后**只改一处**，不会改了一处忘了另一处；
+3. 有名字的常量比"魔法数字"（magic number，没有说明的数字）好懂：`drawWhiteWall(WEST_WALL_X, WEST_WALL_Z, WALL_THICKNESS, WEST_WALL_LENGTH)` 一看就知道是西墙。
 
 ### 1.1 按用途分组
 
@@ -42,7 +58,7 @@
 | 门 | `doorWear`（PImage）、`doorIvy`、`doorRubble`（PShape）、`doorOpen`（float） | 掉漆贴图、藤蔓、碎砖、门打开的程度（0 关 ~ 1 开） |
 | 着色器 | `toonShader`、`paintShader`（PShader）、`shaderReady`（boolean） | 卡通上色的小程序；文件找不到时 `shaderReady = false`，改用普通画法，不会崩 |
 | 时间 | `sunsetAmount`（float） | 0 = 白天，1 = 晚霞，每帧慢慢靠近目标值 |
-| 一键观赏 | `viewWork`（int）、`orbitAngle`（float）、`lastViewMillis`（int）、`vKeyWasDown`（boolean）、`lastViewHint`（String） | 正在看哪件作品（0 = 没在看，1-4 画，5-6 雕塑）、绕雕塑转到的角度、上一帧时间、上一帧 V 键是否按着、上次提示过哪件作品 |
+| 一键观赏 | `viewWork`（int，取值是上面的作品编号常量）、`orbitAngle`（float）、`lastViewMillis`（int）、`vKeyWasDown`（boolean）、`lastViewHint`（String） | 正在看哪件作品（0 = 没在看，1-4 画，5-6 雕塑）、绕雕塑转到的角度、上一帧时间、上一帧 V 键是否按着、上次提示过哪件作品 |
 
 ### 1.2 举例说明（考试答法）
 
@@ -57,9 +73,9 @@
 3. 体现**组合**：Room 有一个 Painting；外界只能通过 `getWestPainting()` 拿到它（accessor）。
 
 **例 3：`private int viewWork = 0;`**
-1. 用一个 `int` 编号（0-6）代替存 Painting/Statue 对象：规则要求展厅正好 4 个 Painting 字段和 2 个 Statue 字段；
-2. 后面用 `if / else if` 把编号翻译成具体作品；
-3. 0 有特殊含义"没在看"，所以判断 `this.viewWork != 0` 就知道是不是正在观赏。
+1. 用一个 `int` 编号代替存 Painting/Statue 对象：规则要求展厅正好 4 个 Painting 字段和 2 个 Statue 字段；
+2. 编号都有名字（`VIEW_NONE = 0`、`WORK_I = 1` … `QXY_STATUE = 6`），用 `paintingFor(work)` / `workNumberFor(p)` 两个 `if / else if` 方法在"编号"和"作品对象"之间互相翻译；
+3. `VIEW_NONE` 表示"没在看"，所以判断 `this.viewWork != VIEW_NONE` 就知道是不是正在观赏。
 
 > 可能的考题："为什么实例变量要 private？" → 封装：保护数据不被外部随意修改，外部只能通过公开方法访问；以后改内部实现，外面的代码不用改。
 
@@ -79,12 +95,20 @@ public Room2_StudentTemplate(GalleryEngine engine) {
 public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
   this.roomTitle = "...";
   this.roomLight = new GalleryLight("Sunny Meadow Daylight", 166, 168, 160, ..., sunIntensity);
-  this.westPainting = new Painting(engine, "Work II - Nature Reclaims", ...);
+  this.westPainting = new Painting(engine, "Work II - Nature Reclaims", ...,
+      -466.0f, paintingY(WORK_II), -130.0f,
+      paintingWidth(WORK_II), paintingHeight(WORK_II), ...);
+  ...                            // 4 幅画、2 座雕塑都在构造器里 new
+  createPlaques(engine);         // 画下面的铭牌
+  buildScenery();                // 天空、远山、山上的草、云（只建一次）
+  loadShaders(engine);           // 着色器文件
+  buildMeadow();                 // 草地、石头、四组草
   ...
-  this.skyNorth = buildSkyDome(-1);   // 场景形状只在这里建一次
-  ...
+  buildDoorDecor();              // 门的掉漆、藤蔓、碎砖
 }
 ```
+
+构造器只做"创建作品对象"这件核心的事，其余重复性的建造工作交给名字清楚的 private 方法（`buildScenery`、`buildMeadow` 等），一眼能看出构造器分几步。
 
 说出一二三：
 1. **重载**：两个构造器名字相同，参数不同（1 个参数 vs 2 个参数），Java 按调用时给的参数决定用哪个；
@@ -115,6 +139,11 @@ public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
 
 ### 3.2 private 辅助方法（我们自己用，按功能分）
 
+- **构造器的小帮手**：`createPlaques`、`buildScenery`、`loadShaders`、`buildMeadow`、`buildDoorDecor`。
+- **每幅画的尺寸（只写在一处）**：`paintingY`、`paintingWidth`、`paintingHeight`（构造器、`display`、一键观赏都问这三个方法，所以画框和画的尺寸永远一致）、`paintingFor`、`workNumberFor`。
+- **门**：`drawNorthClosedWall` 只是按顺序调用 `updateDoorSwing`（算门开多大）、`drawDoorFrame`、`drawDoorLeaf`、`drawDoorFrameWear`、`drawDoorIvyAndRubble`。
+- **画方块**：`boxAt(x, y, z, w, h, d)`：在 (x, y, z) 画一个 w×h×d 的方块。原来"挪过去—画方块—挪回来"的 4 行代码写了 30 遍，现在每处 1 行。
+- **其他小帮手**：`isMyRoom`（这是不是访客所在的房间）、`rockX` / `rockZ`（三块大石头的位置，画石头和碰撞都用它）、`grassBand`（第几组草）。
 - **一键观赏**：`updateViewing`（读 V 键、决定开始/结束）、`glideToPainting`（镜头移到画的正前方）、`orbitStatue`（绕雕塑转圈）、`easeCamera`（每帧往目标靠近 8%，所以是平滑移动）。
 - **碰撞**：`insideBox`（一个点是不是在墙的长方形里）。
 - **工具数学**：`hash01`（固定的"伪随机数"，同样输入永远同样输出，所以每次打开草长得一样）、`smooth01`（0 到 1 的平滑过渡）、`valueNoise`（柔和的起伏）。
@@ -144,7 +173,12 @@ private float hash01(int i, int j) {
 2. 用 `Math.abs` 算点到墙中心的距离；
 3. 两个比较用 `&&` 连起来：x 方向和 z 方向**都**在范围内才算撞墙。
 
-**例 3：`void` 方法 vs 有返回值的方法**
+**例 3：`private float paintingWidth(int work)`**
+1. 参数是作品编号，返回这幅画的宽度；里面是 `if / else if / else`；
+2. 构造器创建 Painting、`display` 画画框、一键观赏算镜头距离，三处都调用它——**同一个数字只写一次**；
+3. 体现"方法的复用"：把重复的数据/逻辑收进一个方法，改一处全部跟着变。
+
+**例 4：`void` 方法 vs 有返回值的方法**
 - `display` 是 `void`：它的工作是"去画"，不需要交回结果；
 - `canMoveTo` 返回 `boolean`：老师的引擎要用这个结果决定动不动。
 
@@ -192,8 +226,11 @@ boolean onMeadowEdge = Math.abs(nextX) >= 445.0f && Math.abs(nextX) < 640.0f
                     && nextX * nextX + nextZ * nextZ < 680.0f * 680.0f;
 
 boolean insideRoomOrDoor = (insideEastWestWalls && insideNorthSouthWalls) || inSouthDoorwayRecess || onMeadowEdge;
-boolean hitsWall  = insideBox(...西墙...) || insideBox(...东墙...);
-boolean hitsRock  = dist(...) < 34.0f || dist(...) < 34.0f || dist(...) < 34.0f;
+boolean hitsWall = insideBox(nextX, nextZ, WEST_WALL_X, WEST_WALL_Z, WALL_THICKNESS, WEST_WALL_LENGTH)
+                || insideBox(nextX, nextZ, EAST_WALL_X, 0.0f, WALL_THICKNESS, EAST_WALL_LENGTH);
+boolean hitsRock = dist(nextX, nextZ, rockX(0), rockZ(0)) < 34.0f
+                || dist(nextX, nextZ, rockX(1), rockZ(1)) < 34.0f
+                || dist(nextX, nextZ, rockX(2), rockZ(2)) < 34.0f;
 boolean hitsStatue = (westFloorStatue != null && westFloorStatue.collidesWithVisitor(nextX, nextZ))
                   || (eastFloorStatue != null && eastFloorStatue.collidesWithVisitor(nextX, nextZ));
 
@@ -209,7 +246,7 @@ return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsStatue;
 
 **手算练习（考试常见"trace"题）**：
 - `canMoveTo(0, 300)`：在房间里 → true；不撞墙、不撞石头；离 cy 雕塑 (-180, 0) 距离约 350 > 72 → 不撞 → **返回 true**。
-- `canMoveTo(500, 0)`：`insideEastWestWalls` 是 false，但 `onMeadowEdge` 是 true（|500| 在 445~640 之间，500² = 250000 < 680² = 462400），所以 `insideRoomOrDoor` 为 true；可是 `insideBox(500, 0, 479, 0, 26, 400)` 为 true（|500-479| = 21 < 13+15 = 28），撞到东墙 → **返回 false**。
+- `canMoveTo(500, 0)`：`insideEastWestWalls` 是 false，但 `onMeadowEdge` 是 true（|500| 在 445~640 之间，500² = 250000 < 680² = 462400），所以 `insideRoomOrDoor` 为 true；可是东墙 `insideBox(500, 0, 479, 0, 26, 400)` 为 true（|500-479| = 21 < 26/2+15 = 28），撞到东墙 → **返回 false**。
 - `canMoveTo(-180, 50)`：在房间里，但离 cy 雕塑只有 50 < 72 → `hitsStatue` 为 true → **返回 false**。
 
 > De Morgan 定律（也可能考）：`!(A || B)` 等于 `!A && !B`。我们的 `!hitsWall` 就等于"不撞西墙 并且 不撞东墙"。
@@ -220,12 +257,12 @@ return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsStatue;
 
 **例 1：28 块踏脚石围成一圈（`display` 里）**
 ```java
-for (int i = 0; i < 28; i++) {
-  float angle = TWO_PI * i / 28;
+for (int i = 0; i < RING_STONES; i++) {          // RING_STONES = 28
+  float angle = TWO_PI * i / RING_STONES;
   drawSteppingStone(ringStoneX(i), ringStoneZ(i), angle + HALF_PI, i);
 }
 ```
-1. 执行 28 次，i 从 0 到 27；
+1. 执行 28 次，i 从 0 到 27（上限用常量，想改石头数量只改一处）；
 2. 每次的角度是 360° × i / 28，所以石头均匀分布在圆环上；
 3. 循环变量 `i` 同时用作"种子"，让每块石头的大小和角度略有不同。
 
@@ -242,6 +279,14 @@ for (int gx = 0; gx < 143; gx++) {
 }
 ```
 外层 143 次 × 内层 171 次 = **24,453 个格子**，每个格子可能放一丛草（踏脚石、底座上、门槛上的格子用 `if` 跳过）。
+
+**例 3b：四组随风摆的草（`drawSceneryComic` 里）**
+```java
+for (int band = 0; band < 4; band++) {
+  drawGrassInWind(grassBand(band), band);
+}
+```
+没有数组，所以用 `grassBand(band)` 这个 `if / else if` 方法把编号 0-3 换成对应的草（`grassBand0` ~ `grassBand3`）。循环 + 选择一起用。
 
 **例 4：while 循环（`buildHillGrass`）**
 ```java
@@ -278,14 +323,16 @@ while (ringR < 2020.0f) {
 
 ## 8. 一个完整小功能讲透：门自动打开
 
+`drawNorthClosedWall` 现在只有几行，按顺序调用：先 `updateDoorSwing` 算门开多大，再 `drawDoorFrame` 画门框、`drawDoorLeaf(swing)` 画转动的门板、`drawDoorFrameWear` 画掉漆、`drawDoorIvyAndRubble` 画藤蔓和碎砖。核心逻辑在 `updateDoorSwing`：
+
 ```java
-boolean visitorNear = myRoom && dist(engine.camX, engine.camZ, 0.0f, doorZ) < 230.0f;
+boolean visitorNear = isMyRoom() && dist(engine.camX, engine.camZ, 0.0f, DOOR_Z) < 230.0f;
 if (visitorNear) {
   this.doorOpen = Math.min(1.0f, this.doorOpen + 0.025f);
 } else {
   this.doorOpen = Math.max(0.0f, this.doorOpen - 0.025f);
 }
-float swing = 1.65f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
+return 1.65f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
 ```
 1. **复合布尔**：是访客自己所在的房间 **并且** 离门不到 230，才算"靠近"；
 2. **if/else + 实例变量**：靠近就每帧加 0.025，离开就减 0.025；`doorOpen` 是实例变量，所以能跨帧记住门开到哪；40 帧（不到 1 秒）从 0 到 1；
@@ -307,7 +354,7 @@ float swing = 1.65f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOp
 
 ---
 
-## 10. 快速自测（10 题）
+## 10. 快速自测（12 题）
 
 1. 我们的类有几个构造器？它们是什么关系？（2 个；重载，1 参数版用 `this(engine, 0.95f)` 调用 2 参数版）
 2. 为什么 `sunsetAmount` 是实例变量而不是 `display` 里的局部变量？（要跨帧记住，慢慢变化）
@@ -319,3 +366,5 @@ float swing = 1.65f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOp
 8. `getNorthRightPainting()` 这种方法叫什么？（accessor / getter）
 9. 为什么天空和草在构造器里建、不在 `display` 里建？（构造器只运行一次；display 每秒运行 50-60 次，每次重建会非常慢）
 10. `viewWork` 为什么用 int 而不是存一个 Painting？（规则要求正好 4 个 Painting 字段；用编号 + if/else if 找到对应作品）
+11. `private final float DOOR_Z = -593.0f;` 里的 `final` 是什么意思？为什么要这样写？（赋值后不能改；门的位置在三处用到，只写一次）
+12. 为什么把画的宽度写成 `paintingWidth(work)` 方法，而不是在三个地方各写一次数字？（只改一处，画框尺寸和画永远一致）

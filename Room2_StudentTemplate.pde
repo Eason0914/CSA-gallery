@@ -26,6 +26,35 @@
 // ============================================================================
 
 class Room2_StudentTemplate {
+  // === Named constants (Unit 1: final variables) ===
+  // Layout numbers used in more than one place get a name, so they can never
+  // drift apart (a "magic number" written twice is easy to change only once).
+  private final float STATUE_X = 180.0f;        // cy's sculpture at -180, qxy's at +180 (z = 0)
+  private final float DOOR_Z = -593.0f;         // the freestanding exit door
+  private final int RING_STONES = 28;           // stepping stones around the oval path
+  private final float RING_RADIUS_X = 320.0f;   // oval path: half-width (East-West)
+  private final float RING_RADIUS_Z = 360.0f;   // oval path: half-length (North-South)
+  private final float GATE_START_Z = 405.0f;    // first gate stone (North and South)
+  private final float GATE_STEP_Z = 45.0f;      // spacing of the gate stones
+  private final float WALL_THICKNESS = 26.0f;   // the white gallery walls
+  private final float WEST_WALL_X = -479.0f;    // West wall: works I + II
+  private final float WEST_WALL_Z = 15.0f;
+  private final float WEST_WALL_LENGTH = 750.0f;
+  private final float NW_WALL_X = -265.0f;      // North-West wall: work III
+  private final float NW_WALL_Z = -579.0f;
+  private final float NW_WALL_LENGTH = 300.0f;
+  private final float EAST_WALL_X = 479.0f;     // East wall: qxy's work
+  private final float EAST_WALL_LENGTH = 400.0f;
+
+  // Work numbers (used to look up each work's size and for [V] viewing)
+  private final int VIEW_NONE = 0;
+  private final int WORK_I = 1;          // westSouthPainting, branch frame
+  private final int WORK_II = 2;         // westPainting, museum frame
+  private final int WORK_III = 3;        // northLeftPainting, acrylic frame
+  private final int QXY_PAINTING = 4;    // eastPainting
+  private final int CY_STATUE = 5;       // westFloorStatue
+  private final int QXY_STATUE = 6;      // eastFloorStatue
+
   // === STUDENT TODO 1 (AP CSA Unit 3: Class Creation & Encapsulation) ===
   private String roomTitle;
   private String curatorNames;
@@ -97,8 +126,8 @@ class Room2_StudentTemplate {
   // One-key viewing (art team, 2026-12-10): press [V] near a work. A painting:
   // the camera glides to a straight-on view. A sculpture: the camera circles
   // it slowly (360 degrees). [V] again, or any walk key, ends the view.
-  // Which work is being viewed: 0 = none, 1-4 = the paintings (Work I, II,
-  // III, qxy East), 5 = cy's sculpture, 6 = qxy's sculpture
+  // Which work is being viewed: VIEW_NONE, WORK_I .. QXY_PAINTING, CY_STATUE
+  // or QXY_STATUE (numbers 0-6, see the named constants at the top)
   private int viewWork = 0;
   private float orbitAngle = 0.0f;
   private int lastViewMillis = 0;
@@ -138,8 +167,8 @@ class Room2_StudentTemplate {
       "2026, Digital painting",
       "new_gallery/cy_work_1.jpg",
       "WEST",
-      -466.0f, -60.0f, 220.0f,
-      160.0f, 200.0f,
+      -466.0f, paintingY(WORK_I), 220.0f,
+      paintingWidth(WORK_I), paintingHeight(WORK_I),
       false,
       "FORM & CONTENT: A bare tree on teal: a dark twisting trunk, a pale web of branches behind it, and red saws cutting into the limbs, each cut marked by a glowing white circle. Warm pink ground below.",
       "CONTEXT: Act I of the room's story, human overdevelopment. It hangs in a frame of lashed branches, so the cut wood returns as the frame. First work after entering."
@@ -152,8 +181,8 @@ class Room2_StudentTemplate {
       "2026, Digital painting",
       "new_gallery/cy_work_2.jpg",
       "WEST",
-      -466.0f, -60.0f, -130.0f,
-      320.0f, 196.0f,
+      -466.0f, paintingY(WORK_II), -130.0f,
+      paintingWidth(WORK_II), paintingHeight(WORK_II),
       false,
       "FORM & CONTENT: A flooded, overgrown city: vines cover empty towers, giant trees rise between them and white birds fly over green water where one small boat drifts. Soft light and misty depth.",
       "CONTEXT: Act II, nature reclaims what we built. The widest work, in a museum-style frame (metal edge, raised white mat), sharing the West wall with Work I."
@@ -166,8 +195,8 @@ class Room2_StudentTemplate {
       "2026, Digital painting",
       "new_gallery/cy_work_3.jpg",
       "NORTH",
-      -265.0f, -50.0f, -566.0f,
-      164.0f, 200.0f,
+      -265.0f, paintingY(WORK_III), -566.0f,
+      paintingWidth(WORK_III), paintingHeight(WORK_III),
       false,
       "FORM & CONTENT: A close-up of a forest floor: moss, ferns, shelf fungi and stones in many greens around one glowing, white-spotted form at the centre. Loose, layered brush marks.",
       "CONTEXT: Act III, symbiosis: life growing on and through itself. Floated between clear acrylic plates on its own wall beside the exit door, the last work before leaving."
@@ -180,35 +209,28 @@ class Room2_StudentTemplate {
       "2026, Placeholder (3:2)",
       "new_gallery/placeholder_qxy_1.jpg",
       "EAST",
-      466.0f, -50.0f, 0.0f,
-      270.0f, 180.0f,
+      466.0f, paintingY(QXY_PAINTING), 0.0f,
+      paintingWidth(QXY_PAINTING), paintingHeight(QXY_PAINTING),
       false,
       "FORM & CONTENT: Placeholder 3:2 canvas for qxy's 2D work on the East wall at (+466, -50, 0), across the ring from qxy's sculpture.",
       "CONTEXT: cy's three 2D works line the West side and the exit; qxy takes the East side, and the two sculptures meet in the middle of the stone ring."
     );
 
-    this.westSouthPlaque = engine.createWallPlaqueTexture(this.westSouthPainting.getTitle(),
-        this.westSouthPainting.getArtist(), this.westSouthPainting.getYearAndMedium());
-    this.westPlaque = engine.createWallPlaqueTexture(this.westPainting.getTitle(),
-        this.westPainting.getArtist(), this.westPainting.getYearAndMedium());
-    this.northLeftPlaque = engine.createWallPlaqueTexture(this.northLeftPainting.getTitle(),
-        this.northLeftPainting.getArtist(), this.northLeftPainting.getYearAndMedium());
-    this.eastPlaque = engine.createWallPlaqueTexture(this.eastPainting.getTitle(),
-        this.eastPainting.getArtist(), this.eastPainting.getYearAndMedium());
+    createPlaques(engine);
 
     // TODO 2B: 2 Floor Statues side by side inside the stone ring path, at
     // x = -180 (cy) and x = +180 (qxy), z = 0 (moved in from +-200 on 2026-12-09).
     // 180 is the closest allowed: pedestal collision radius 72 keeps the
     // centre walkway X in [-100, +100] free. Their card zones (195 each) now
     // overlap a little in the middle, so getActiveStatue picks the nearer one.
-    // Uses Full 11-parameter Statue constructor (cube BLOCK pedestal like Lacey's sketch & 20 deg/s):
+    // Uses Full 11-parameter Statue constructor (cy's own water stone instead of the engine pedestal, rotation 0 = standing still):
     this.westFloorStatue = new Statue(
       engine,
       "Abstract Glass Sculpture",
       "cy (AP 2D Art)",
       "2026, Handmade, Meshy scan",
       "new_gallery/cy_sculpture.obj",
-      -180.0f, 0.0f,
+      -STATUE_X, 0.0f,
       "BLOCK",
       0.0f,
       "FORM & CONTENT: A chain of blue-green glass-like forms, like fish, leaps out of the still water on top of a rough dark stone. Rain-drop ripples spread across the water around them.",
@@ -222,12 +244,26 @@ class Room2_StudentTemplate {
       "qxy (AP 2D Art)",
       "2026, Built-in Porphyry Placeholder",
       "PORPHYRY_URN",
-      180.0f, 0.0f,
+      STATUE_X, 0.0f,
       "FORM & CONTENT: Placeholder for qxy's sculpture on a default BLOCK pedestal at (+180, 0), the East half of the pair in the centre of the stone ring.",
       "CONTEXT: Built with the overloaded 9-argument Statue constructor (default pedestal and rotation), shown next to cy's work for a shared dialogue."
     );
 
-    // TODO 2C (L1 decor): build the open-air scenery once.
+    // TODO 2C (L1 decor): build the open-air scenery once (the constructor
+    // runs one time; display() runs 50-60 times a second, so all the heavy
+    // shape building happens here).
+    buildScenery();
+    loadShaders(engine);
+    this.sunsetAmount = 0.0f;
+    buildMeadow();
+    this.cyStone = buildCyStone();
+    this.cyStoneGrass = buildCyStoneGrass();
+    buildDoorDecor();
+  }
+
+  // Sky, distant land, hill grass, far mountains and clouds (each in a North
+  // and a South half, see wantNorthHalf / wantSouthHalf)
+  private void buildScenery() {
     this.skyNorth = buildSkyDome(-1);
     this.skySouth = buildSkyDome(1);
     PImage landTexture = paintLandDetail();
@@ -235,15 +271,17 @@ class Room2_StudentTemplate {
     this.landSouth = buildDistantLand(1, landTexture);
     this.hillGrassNorth = buildHillGrass(-1);
     this.hillGrassSouth = buildHillGrass(1);
-    PImage farRange = paintMountainRange(true);
+    PImage farRange = paintMountainRange();
     this.farRangeNorth = buildRangeBand(-1, farRange, 2150.0f, -1350.0f, 400.0f);
     this.farRangeSouth = buildRangeBand(1, farRange, 2150.0f, -1350.0f, 400.0f);
     PImage cloudAtlas = buildCloudAtlas();
     this.cloudsNorth = buildCloudCards(-1, cloudAtlas);
     this.cloudsSouth = buildCloudCards(1, cloudAtlas);
+  }
 
-    // Comic shader: only used if both files are really there (otherwise the
-    // room falls back to plain lighting instead of crashing the merged museum)
+  // Comic shader: only used if all four files are really there (otherwise the
+  // room falls back to plain lighting instead of crashing the merged museum)
+  private void loadShaders(GalleryEngine engine) {
     File toonFrag = new File(engine.app.dataPath("new_gallery/toon_frag.glsl"));
     File toonVert = new File(engine.app.dataPath("new_gallery/toon_vert.glsl"));
     File paintFrag = new File(engine.app.dataPath("new_gallery/paint_frag.glsl"));
@@ -253,19 +291,96 @@ class Room2_StudentTemplate {
       this.toonShader = loadShader("new_gallery/toon_frag.glsl", "new_gallery/toon_vert.glsl");
       this.paintShader = loadShader("new_gallery/paint_frag.glsl", "new_gallery/paint_vert.glsl");
     }
-    this.sunsetAmount = 0.0f;
+  }
+
+  // The meadow inside the room: painted ground, rocks, and the grass in four
+  // wind bands (each band sways a little out of step with the others)
+  private void buildMeadow() {
     this.meadowGround = buildMeadowGround(paintMeadowGround());
     this.meadowProps = buildMeadowProps();
     this.grassBand0 = buildGrassField(0);
     this.grassBand1 = buildGrassField(1);
     this.grassBand2 = buildGrassField(2);
     this.grassBand3 = buildGrassField(3);
+  }
 
-    this.cyStone = buildCyStone();
-    this.cyStoneGrass = buildCyStoneGrass();
+  // The exit door's peeling paint, ivy and brick rubble
+  private void buildDoorDecor() {
     this.doorWear = paintDoorWear();
     this.doorIvy = buildDoorIvy();
     this.doorRubble = buildDoorRubble();
+  }
+
+  // The small wall labels under each painting, made once (not every frame)
+  private void createPlaques(GalleryEngine engine) {
+    this.westSouthPlaque = engine.createWallPlaqueTexture(this.westSouthPainting.getTitle(),
+        this.westSouthPainting.getArtist(), this.westSouthPainting.getYearAndMedium());
+    this.westPlaque = engine.createWallPlaqueTexture(this.westPainting.getTitle(),
+        this.westPainting.getArtist(), this.westPainting.getYearAndMedium());
+    this.northLeftPlaque = engine.createWallPlaqueTexture(this.northLeftPainting.getTitle(),
+        this.northLeftPainting.getArtist(), this.northLeftPainting.getYearAndMedium());
+    this.eastPlaque = engine.createWallPlaqueTexture(this.eastPainting.getTitle(),
+        this.eastPainting.getArtist(), this.eastPainting.getYearAndMedium());
+  }
+
+  // ---- Size and height of each painting: ONE place for these numbers ------
+  // The constructor, display() and [V] viewing all ask these three methods,
+  // so a frame can never be drawn at a different size than its painting.
+  // (Widths/heights follow each image's pixel ratio: 1639x2048, 2048x1253,
+  // 1678x2048 and the 3:2 placeholder, so nothing is stretched.)
+  private float paintingY(int work) {
+    if (work == WORK_I || work == WORK_II) {
+      return -60.0f;
+    } else {
+      return -50.0f;
+    }
+  }
+
+  private float paintingWidth(int work) {
+    if (work == WORK_I) {
+      return 160.0f;
+    } else if (work == WORK_II) {
+      return 320.0f;
+    } else if (work == WORK_III) {
+      return 164.0f;
+    } else {
+      return 270.0f;
+    }
+  }
+
+  private float paintingHeight(int work) {
+    if (work == WORK_I || work == WORK_III) {
+      return 200.0f;
+    } else if (work == WORK_II) {
+      return 196.0f;
+    } else {
+      return 180.0f;
+    }
+  }
+
+  // The Painting object for a work number, and the other way round
+  private Painting paintingFor(int work) {
+    if (work == WORK_I) {
+      return this.westSouthPainting;
+    } else if (work == WORK_II) {
+      return this.westPainting;
+    } else if (work == WORK_III) {
+      return this.northLeftPainting;
+    } else {
+      return this.eastPainting;
+    }
+  }
+
+  private int workNumberFor(Painting p) {
+    if (p == this.westSouthPainting) {
+      return WORK_I;
+    } else if (p == this.westPainting) {
+      return WORK_II;
+    } else if (p == this.northLeftPainting) {
+      return WORK_III;
+    } else {
+      return QXY_PAINTING;
+    }
   }
 
   // === STUDENT TODO 3 (AP CSA Unit 2: Loops & Unit 3: Method Calls) ===
@@ -286,16 +401,16 @@ class Room2_StudentTemplate {
 
     // TODO 3A (AP CSA Unit 2: for-loop): 28 stepping stones around the oval
     // ring path that circles the two sculptures (one stone every 360/28 degrees)
-    for (int i = 0; i < 28; i++) {
-      float angle = TWO_PI * i / 28;
+    for (int i = 0; i < RING_STONES; i++) {
+      float angle = TWO_PI * i / RING_STONES;
       drawSteppingStone(ringStoneX(i), ringStoneZ(i), angle + HALF_PI, i);
     }
 
     // TODO 3B (AP CSA Unit 2: for-loop): 4 stones from the South gate up to the
     // ring, and 4 from the ring up to the North gate (entry and exit of the path)
     for (int k = 0; k < 4; k++) {
-      drawSteppingStone(0.0f, 405.0f + 45.0f * k, 0.0f, 40 + k);
-      drawSteppingStone(0.0f, -405.0f - 45.0f * k, 0.0f, 50 + k);
+      drawSteppingStone(0.0f, GATE_START_Z + GATE_STEP_Z * k, 0.0f, 40 + k);
+      drawSteppingStone(0.0f, -GATE_START_Z - GATE_STEP_Z * k, 0.0f, 50 + k);
     }
 
     // TODO 3C (AP CSA Unit 2: for-loop): a row of ruined pillar stumps in the
@@ -307,16 +422,20 @@ class Room2_StudentTemplate {
     // Two freestanding white gallery walls (art team sketch): the West wall
     // carries works 1 + 2, the short North-West wall carries work 3 beside
     // the exit door; a third wall on the East side holds qxy's placeholder.
-    drawWhiteWall(-479.0f, 15.0f, 26.0f, 750.0f);
-    drawWhiteWall(-265.0f, -579.0f, 300.0f, 26.0f);
-    drawWhiteWall(479.0f, 0.0f, 26.0f, 400.0f);
+    drawWhiteWall(WEST_WALL_X, WEST_WALL_Z, WALL_THICKNESS, WEST_WALL_LENGTH);
+    drawWhiteWall(NW_WALL_X, NW_WALL_Z, NW_WALL_LENGTH, WALL_THICKNESS);
+    drawWhiteWall(EAST_WALL_X, 0.0f, WALL_THICKNESS, EAST_WALL_LENGTH);
 
     // Display all 4 Paintings, each in the frame the art team asked for
     // (the engine's standard gold frame is replaced by these)
-    drawBranchFrame(engine, this.westSouthPainting, this.westSouthPlaque, -60.0f, 160.0f, 200.0f);
-    drawMuseumFrame(engine, this.westPainting, this.westPlaque, -60.0f, 320.0f, 196.0f);
-    drawAcrylicFrame(engine, this.northLeftPainting, this.northLeftPlaque, -50.0f, 164.0f, 200.0f);
-    drawMuseumFrame(engine, this.eastPainting, this.eastPlaque, -50.0f, 270.0f, 180.0f);
+    drawBranchFrame(engine, this.westSouthPainting, this.westSouthPlaque,
+                    paintingY(WORK_I), paintingWidth(WORK_I), paintingHeight(WORK_I));
+    drawMuseumFrame(engine, this.westPainting, this.westPlaque,
+                    paintingY(WORK_II), paintingWidth(WORK_II), paintingHeight(WORK_II));
+    drawAcrylicFrame(engine, this.northLeftPainting, this.northLeftPlaque,
+                     paintingY(WORK_III), paintingWidth(WORK_III), paintingHeight(WORK_III));
+    drawMuseumFrame(engine, this.eastPainting, this.eastPlaque,
+                    paintingY(QXY_PAINTING), paintingWidth(QXY_PAINTING), paintingHeight(QXY_PAINTING));
 
     // Display both 3D Floor Statues: cy's on its water stone (drawn by this
     // Room), qxy's placeholder on the engine's standard block pedestal
@@ -333,59 +452,61 @@ class Room2_StudentTemplate {
   // pieces of a broken white brick wall at its foot. Everything stays inside
   // z >= -600, out of Room 3's space.
   public void drawNorthClosedWall(GalleryEngine engine) {
-    float doorZ = -593.0f;
     noStroke();
+    float swing = updateDoorSwing(engine);
+    drawDoorFrame();
+    drawDoorLeaf(swing);
+    drawDoorFrameWear();
+    drawDoorIvyAndRubble(engine);
+  }
 
-    // Worn stone threshold
-    fill(170, 166, 156);
-    pushMatrix();
-    translate(0, 128.0f, doorZ);
-    box(150, 4, 22);
-    popMatrix();
-
-    // White frame: two posts and a head piece (self-glow like the walls)
-    emissive(104, 102, 98);
-    fill(236, 234, 226);
-    for (int side = -1; side <= 1; side += 2) {
-      pushMatrix();
-      translate(side * 62.0f, 8.0f, doorZ);
-      box(12, 244, 12);
-      popMatrix();
-    }
-    pushMatrix();
-    translate(0, -110.0f, doorZ);
-    box(140, 12, 14);
-    popMatrix();
-
+  // Opens or closes the door a little each frame and returns its angle
+  // (in radians) for drawDoorLeaf.
+  private float updateDoorSwing(GalleryEngine engine) {
     // The door opens by itself when the visitor comes near (art team,
     // 2026-12-10): within 230 units of the door it swings open on its
     // right-hand hinges, away from the visitor (North, like a push door, so
     // it never sweeps through the ivy hanging in front), and it closes again
     // when they walk away.
     // Only in the visitor's own room (not when seen from the room next door).
-    boolean myRoom = Math.abs(modelX(0, 0, 0)) < 1.0f && Math.abs(modelZ(0, 0, 0)) < 1.0f;
-    boolean visitorNear = myRoom && dist(engine.camX, engine.camZ, 0.0f, doorZ) < 230.0f;
+    boolean visitorNear = isMyRoom() && dist(engine.camX, engine.camZ, 0.0f, DOOR_Z) < 230.0f;
     if (visitorNear) {
       this.doorOpen = Math.min(1.0f, this.doorOpen + 0.025f);
     } else {
       this.doorOpen = Math.max(0.0f, this.doorOpen - 0.025f);
     }
     // Ease in and out (slow start, slow finish), up to about 95 degrees
-    float swing = 1.65f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
+    return 1.65f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
+  }
 
+  // Stone threshold, the two white posts and the head piece
+  private void drawDoorFrame() {
+    // Worn stone threshold
+    fill(170, 166, 156);
+    boxAt(0, 128.0f, DOOR_Z, 150, 4, 22);
+
+    // White frame: two posts and a head piece (self-glow like the walls)
+    emissive(104, 102, 98);
+    fill(236, 234, 226);
+    for (int side = -1; side <= 1; side += 2) {
+      boxAt(side * 62.0f, 8.0f, DOOR_Z, 12, 244, 12);
+    }
+    boxAt(0, -110.0f, DOOR_Z, 140, 12, 14);
+  }
+
+  // The door leaf with its panels, hinges, knob and peeling paint, turned
+  // by `swing` radians around the hinge line
+  private void drawDoorLeaf(float swing) {
     // Everything on the leaf turns around the hinge line (x = 56, at the door)
     emissive(104, 102, 98);
     pushMatrix();
-    translate(56.0f, 0, doorZ);
+    translate(56.0f, 0, DOOR_Z);
     rotateY(-swing);
-    translate(-56.0f, 0, -doorZ);
+    translate(-56.0f, 0, -DOOR_Z);
 
     // Door leaf
     fill(238, 236, 228);
-    pushMatrix();
-    translate(0, 14.0f, doorZ);
-    box(112, 232, 4);
-    popMatrix();
+    boxAt(0, 14.0f, DOOR_Z, 112, 232, 4);
 
     // Six raised panels on each face (2 columns x 3 rows): a slightly darker
     // sunken border with a brighter raised field inside it.
@@ -405,15 +526,9 @@ class Room2_StudentTemplate {
             panelH = 50.0f;
           }
           fill(214, 212, 204);
-          pushMatrix();
-          translate(col * 24.5f, panelY, doorZ + face * 2.5f);
-          box(39, panelH, 1.0f);
-          popMatrix();
+          boxAt(col * 24.5f, panelY, DOOR_Z + face * 2.5f, 39, panelH, 1.0f);
           fill(242, 240, 234);
-          pushMatrix();
-          translate(col * 24.5f, panelY, doorZ + face * 3.3f);
-          box(31, panelH - 8.0f, 1.0f);
-          popMatrix();
+          boxAt(col * 24.5f, panelY, DOOR_Z + face * 3.3f, 31, panelH - 8.0f, 1.0f);
         }
       }
     }
@@ -422,51 +537,47 @@ class Room2_StudentTemplate {
     // Three dark iron hinges on the right edge
     fill(70, 64, 58);
     for (int h = 0; h < 3; h++) {
-      pushMatrix();
-      translate(56.5f, -80.0f + 90.0f * h, doorZ);
-      box(4, 14, 6);
-      popMatrix();
+      boxAt(56.5f, -80.0f + 90.0f * h, DOOR_Z, 4, 14, 6);
     }
 
     // Round brass knob on the left, on both faces
     fill(196, 160, 82);
+    sphereDetail(10);
     for (int face = -1; face <= 1; face += 2) {
+      boxAt(-44.0f, 18.0f, DOOR_Z + face * 2.7f, 8, 20, 1.4f);
       pushMatrix();
-      translate(-44.0f, 18.0f, doorZ + face * 2.7f);
-      box(8, 20, 1.4f);
-      popMatrix();
-      pushMatrix();
-      translate(-44.0f, 18.0f, doorZ + face * 7.0f);
-      sphereDetail(10);
+      translate(-44.0f, 18.0f, DOOR_Z + face * 7.0f);
       sphere(4.2f);
       popMatrix();
-      pushMatrix();
-      translate(-44.0f, 18.0f, doorZ + face * 4.6f);
-      box(2.4f, 2.4f, 3.6f);
-      popMatrix();
+      boxAt(-44.0f, 18.0f, DOOR_Z + face * 4.6f, 2.4f, 2.4f, 3.6f);
     }
 
     // Peeling paint on the leaf (unlit overlay, turns with the leaf)
     noLights();
     tint(236, 232, 224);
     for (int face = -1; face <= 1; face += 2) {
-      drawWearQuad(0.0f, 14.0f, doorZ + face * 3.95f, 112.0f, 232.0f, 0.0f, 1.0f, 0.0f, 1.0f);
+      drawWearQuad(0.0f, 14.0f, DOOR_Z + face * 3.95f, 112.0f, 232.0f, 0.0f, 1.0f, 0.0f, 1.0f);
     }
     noTint();
-    this.roomLight.display(engine);
     popMatrix();
+  }
 
+  // Peeling paint on the posts and the head piece (unlit overlay)
+  private void drawDoorFrameWear() {
     // Peeling paint, rust streaks and grime: a transparent painted overlay
     // laid over the frame (unlit, so the worn colors stay true)
     noLights();
     tint(236, 232, 224);
     for (int face = -1; face <= 1; face += 2) {
-      drawWearQuad(-62.0f, 8.0f, doorZ + face * 6.05f, 12.0f, 244.0f, 0.02f, 0.13f, 0.0f, 1.0f);
-      drawWearQuad(62.0f, 8.0f, doorZ + face * 6.05f, 12.0f, 244.0f, 0.86f, 0.97f, 0.0f, 1.0f);
-      drawWearQuad(0.0f, -110.0f, doorZ + face * 7.05f, 140.0f, 12.0f, 0.0f, 1.0f, 0.30f, 0.36f);
+      drawWearQuad(-62.0f, 8.0f, DOOR_Z + face * 6.05f, 12.0f, 244.0f, 0.02f, 0.13f, 0.0f, 1.0f);
+      drawWearQuad(62.0f, 8.0f, DOOR_Z + face * 6.05f, 12.0f, 244.0f, 0.86f, 0.97f, 0.0f, 1.0f);
+      drawWearQuad(0.0f, -110.0f, DOOR_Z + face * 7.05f, 140.0f, 12.0f, 0.0f, 1.0f, 0.30f, 0.36f);
     }
     noTint();
+  }
 
+  // Ivy hanging from the frame, and the broken bricks at the door's foot
+  private void drawDoorIvyAndRubble(GalleryEngine engine) {
     // Ivy (flat painted leaves, same look as the grass) and the rubble
     if (this.shaderReady) {
       this.roomLight.display(engine);
@@ -503,7 +614,7 @@ class Room2_StudentTemplate {
     if (nearWest && (!nearEast || this.westFloorStatue.distanceToVisitor(visitorX, visitorZ)
                                   <= this.eastFloorStatue.distanceToVisitor(visitorX, visitorZ))) {
       return this.westFloorStatue;
-    } else if (this.eastFloorStatue != null && this.eastFloorStatue.isVisitorNear(visitorX, visitorZ)) {
+    } else if (nearEast) {
       return this.eastFloorStatue;
     } else {
       return null;
@@ -525,11 +636,11 @@ class Room2_StudentTemplate {
                         && nextX * nextX + nextZ * nextZ < 680.0f * 680.0f;
 
     boolean insideRoomOrDoor = (insideEastWestWalls && insideNorthSouthWalls) || inSouthDoorwayRecess || onMeadowEdge;
-    boolean hitsWall = insideBox(nextX, nextZ, -479.0f, 15.0f, 26.0f, 750.0f)
-                    || insideBox(nextX, nextZ, 479.0f, 0.0f, 26.0f, 400.0f);
-    boolean hitsRock = dist(nextX, nextZ, -466.0f, 40.0f) < 34.0f
-                    || dist(nextX, nextZ, 476.0f, 270.0f) < 34.0f
-                    || dist(nextX, nextZ, 470.0f, -420.0f) < 34.0f;
+    boolean hitsWall = insideBox(nextX, nextZ, WEST_WALL_X, WEST_WALL_Z, WALL_THICKNESS, WEST_WALL_LENGTH)
+                    || insideBox(nextX, nextZ, EAST_WALL_X, 0.0f, WALL_THICKNESS, EAST_WALL_LENGTH);
+    boolean hitsRock = dist(nextX, nextZ, rockX(0), rockZ(0)) < 34.0f
+                    || dist(nextX, nextZ, rockX(1), rockZ(1)) < 34.0f
+                    || dist(nextX, nextZ, rockX(2), rockZ(2)) < 34.0f;
     boolean hitsStatue = (this.westFloorStatue != null && this.westFloorStatue.collidesWithVisitor(nextX, nextZ))
                       || (this.eastFloorStatue != null && this.eastFloorStatue.collidesWithVisitor(nextX, nextZ));
 
@@ -547,7 +658,7 @@ class Room2_StudentTemplate {
   // show from the next frame on (1/60 s later, not visible).
   private void updateViewing(GalleryEngine engine) {
     // Only in the visitor's own room (not when drawn as a neighbour)
-    boolean myRoom = Math.abs(modelX(0, 0, 0)) < 1.0f && Math.abs(modelZ(0, 0, 0)) < 1.0f;
+    boolean myRoom = isMyRoom();
     boolean vDown = keyPressed && (key == 'v' || key == 'V');
     boolean vTapped = vDown && !this.vKeyWasDown;
     this.vKeyWasDown = vDown;
@@ -559,43 +670,35 @@ class Room2_StudentTemplate {
     this.lastViewMillis = now;
 
     if (!myRoom) {
-      this.viewWork = 0;
+      this.viewWork = VIEW_NONE;
       return;
     }
     Statue nearStatue = getActiveStatue(engine.camX, engine.camZ);
     Painting nearPainting = getActivePainting(engine.camX, engine.camZ);
 
-    if (this.viewWork != 0) {
+    if (this.viewWork != VIEW_NONE) {
       // Stop on [V] or a walk key, but only where walking on is allowed
       // (never inside a pedestal half-way through the glide)
       if ((vTapped || walking) && canMoveTo(engine.camX, engine.camZ)) {
-        this.viewWork = 0;
+        this.viewWork = VIEW_NONE;
         engine.showToast("View ended", 60);
-      } else if (this.viewWork == 5) {
+      } else if (this.viewWork == CY_STATUE) {
         orbitStatue(engine, this.westFloorStatue, seconds);
-      } else if (this.viewWork == 6) {
+      } else if (this.viewWork == QXY_STATUE) {
         orbitStatue(engine, this.eastFloorStatue, seconds);
       } else {
         glideToPainting(engine, this.viewWork);
       }
     } else if (vTapped && nearStatue != null) {
       if (nearStatue == this.westFloorStatue) {
-        this.viewWork = 5;
+        this.viewWork = CY_STATUE;
       } else {
-        this.viewWork = 6;
+        this.viewWork = QXY_STATUE;
       }
       this.orbitAngle = (float) Math.atan2(engine.camZ - nearStatue.getZ(), engine.camX - nearStatue.getX());
       engine.showToast("Viewing " + nearStatue.getTitle() + " - [V] or walk to stop", 150);
     } else if (vTapped && nearPainting != null) {
-      if (nearPainting == this.westSouthPainting) {
-        this.viewWork = 1;
-      } else if (nearPainting == this.westPainting) {
-        this.viewWork = 2;
-      } else if (nearPainting == this.northLeftPainting) {
-        this.viewWork = 3;
-      } else {
-        this.viewWork = 4;
-      }
+      this.viewWork = workNumberFor(nearPainting);
       engine.showToast("Viewing " + nearPainting.getTitle() + " - [V] or walk to stop", 150);
     } else {
       // A short hint the first time the visitor comes near each work
@@ -615,26 +718,11 @@ class Room2_StudentTemplate {
   // Straight-on view of a painting: the camera stands in front of the centre
   // of the work, far enough back that the whole frame fits the screen
   // (the engine's lens shows 60 degrees from top to bottom).
-  // (heights y, widths w and heights h are the ones display() draws them with)
   private void glideToPainting(GalleryEngine engine, int work) {
-    Painting p = this.westSouthPainting;
-    float y = -60.0f;
-    float w = 160.0f;
-    float h = 200.0f;
-    if (work == 2) {
-      p = this.westPainting;
-      w = 320.0f;
-      h = 196.0f;
-    } else if (work == 3) {
-      p = this.northLeftPainting;
-      y = -50.0f;
-      w = 164.0f;
-    } else if (work == 4) {
-      p = this.eastPainting;
-      y = -50.0f;
-      w = 270.0f;
-      h = 180.0f;
-    }
+    Painting p = paintingFor(work);
+    float y = paintingY(work);
+    float w = paintingWidth(work);
+    float h = paintingHeight(work);
     float halfLens = (float) Math.tan(PI / 6.0f);
     float aspect = (float) width / (float) height;
     float back = Math.max(h * 0.8f / halfLens, w * 0.75f / (halfLens * aspect));
@@ -724,16 +812,16 @@ class Room2_StudentTemplate {
   // Grass grows on the path too, just shorter, with stones laid along it.
 
   private float ringStoneX(int i) {
-    return 320.0f * (float) Math.cos(TWO_PI * i / 28);
+    return RING_RADIUS_X * (float) Math.cos(TWO_PI * i / RING_STONES);
   }
 
   private float ringStoneZ(int i) {
-    return 360.0f * (float) Math.sin(TWO_PI * i / 28);
+    return RING_RADIUS_Z * (float) Math.sin(TWO_PI * i / RING_STONES);
   }
 
   // Distance (roughly, in units) from (x, z) to the middle of the path.
   private float pathDistance(float x, float z) {
-    float oval = (float) Math.sqrt((x / 320.0f) * (x / 320.0f) + (z / 360.0f) * (z / 360.0f));
+    float oval = (float) Math.sqrt((x / RING_RADIUS_X) * (x / RING_RADIUS_X) + (z / RING_RADIUS_Z) * (z / RING_RADIUS_Z));
     float toRing = Math.abs(oval - 1.0f) * 340.0f;
     float toGateLink = (Math.abs(z) > 300.0f) ? Math.abs(x) : 9999.0f;
     return Math.min(toRing, toGateLink);
@@ -741,12 +829,12 @@ class Room2_StudentTemplate {
 
   // Is (x, z) under one of the stepping stones? (no grass grows there)
   private boolean onSteppingStone(float x, float z) {
-    float angle = (float) Math.atan2(z / 360.0f, x / 320.0f);
-    int i = Math.round(angle / (TWO_PI / 28));
+    float angle = (float) Math.atan2(z / RING_RADIUS_Z, x / RING_RADIUS_X);
+    int i = Math.round(angle / (TWO_PI / RING_STONES));
     boolean onRingStone = dist(x, z, ringStoneX(i), ringStoneZ(i)) < 21.0f;
     float side = (z > 0) ? 1.0f : -1.0f;
-    int k = constrain(Math.round((Math.abs(z) - 405.0f) / 45.0f), 0, 3);
-    boolean onGateStone = dist(x, z, 0.0f, side * (405.0f + 45.0f * k)) < 21.0f;
+    int k = constrain(Math.round((Math.abs(z) - GATE_START_Z) / GATE_STEP_Z), 0, 3);
+    boolean onGateStone = dist(x, z, 0.0f, side * (GATE_START_Z + GATE_STEP_Z * k)) < 21.0f;
     return onRingStone || onGateStone;
   }
 
@@ -797,7 +885,7 @@ class Room2_StudentTemplate {
                 + valueNoise(x / 28.0f + 13.0f, z / 28.0f + 13.0f, 95) * 0.3f;
     float edgeFade = (1.0f - smooth01(430.0f, 490.0f, Math.abs(x))) * (1.0f - smooth01(530.0f, 590.0f, Math.abs(z)));
     float pathFlat = smooth01(25.0f, 60.0f, pathDistance(x, z));
-    float pedestalFlat = smooth01(55.0f, 90.0f, Math.min(dist(x, z, -180.0f, 0.0f), dist(x, z, 180.0f, 0.0f)));
+    float pedestalFlat = smooth01(55.0f, 90.0f, Math.min(dist(x, z, -STATUE_X, 0.0f), dist(x, z, STATUE_X, 0.0f)));
     float screenFlat = smooth01(10.0f, 70.0f, screenDistance(x, z));
     return 9.0f * mound * edgeFade * pathFlat * pedestalFlat * screenFlat;
   }
@@ -898,7 +986,7 @@ class Room2_StudentTemplate {
     return constrain(lit, 0.55f, 1.3f);
   }
 
-  // Half of a saturated blue sky dome (radius 2200): half = +1 is the South half
+  // Half of a saturated blue sky dome (radius 2300): half = +1 is the South half
   // (z >= 0), half = -1 the North half.
   private PShape buildSkyDome(int half) {
     float radius = 2300.0f;
@@ -976,6 +1064,7 @@ class Room2_StudentTemplate {
 
     PShape s = createShape();
     s.beginShape(QUADS);
+    s.textureMode(NORMAL);   // texture coordinates 0..1 (not left to a global setting)
     s.texture(detail);
     s.noStroke();
     for (int i = 0; i < rings; i++) {
@@ -1199,12 +1288,11 @@ class Room2_StudentTemplate {
   }
 
   // ---- Painted mountain ranges ----------------------------------------------
-  // Like the layered background boards of an anime film, two painted panoramas
-  // circle the gallery: a far range of sharp snowy peaks (r = 2150, 3 ridge
-  // layers) and a near range of forested green mountains (r = 1900, 2 layers).
-  // Both are painted pixel by pixel at start-up into a 4096-pixel-wide texture
-  // covering 360 degrees; nearer layers are clearer, farther ones hazier.
-  // Both stay beyond r = 1900, past the far wall of any neighbour room.
+  // Like the layered background boards of an anime film, a painted panorama
+  // circles the gallery: a far range of sharp snowy peaks (r = 2150, 3 ridge
+  // layers). It is painted pixel by pixel at start-up into a 4096-pixel-wide
+  // texture covering 360 degrees; nearer layers are clearer, farther ones
+  // hazier. (The near hills are real 3D land now, see landHeight.)
 
   // Seamless noise around the circle: sample 2D noise on a circle of radius k,
   // so angle 0 and angle 2*PI give the same value (no seam in the panorama).
@@ -1212,53 +1300,43 @@ class Room2_StudentTemplate {
     return valueNoise((float) Math.cos(angle) * k + 50.0f, (float) Math.sin(angle) * k + 50.0f, seed);
   }
 
-  // Ridge altitude (units above the meadow floor) of one layer of a range.
-  // Far range: layer 0 = tallest back ridge with the snowy peaks, 1 and 2 = lower
-  // ridges in front. Near (forest) range: layer 0 = back hills, 1 = front hills.
-  private float rangeHeight(float angle, boolean far, int layer) {
-    if (far) {
-      if (layer == 0) {
-        float ridge = 400.0f + 220.0f * ringNoise(angle, 1.0f, 51) + 110.0f * ringNoise(angle, 2.6f, 52)
-                    + 45.0f * ringNoise(angle, 7.0f, 53);
-        float peaks = snowPeak(angle, -1.85f) + snowPeak(angle, -1.2f) + snowPeak(angle, 0.35f) + snowPeak(angle, 2.6f);
-        return ridge + peaks * (1.05f + 0.2f * ringNoise(angle, 16.0f, 54));
-      } else if (layer == 1) {
-        return 300.0f + 180.0f * ringNoise(angle, 1.3f, 55) + 90.0f * ringNoise(angle, 3.1f, 56)
-             + 35.0f * ringNoise(angle, 8.0f, 57);
-      } else {
-        return 170.0f + 150.0f * ringNoise(angle, 1.6f, 58) + 70.0f * ringNoise(angle, 3.7f, 59)
-             + 30.0f * ringNoise(angle, 9.0f, 60);
-      }
+  // Ridge altitude (units above the meadow floor) of one layer of the range:
+  // layer 0 = tallest back ridge with the snowy peaks, 1 and 2 = lower ridges
+  // in front.
+  private float rangeHeight(float angle, int layer) {
+    if (layer == 0) {
+      float ridge = 400.0f + 220.0f * ringNoise(angle, 1.0f, 51) + 110.0f * ringNoise(angle, 2.6f, 52)
+                  + 45.0f * ringNoise(angle, 7.0f, 53);
+      float peaks = snowPeak(angle, -1.85f) + snowPeak(angle, -1.2f) + snowPeak(angle, 0.35f) + snowPeak(angle, 2.6f);
+      return ridge + peaks * (1.05f + 0.2f * ringNoise(angle, 16.0f, 54));
+    } else if (layer == 1) {
+      return 300.0f + 180.0f * ringNoise(angle, 1.3f, 55) + 90.0f * ringNoise(angle, 3.1f, 56)
+           + 35.0f * ringNoise(angle, 8.0f, 57);
     } else {
-      if (layer == 0) {
-        return 260.0f + 150.0f * ringNoise(angle, 1.2f, 61) + 70.0f * ringNoise(angle, 3.0f, 62)
-             + 25.0f * ringNoise(angle, 8.0f, 63);
-      } else {
-        return 150.0f + 120.0f * ringNoise(angle, 1.5f, 64) + 60.0f * ringNoise(angle, 3.5f, 65)
-             + 20.0f * ringNoise(angle, 9.0f, 66);
-      }
+      return 170.0f + 150.0f * ringNoise(angle, 1.6f, 58) + 70.0f * ringNoise(angle, 3.7f, 59)
+           + 30.0f * ringNoise(angle, 9.0f, 60);
     }
   }
 
   // Ridge slope (height change per unit of distance along the ring), measured
   // over a window of +/- delta radians: a wide window follows the big mountain
   // mass, a narrow one follows small ridges near the top.
-  private float rangeSlope(float angle, boolean far, int layer, float delta, float radius) {
-    return (rangeHeight(angle + delta, far, layer) - rangeHeight(angle - delta, far, layer)) / (2.0f * delta * radius);
+  private float rangeSlope(float angle, int layer, float delta, float radius) {
+    return (rangeHeight(angle + delta, layer) - rangeHeight(angle - delta, layer)) / (2.0f * delta * radius);
   }
 
   // Paint a whole range, back layer first; each nearer layer paints over it.
-  private PImage paintMountainRange(boolean far) {
+  private PImage paintMountainRange() {
     int w = 4096;
-    int h = far ? 416 : 256;
-    float topY = far ? -1350.0f : -430.0f;
+    int h = 416;
+    float topY = -1350.0f;
     float bottomY = 400.0f;
-    float radius = far ? 2150.0f : 1900.0f;
+    float radius = 2150.0f;
     float unitsPerPx = (bottomY - topY) / h;
     float sunAx = (float) Math.cos(PI * 0.68f);
     float sunAz = (float) Math.sin(PI * 0.68f);
-    int haze = far ? color(182, 198, 200) : color(176, 186, 160);
-    int layers = far ? 3 : 2;
+    int haze = color(182, 198, 200);
+    int layers = 3;
 
     PImage img = createImage(w, h, ARGB);
     for (int y = 0; y < h; y++) {
@@ -1268,26 +1346,20 @@ class Room2_StudentTemplate {
     }
 
     for (int layer = 0; layer < layers; layer++) {
-      float layerHaze;
-      if (far) {
-        layerHaze = 0.46f - 0.1f * layer;
-      } else {
-        layerHaze = 0.2f - 0.1f * layer;
-      }
+      float layerHaze = 0.46f - 0.1f * layer;
       for (int x = 0; x < w; x++) {
         float a = TWO_PI * x / w;
-        float ridge = rangeHeight(a, far, layer);
-        float slopeTop = rangeSlope(a, far, layer, 0.004f, radius);
-        float slopeMid = rangeSlope(a, far, layer, 0.02f, radius);
-        float slopeLow = rangeSlope(a, far, layer, 0.06f, radius);
+        float ridge = rangeHeight(a, layer);
+        float slopeTop = rangeSlope(a, layer, 0.004f, radius);
+        float slopeMid = rangeSlope(a, layer, 0.02f, radius);
+        float slopeLow = rangeSlope(a, layer, 0.06f, radius);
         float radialDotSun = (float) Math.cos(a) * sunAx + (float) Math.sin(a) * sunAz;
         float tangentDotSun = -(float) Math.sin(a) * sunAx + (float) Math.cos(a) * sunAz;
 
         for (int y = 0; y < h; y++) {
           float alt = 130.0f - (topY + (y + 0.5f) * unitsPerPx);
-          float treeBumps = 0.0f;   // smooth grassy ridges (no tree tops)
           float edgeWobble = (valueNoise(x / 3.0f, y / 3.0f, 11 + layer) - 0.5f) * 4.0f;
-          float below = ridge + treeBumps - alt;
+          float below = ridge - alt;
           float cover = smooth01(-unitsPerPx * 0.7f, unitsPerPx * 0.7f, below + edgeWobble);
           if (cover > 0.0f) {
             // Ridges near the top, whole mountain masses lower down
@@ -1303,26 +1375,22 @@ class Room2_StudentTemplate {
             float v = facing + brush * 0.3f + ((below < 10.0f) ? 0.08f : 0.0f);
             float lit = 0.7f * smooth01(-0.05f, 0.05f, v) + 0.3f * smooth01(-0.45f, 0.45f, v);
 
+            // Snow on top, bare rock below it, grassy slopes at the foot
             int c;
-            if (far) {
-              float snowLine = 640.0f + (ringNoise(a, 9.0f, 41) - 0.5f) * 160.0f;
-              float rockLine = 450.0f + (ringNoise(a, 5.0f, 42) - 0.5f) * 120.0f;
-              if (alt > snowLine) {
-                c = lerpColor(color(170, 182, 224), color(252, 252, 255), lit);
-                float crack = valueNoise(x / 2.2f, below / 40.0f, 43);
-                if (crack > 0.78f) {
-                  c = lerpColor(c, color(120, 120, 156), 0.6f);
-                }
-              } else if (alt > rockLine) {
-                c = lerpColor(color(102, 104, 142), color(176, 170, 184), lit);
-              } else {
-                c = lerpColor(color(80, 98, 62), color(150, 154, 88), lit);
+            float snowLine = 640.0f + (ringNoise(a, 9.0f, 41) - 0.5f) * 160.0f;
+            float rockLine = 450.0f + (ringNoise(a, 5.0f, 42) - 0.5f) * 120.0f;
+            if (alt > snowLine) {
+              c = lerpColor(color(170, 182, 224), color(252, 252, 255), lit);
+              float crack = valueNoise(x / 2.2f, below / 40.0f, 43);
+              if (crack > 0.78f) {
+                c = lerpColor(c, color(120, 120, 156), 0.6f);
               }
+            } else if (alt > rockLine) {
+              c = lerpColor(color(102, 104, 142), color(176, 170, 184), lit);
             } else {
-              // Grassy hills in the meadow's own olive colors
-              c = lerpColor(color(78, 100, 44), color(156, 156, 80), lit);
+              c = lerpColor(color(80, 98, 62), color(150, 154, 88), lit);
             }
-            float fog = 0.8f * (layerHaze + (far ? 0.32f : 0.3f) * (1.0f - smooth01(0.0f, far ? 500.0f : 300.0f, alt)));
+            float fog = 0.8f * (layerHaze + 0.32f * (1.0f - smooth01(0.0f, 500.0f, alt)));
             c = lerpColor(c, haze, constrain(fog, 0.0f, 0.85f));
 
             // Blend over whatever farther layer is already painted here
@@ -1342,6 +1410,7 @@ class Room2_StudentTemplate {
   private PShape buildRangeBand(int half, PImage tex, float radius, float topY, float bottomY) {
     PShape s = createShape();
     s.beginShape(QUADS);
+    s.textureMode(NORMAL);   // texture coordinates 0..1 (not left to a global setting)
     s.texture(tex);
     s.noStroke();
     int segments = 96;
@@ -1364,7 +1433,7 @@ class Room2_StudentTemplate {
     return s;
   }
 
-  // Draw far range then near range, unlit, through the paint shader.
+  // Draw the painted far mountain range, unlit, through the paint shader.
   private void drawMountainRanges(boolean north, boolean south, boolean useShader) {
     noLights();
     if (useShader) {
@@ -1580,6 +1649,7 @@ class Room2_StudentTemplate {
   private PShape buildCloudCards(int half, PImage atlas) {
     PShape s = createShape();
     s.beginShape(QUADS);
+    s.textureMode(NORMAL);   // texture coordinates 0..1 (not left to a global setting)
     s.texture(atlas);
     s.noStroke();
 
@@ -1637,7 +1707,7 @@ class Room2_StudentTemplate {
 
   // Draw the cloud cards unlit. Depth writing is paused so the soft transparent
   // edges blend over each other instead of cutting holes; depth TESTING stays
-  // on, so mountains and trees in front still hide them.
+  // on, so mountains and hills in front still hide them.
   private void drawCloudCards(boolean north, boolean south, boolean useShader) {
     noLights();
     if (useShader) {
@@ -1668,6 +1738,7 @@ class Room2_StudentTemplate {
     // Drawn right after the sky with depth testing off: it never writes depth,
     // so the mountains and clouds drawn later always cover it.
     hint(DISABLE_DEPTH_TEST);
+    sphereDetail(10);   // set our own detail (another room may have changed it)
     pushMatrix();
     translate(d * (float) (Math.cos(e) * Math.cos(a)), 130.0f - d * (float) Math.sin(e), d * (float) (Math.cos(e) * Math.sin(a)));
     fill(lerpColor(color(255, 250, 226), color(255, 172, 96), this.sunsetAmount));
@@ -1687,14 +1758,36 @@ class Room2_StudentTemplate {
     PShape s = createShape();
     s.beginShape(QUADS);
     s.noStroke();
-    addRock(s, -466.0f, 126.0f, 40.0f, 24.0f, 16.0f, 22.0f);
-    addRock(s, 476.0f, 126.0f, 270.0f, 22.0f, 15.0f, 26.0f);
-    addRock(s, 470.0f, 126.0f, -420.0f, 26.0f, 18.0f, 22.0f);
+    addRock(s, rockX(0), 126.0f, rockZ(0), 24.0f, 16.0f, 22.0f);
+    addRock(s, rockX(1), 126.0f, rockZ(1), 22.0f, 15.0f, 26.0f);
+    addRock(s, rockX(2), 126.0f, rockZ(2), 26.0f, 18.0f, 22.0f);
     addRock(s, 120.0f, 127.0f, -566.0f, 18.0f, 12.0f, 16.0f);
     addRock(s, -256.0f, 128.0f, -288.0f, 12.0f, 7.0f, 10.0f);
     addRock(s, 314.0f, 128.0f, 204.0f, 10.0f, 6.0f, 12.0f);
     s.endShape();
     return s;
+  }
+
+  // Centres of the three big meadow rocks (k = 0, 1, 2). Used both to draw
+  // them and in canMoveTo, so the solid spot is always where the rock is.
+  private float rockX(int k) {
+    if (k == 0) {
+      return -466.0f;
+    } else if (k == 1) {
+      return 476.0f;
+    } else {
+      return 470.0f;
+    }
+  }
+
+  private float rockZ(int k) {
+    if (k == 0) {
+      return 40.0f;
+    } else if (k == 1) {
+      return 270.0f;
+    } else {
+      return -420.0f;
+    }
   }
 
   private void addRock(PShape s, float x, float y, float z, float rx, float ry, float rz) {
@@ -1709,10 +1802,14 @@ class Room2_StudentTemplate {
     float step = 10.0f;
     PShape s = createShape();
     s.beginShape(QUADS);
+    s.textureMode(NORMAL);   // texture coordinates 0..1 (not left to a global setting)
     s.texture(tex);
     s.noStroke();
-    for (float x = -500.0f; x < 500.0f; x += step) {
-      for (float z = -600.0f; z < 600.0f; z += step) {
+    // 100 x 120 squares of 10 x 10 units cover the room's 1000 x 1200 floor
+    for (int gx = 0; gx < 100; gx++) {
+      float x = -500.0f + gx * step;
+      for (int gz = 0; gz < 120; gz++) {
+        float z = -600.0f + gz * step;
         addGroundVertex(s, x, z);
         addGroundVertex(s, x + step, z);
         addGroundVertex(s, x + step, z + step);
@@ -1810,20 +1907,26 @@ class Room2_StudentTemplate {
     PShape s = createShape();
     s.beginShape(QUADS);
     s.noStroke();
+    // cy's stone is turned by cyTurn; work out its cos/sin once, not 24,453 times
+    float turnCos = (float) Math.cos(this.cyTurn);
+    float turnSin = (float) Math.sin(this.cyTurn);
     for (int gx = 0; gx < 143; gx++) {
       for (int gz = 0; gz < 171; gz++) {
         float x = constrain(-497.0f + gx * 7.0f + (hash01(gx, gz) - 0.5f) * 6.0f, -498.0f, 498.0f);
         float z = constrain(-597.0f + gz * 7.0f + (hash01(gz + 71, gx + 13) - 0.5f) * 6.0f, -598.0f, 598.0f);
-        boolean onStone = onSteppingStone(x, z);
-        // the stone's foot is an oval 36 x 28 in its own frame (turned by cyTurn)
-        float footX = (x + 180.0f) * (float) Math.cos(this.cyTurn) - z * (float) Math.sin(this.cyTurn);
-        float footZ = (x + 180.0f) * (float) Math.sin(this.cyTurn) + z * (float) Math.cos(this.cyTurn);
-        float stoneDx = footX / 36.0f;
-        float stoneDz = footZ / 28.0f;
-        boolean onPedestal = stoneDx * stoneDx + stoneDz * stoneDz < 1.0f || dist(x, z, 180.0f, 0.0f) < 46.0f;
-        boolean onDoorSill = Math.abs(x) < 100.0f && Math.abs(z) > 560.0f;
-        if (windBand(x, z) == band && !onStone && !onPedestal && !onDoorSill) {
-          addTuft(s, x, z, gx, gz);
+        // Only this wind band's spots (cheap test first: 3 of 4 spots stop here)
+        if (windBand(x, z) == band) {
+          boolean onStone = onSteppingStone(x, z);
+          // the stone's foot is an oval 36 x 28 in its own frame (turned by cyTurn)
+          float footX = (x + STATUE_X) * turnCos - z * turnSin;
+          float footZ = (x + STATUE_X) * turnSin + z * turnCos;
+          float stoneDx = footX / 36.0f;
+          float stoneDz = footZ / 28.0f;
+          boolean onPedestal = stoneDx * stoneDx + stoneDz * stoneDz < 1.0f || dist(x, z, STATUE_X, 0.0f) < 46.0f;
+          boolean onDoorSill = Math.abs(x) < 100.0f && Math.abs(z) > 560.0f;
+          if (!onStone && !onPedestal && !onDoorSill) {
+            addTuft(s, x, z, gx, gz);
+          }
         }
       }
     }
@@ -1942,6 +2045,19 @@ class Room2_StudentTemplate {
   // Wind: lean one band of grass sideways a little, more at the tips than at
   // the roots (a shear anchored at the ground). Band k swings an eighth of a
   // cycle after band k - 1, so the gust travels across the field.
+  // The grass shape of wind band 0-3 (four separate fields, no array)
+  private PShape grassBand(int band) {
+    if (band == 0) {
+      return this.grassBand0;
+    } else if (band == 1) {
+      return this.grassBand1;
+    } else if (band == 2) {
+      return this.grassBand2;
+    } else {
+      return this.grassBand3;
+    }
+  }
+
   private void drawGrassInWind(PShape grass, int band) {
     float sway = 0.06f * (float) Math.sin(frameCount * 0.04 - band * QUARTER_PI);
     pushMatrix();
@@ -1961,7 +2077,10 @@ class Room2_StudentTemplate {
   // CUSTOM / NATURAL_DAYLIGHT = day, WARM_MUSEUM = golden hour,
   // DRAMATIC_CHIAROSCURO = sunset, SOFT_CONSERVATION = late dusk.
   private void updateTimeOfDay() {
-    String preset = (this.roomLight != null) ? this.roomLight.getPresetStyle() : "CUSTOM";
+    String preset = "CUSTOM";
+    if (this.roomLight != null) {
+      preset = this.roomLight.getPresetStyle();
+    }
     float target;
     if ("DRAMATIC_CHIAROSCURO".equals(preset)) {
       target = 1.0f;
@@ -1974,6 +2093,13 @@ class Room2_StudentTemplate {
     }
     // Ease toward the target a little every frame (a ~2 second fade)
     this.sunsetAmount = this.sunsetAmount + (target - this.sunsetAmount) * 0.03f;
+  }
+
+  // Is this the room the visitor is standing in? (Not a neighbour drawn
+  // beyond a doorway.) modelX/modelZ say where our (0, 0, 0) ends up after
+  // the matrix the main sketch set: exactly (0, 0) for the visitor's room.
+  private boolean isMyRoom() {
+    return Math.abs(modelX(0, 0, 0)) < 1.0f && Math.abs(modelZ(0, 0, 0)) < 1.0f;
   }
 
   // Is our room the visitor's room, or a neighbour drawn beyond a doorway?
@@ -2036,10 +2162,9 @@ class Room2_StudentTemplate {
     // Painted surfaces: keep their vertex colors (only the sunset tint applies)
     shader(this.toonShader);
     this.toonShader.set("uMode", 0);
-    drawGrassInWind(this.grassBand0, 0);
-    drawGrassInWind(this.grassBand1, 1);
-    drawGrassInWind(this.grassBand2, 2);
-    drawGrassInWind(this.grassBand3, 3);
+    for (int band = 0; band < 4; band++) {
+      drawGrassInWind(grassBand(band), band);
+    }
 
     // Meadow rocks: comic shading, no outline. (No trees, houses or windmill:
     // the art team wants only open meadow and hills behind the room.)
@@ -2076,16 +2201,24 @@ class Room2_StudentTemplate {
     drawLand(north, south, false);
     noLights();
     drawMeadowGround(false);
-    drawGrassInWind(this.grassBand0, 0);
-    drawGrassInWind(this.grassBand1, 1);
-    drawGrassInWind(this.grassBand2, 2);
-    drawGrassInWind(this.grassBand3, 3);
+    for (int band = 0; band < 4; band++) {
+      drawGrassInWind(grassBand(band), band);
+    }
 
     this.roomLight.display(engine);
     shape(this.meadowProps);
 
     drawCloudCards(north, south, false);
     this.roomLight.display(engine);
+  }
+
+  // A box of size w x h x d centred at (x, y, z). Same as pushMatrix /
+  // translate / box / popMatrix, written once instead of 30 times.
+  private void boxAt(float x, float y, float z, float w, float h, float d) {
+    pushMatrix();
+    translate(x, y, z);
+    box(w, h, d);
+    popMatrix();
   }
 
   // Flat stepping stone at (x, z), turned to follow the path.
@@ -2111,10 +2244,7 @@ class Room2_StudentTemplate {
     popMatrix();
 
     fill(78, 112, 52);
-    pushMatrix();
-    translate(x, 123.0f, z);
-    box(36, 14, 36);
-    popMatrix();
+    boxAt(x, 123.0f, z, 36, 14, 36);
   }
 
   // ---- Gallery walls and frames (art team sketch, 2026-12-09) ---------------
@@ -2128,16 +2258,10 @@ class Room2_StudentTemplate {
     noStroke();
     emissive(110, 108, 104);
     fill(238, 236, 230);
-    pushMatrix();
-    translate(centerX, -60.0f, centerZ);
-    box(sizeX, 380, sizeZ);
-    popMatrix();
+    boxAt(centerX, -60.0f, centerZ, sizeX, 380, sizeZ);
     emissive(70, 68, 64);
     fill(206, 202, 194);
-    pushMatrix();
-    translate(centerX, 125.0f, centerZ);
-    box(sizeX + 2, 10, sizeZ + 2);
-    popMatrix();
+    boxAt(centerX, 125.0f, centerZ, sizeX + 2, 10, sizeZ + 2);
     emissive(0, 0, 0);
   }
 
@@ -2199,10 +2323,7 @@ class Room2_StudentTemplate {
     // Handmade paper sheet behind the image
     emissive(90, 88, 80);
     fill(234, 228, 210);
-    pushMatrix();
-    translate(0, 0, 0.4f);
-    box(w + pad * 2.0f, h + pad * 2.0f, 0.8f);
-    popMatrix();
+    boxAt(0, 0, 0.4f, w + pad * 2.0f, h + pad * 2.0f, 0.8f);
     emissive(0, 0, 0);
 
     // Four crooked branches (seed 11-14 makes each one bend differently).
@@ -2263,10 +2384,7 @@ class Room2_StudentTemplate {
     noStroke();
     emissive(0, 0, 0);
     fill(90, 88, 84);
-    pushMatrix();
-    translate(0, nailY, 2.0f);
-    box(3.5f, 3.5f, 4);
-    popMatrix();
+    boxAt(0, nailY, 2.0f, 3.5f, 3.5f, 4);
     popMatrix();
 
     drawArtworkImage(engine, p, plaque, y, w, h, 1.2f, y + stickY + radius + 24.0f);
@@ -2369,10 +2487,7 @@ class Room2_StudentTemplate {
     drawRope(ux + 9.0f, cy - 9.0f, frontFace - 0.6f, ux - 9.0f, cy + 9.0f, frontFace - 0.6f, 1.3f);
     // Knot and loose tail
     fill(176, 150, 104);
-    pushMatrix();
-    translate(ux + 2.0f, cy + 3.0f, frontFace);
-    box(4.5f, 4.0f, 3.0f);
-    popMatrix();
+    boxAt(ux + 2.0f, cy + 3.0f, frontFace, 4.5f, 4.0f, 3.0f);
     if (corner >= 2) {
       float side = 1.0f;
       if (corner % 2 == 0) {
@@ -2543,10 +2658,7 @@ class Room2_StudentTemplate {
 
     // Dark gap board behind the image
     fill(62, 60, 56);
-    pushMatrix();
-    translate(0, 0, 0.3f);
-    box(innerW, innerH, 0.6f);
-    popMatrix();
+    boxAt(0, 0, 0.3f, innerW, innerH, 0.6f);
 
     // White mat: 4 raised strips around the image (6 units deep).
     // Some self-glow, like the walls, so it reads white under the high sun.
@@ -2568,22 +2680,10 @@ class Room2_StudentTemplate {
   // `depth` units out from the wall (in the frame's own coordinates).
   private void drawFrameBorder(float holeW, float holeH, float band, float depth) {
     float outerW = holeW + band * 2.0f;
-    pushMatrix();
-    translate(0, -(holeH + band) * 0.5f, depth * 0.5f);
-    box(outerW, band, depth);
-    popMatrix();
-    pushMatrix();
-    translate(0, (holeH + band) * 0.5f, depth * 0.5f);
-    box(outerW, band, depth);
-    popMatrix();
-    pushMatrix();
-    translate(-(holeW + band) * 0.5f, 0, depth * 0.5f);
-    box(band, holeH, depth);
-    popMatrix();
-    pushMatrix();
-    translate((holeW + band) * 0.5f, 0, depth * 0.5f);
-    box(band, holeH, depth);
-    popMatrix();
+    boxAt(0, -(holeH + band) * 0.5f, depth * 0.5f, outerW, band, depth);
+    boxAt(0, (holeH + band) * 0.5f, depth * 0.5f, outerW, band, depth);
+    boxAt(-(holeW + band) * 0.5f, 0, depth * 0.5f, band, holeH, depth);
+    boxAt((holeW + band) * 0.5f, 0, depth * 0.5f, band, holeH, depth);
   }
 
   // Frame 3 (reference: blue exhibition): the work floats between two clear
@@ -2606,10 +2706,7 @@ class Room2_StudentTemplate {
 
     // Soft shadow on the wall, a little below and to the right
     fill(60, 62, 66, 55);
-    pushMatrix();
-    translate(5.0f, 7.0f, 0.3f);
-    box(plateW, plateH, 0.2f);
-    popMatrix();
+    boxAt(5.0f, 7.0f, 0.3f, plateW, plateH, 0.2f);
 
     // 4 metal standoffs (for-loop over the corners)
     fill(206, 208, 212);
@@ -2622,22 +2719,13 @@ class Room2_StudentTemplate {
       if (corner < 2) {
         cy = -cy;
       }
-      pushMatrix();
-      translate(cx, cy, 4.2f);
-      box(5, 5, 8.4f);
-      popMatrix();
-      pushMatrix();
-      translate(cx, cy, 8.0f);
-      box(7.5f, 7.5f, 1.2f);
-      popMatrix();
+      boxAt(cx, cy, 4.2f, 5, 5, 8.4f);
+      boxAt(cx, cy, 8.0f, 7.5f, 7.5f, 1.2f);
     }
 
     // Back plate (clear)
     fill(205, 228, 240, 28);
-    pushMatrix();
-    translate(0, 0, 4.6f);
-    box(plateW, plateH, 1.2f);
-    popMatrix();
+    boxAt(0, 0, 4.6f, plateW, plateH, 1.2f);
     popMatrix();
 
     drawArtworkImage(engine, p, plaque, y, w, h, 5.6f, y + plateH * 0.5f + 30.0f);
@@ -2648,29 +2736,14 @@ class Room2_StudentTemplate {
     noStroke();
     // Front plate (clear) and its blue edges
     fill(215, 235, 246, 32);
-    pushMatrix();
-    translate(0, 0, 6.6f);
-    box(plateW, plateH, 1.6f);
-    popMatrix();
+    boxAt(0, 0, 6.6f, plateW, plateH, 1.6f);
     fill(110, 165, 212, 200);
     float edgeZ = 5.7f;
     float edgeDepth = 3.4f;
-    pushMatrix();
-    translate(0, -plateH * 0.5f, edgeZ);
-    box(plateW, 1.6f, edgeDepth);
-    popMatrix();
-    pushMatrix();
-    translate(0, plateH * 0.5f, edgeZ);
-    box(plateW, 1.6f, edgeDepth);
-    popMatrix();
-    pushMatrix();
-    translate(-plateW * 0.5f, 0, edgeZ);
-    box(1.6f, plateH, edgeDepth);
-    popMatrix();
-    pushMatrix();
-    translate(plateW * 0.5f, 0, edgeZ);
-    box(1.6f, plateH, edgeDepth);
-    popMatrix();
+    boxAt(0, -plateH * 0.5f, edgeZ, plateW, 1.6f, edgeDepth);
+    boxAt(0, plateH * 0.5f, edgeZ, plateW, 1.6f, edgeDepth);
+    boxAt(-plateW * 0.5f, 0, edgeZ, 1.6f, plateH, edgeDepth);
+    boxAt(plateW * 0.5f, 0, edgeZ, 1.6f, plateH, edgeDepth);
     popMatrix();
   }
 
@@ -2725,10 +2798,7 @@ class Room2_StudentTemplate {
     pushMatrix();
     translate(0, 0, 56.0f);
     fill(52, 50, 48);
-    pushMatrix();
-    translate(0, 121.0f, 0);
-    box(4, 18, 4);
-    popMatrix();
+    boxAt(0, 121.0f, 0, 4, 18, 4);
     translate(0, 108.0f, 0);
     rotateX(0.6f);
     fill(46, 44, 42);
@@ -2922,7 +2992,7 @@ class Room2_StudentTemplate {
       // around the stone in its own (unturned) frame, then turned like the stone
       float lx = foot * 58.0f * (float) Math.cos(a);
       float lz = foot * 46.0f * (float) Math.sin(a);
-      float x = -180.0f + lx * (float) Math.cos(this.cyTurn) + lz * (float) Math.sin(this.cyTurn);
+      float x = -STATUE_X + lx * (float) Math.cos(this.cyTurn) + lz * (float) Math.sin(this.cyTurn);
       float z = -lx * (float) Math.sin(this.cyTurn) + lz * (float) Math.cos(this.cyTurn);
       int rootC = groundPaint(x, z);
       int tipC = lerpColor(scaleColor(meadowColor(x, z), 1.05f), color(190, 180, 114), 0.1f + 0.2f * hash01(i, 305));
@@ -3095,7 +3165,7 @@ class Room2_StudentTemplate {
     PShape s = createShape();
     s.beginShape(QUADS);
     s.noStroke();
-    float front = -593.0f + 7.0f;
+    float front = DOOR_Z + 7.0f;
     addVine(s, 4.0f, -117.0f, 66.0f, -117.0f, front + 1.0f, 1, 14);
     addVine(s, 64.0f, -116.0f, 60.0f, 26.0f, front, 2, 30);
     addVine(s, 34.0f, -114.0f, 30.0f, -64.0f, front + 0.5f, 3, 11);
@@ -3166,7 +3236,7 @@ class Room2_StudentTemplate {
     s.beginShape(QUADS);
     s.noStroke();
     s.emissive(color(40, 38, 36));
-    float doorZ = -593.0f;
+    float doorZ = DOOR_Z;
 
     // Crumbled stub: 4 courses, fewer bricks higher up (broken top)
     for (int course = 0; course < 4; course++) {

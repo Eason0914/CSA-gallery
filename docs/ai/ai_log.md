@@ -653,3 +653,21 @@
 
 **Accepted:** docs/code_guide.md (study guide with examples, traces, and self-test). Review items kept as proposals for Eason to choose from (helpers such as boxAt, one source for painting sizes, named constants, removing unused code, stale comments, sphereDetail/textureMode safety, faster start-up).
 **Rejected:** The reviewer's claim that GalleryEngine.drawTexturedQuad leaves lights off (it re-enables them at the end; verified in source and by a run with no shader warnings), and the fix built on it.
+
+## Entry 37 — 2026-12-10 · Readability Refactor (picture unchanged)
+
+| Date | Agent & Model | Task Goal |
+| :--- | :--- | :--- |
+| 2026-12-10 | Claude Code (`cc`), Claude Opus 5.5 | Apply review groups 1 + 2: clearer, shorter code with the same picture |
+
+<details><summary>Key prompt (verbatim)</summary>
+
+> 12
+
+(answer to: which groups to apply — 1 = readability changes with no visual change, 2 = split long methods)
+
+</details>
+
+**Method:** baseline screenshots of 16 fixed views first; after each step, compile, render the same views, and compare pixel by pixel (noise floor measured by running the old code twice: only the time-driven water and Room 1's statue differ).
+**Accepted:** named final constants, one source for painting sizes, boxAt helper, constructor and door split into named helpers, grass-band loop, rock-position helpers, isMyRoom, unused-code removal, comment fixes, sphereDetail/textureMode set locally, faster start-up order.
+**Rejected / deferred:** speed changes that may alter pixels (branch frame as a retained shape, cheaper water), per-frame-to-time-based animation steps (would change speeds the art team approved).
