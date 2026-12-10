@@ -638,3 +638,18 @@
 
 **Accepted:** Hinged swing (eased, ~95 degrees) driven by distance from the visitor's camera to the door; opens away from the visitor so it does not cut through the ivy.
 **Rejected:** Opening toward the visitor (sweeps through the hanging ivy). Letting visitors walk through the door: it is the closed North doorway of the contract, so canMoveTo still stops them at z = -545.
+
+## Entry 36 — 2026-12-10 · Code Study Guide + Read-Only Review
+
+| Date | Agent & Model | Task Goal |
+| :--- | :--- | :--- |
+| 2026-12-10 | Claude Code (`cc`), Claude Opus 5.5 + a read-only review subagent | Explain the Room code by AP CSA topic; list optimizations that keep the picture identical |
+
+<details><summary>Key prompt (verbatim)</summary>
+
+> 老师说AI 写的代码要能看懂，需要经得起问啊，那个项目代码的问题可能会出现在期末试卷里。比如他的 instance variables 和 method 举例说明几个。跟 ap csa 学过的知识相关的，要能说出一，二，三。所以你先用一个 sub agent 来看一下我们代码有什么可以优化的地方（不要影响现在的画面质量），然后再讲一下每个代码有什么用处，我要了解一下。
+
+</details>
+
+**Accepted:** docs/code_guide.md (study guide with examples, traces, and self-test). Review items kept as proposals for Eason to choose from (helpers such as boxAt, one source for painting sizes, named constants, removing unused code, stale comments, sphereDetail/textureMode safety, faster start-up).
+**Rejected:** The reviewer's claim that GalleryEngine.drawTexturedQuad leaves lights off (it re-enables them at the end; verified in source and by a run with no shader warnings), and the fix built on it.

@@ -207,3 +207,9 @@ Day 13 Follow-up 8 (2026-12-10) | Milestone: Self-Opening Exit Door
 - Technical Setbacks & Fixes: Swinging toward the visitor would have cut through the ivy hanging from the lintel, so the door opens away (North); one vine that grew over the leaf was moved onto the post so it does not float when the leaf turns. The check uses the visitor's own room only (modelX/modelZ), so the door stays shut when this room is seen from Room 1.
 - Collaboration Notes: Art team via Eason: the door should open automatically when you come near.
 - Verification: bash tools/check_room.sh PASS; python3 tools/check_assets.py PASS; CLI run: shut from the centre, open near the door, shut again after walking back; ~50-55 fps.
+
+Day 13 Follow-up 9 (2026-12-10) | Milestone: Code Study Guide + Code Review
+- Done: docs/code_guide.md explains the Room code by AP CSA Unit 1-3 topic (private instance variables, overloaded constructors with this(...), public vs private methods, if/else-if/else, compound booleans in canMoveTo with hand-traced examples, for/while/nested loops with iteration counts, Math class, String.equals) plus 10 self-test questions. A read-only review of the Room code listed possible clean-ups (no code changed yet).
+- Technical Setbacks & Fixes: The reviewer's top claim (the engine's drawTexturedQuad leaves the lights off, so frames/stone/door are unlit) was checked against GalleryEngine.pde: the method ends with enableActiveRoomOpenGLLights(), so the lights do come back; a sunset run shows no "COLOR type" shader warnings. That finding and the one built on it (grass at the stone's foot) were rejected.
+- Collaboration Notes: Eason: the teacher says AI-written code must be understood and may appear on the final exam; asked for a review of possible optimizations that keep the picture the same, and an explanation of what each part does.
+- Verification: docs only; check_room.sh and check_assets.py PASS.
