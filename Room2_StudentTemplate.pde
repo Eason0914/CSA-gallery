@@ -72,6 +72,18 @@ class Room2_StudentTemplate {
   private PShape grassBand2;
   private PShape grassBand3;
   private boolean showDistantLandscape = true;
+
+  // cy's sculpture base (cy's sketch 2026-12-10): a rough stone, wider at the
+  // top than at the foot, holding still water on top; grass at its foot.
+  private PShape cyStone;
+  private PShape cyStoneGrass;
+  private float cyStoneTop = 62.0f;   // y of the stone's top rim (floor is 130)
+
+  // Exit door in the style of the art team's reference (a lone, weathered
+  // white door): peeling-paint overlay, ivy, and broken white-wall rubble.
+  private PImage doorWear;
+  private PShape doorIvy;
+  private PShape doorRubble;
   private PShader toonShader;
   private PShader paintShader;
   private boolean shaderReady;
@@ -182,9 +194,9 @@ class Room2_StudentTemplate {
       "new_gallery/cy_sculpture.obj",
       -180.0f, 0.0f,
       "BLOCK",
-      20.0f,
-      "FORM & CONTENT: A wide, thin wave of blue-green glass-like pieces that turns slowly on a cube BLOCK pedestal, so its flat face and its thin edge take turns facing the visitor.",
-      "CONTEXT: Made by hand by cy, then scanned with Meshy and placed in the meadow at (-180, 0). The cool glass colours echo water and sky inside the grass field."
+      0.0f,
+      "FORM & CONTENT: A chain of blue-green glass-like forms, like fish, leaps out of the still water on top of a rough dark stone. Rain-drop ripples spread across the water around them.",
+      "CONTEXT: Made by hand by cy, then scanned with Meshy. The stone base with water on top follows cy's sketch: a piece of nature holds the work, the theme of the room."
     );
 
     // Uses Overloaded 9-parameter Statue constructor (chains via this(...) -> BLOCK & 30 deg/s):
@@ -232,6 +244,12 @@ class Room2_StudentTemplate {
     this.grassBand1 = buildGrassField(1);
     this.grassBand2 = buildGrassField(2);
     this.grassBand3 = buildGrassField(3);
+
+    this.cyStone = buildCyStone();
+    this.cyStoneGrass = buildCyStoneGrass();
+    this.doorWear = paintDoorWear();
+    this.doorIvy = buildDoorIvy();
+    this.doorRubble = buildDoorRubble();
   }
 
   // === STUDENT TODO 3 (AP CSA Unit 2: Loops & Unit 3: Method Calls) ===
@@ -271,7 +289,7 @@ class Room2_StudentTemplate {
     // carries works 1 + 2, the short North-West wall carries work 3 beside
     // the exit door; a third wall on the East side holds qxy's placeholder.
     drawWhiteWall(-479.0f, 15.0f, 26.0f, 750.0f);
-    drawWhiteWall(-265.0f, -579.0f, 220.0f, 26.0f);
+    drawWhiteWall(-265.0f, -579.0f, 300.0f, 26.0f);
     drawWhiteWall(479.0f, 0.0f, 26.0f, 400.0f);
 
     // Display all 4 Paintings, each in the frame the art team asked for
@@ -281,14 +299,9 @@ class Room2_StudentTemplate {
     drawAcrylicFrame(engine, this.northLeftPainting, this.northLeftPlaque, -50.0f, 164.0f, 200.0f);
     drawMuseumFrame(engine, this.eastPainting, this.eastPlaque, -50.0f, 270.0f, 180.0f);
 
-    // Display both 3D Floor Statues
-    // cy's scanned glass sculpture has a dark blue texture; a soft glow keeps
-    // it readable under the high sun (same idea as the white walls).
-    if (this.westFloorStatue != null) {
-      emissive(42, 48, 56);
-      this.westFloorStatue.display(engine);
-      emissive(0, 0, 0);
-    }
+    // Display both 3D Floor Statues: cy's on its water stone (drawn by this
+    // Room), qxy's placeholder on the engine's standard block pedestal
+    drawCyStatue(engine);
     if (this.eastFloorStatue != null) {
       this.eastFloorStatue.display(engine);
     }
@@ -296,59 +309,125 @@ class Room2_StudentTemplate {
 
   // The exit (future Room 3 connection) is a freestanding door: just a frame
   // and the door itself standing in the meadow, with no wall around it
-  // (art team request). It stays inside z >= -600, out of Room 3's space.
+  // (art team request). Style from the art team's reference picture: an old
+  // white six-panel door with peeling paint, ivy hanging from the frame and
+  // pieces of a broken white brick wall at its foot. Everything stays inside
+  // z >= -600, out of Room 3's space.
   public void drawNorthClosedWall(GalleryEngine engine) {
     float doorZ = -593.0f;
     noStroke();
 
-    // Stone threshold
-    fill(176, 172, 162);
+    // Worn stone threshold
+    fill(170, 166, 156);
     pushMatrix();
     translate(0, 128.0f, doorZ);
     box(150, 4, 22);
     popMatrix();
 
-    // White frame: two posts and a top beam (self-glow like the walls)
-    emissive(110, 108, 104);
-    fill(240, 238, 232);
-    pushMatrix();
-    translate(-62.0f, 8.0f, doorZ);
-    box(12, 244, 12);
-    popMatrix();
-    pushMatrix();
-    translate(62.0f, 8.0f, doorZ);
-    box(12, 244, 12);
-    popMatrix();
+    // White frame: two posts and a head piece (self-glow like the walls)
+    emissive(104, 102, 98);
+    fill(236, 234, 226);
+    for (int side = -1; side <= 1; side += 2) {
+      pushMatrix();
+      translate(side * 62.0f, 8.0f, doorZ);
+      box(12, 244, 12);
+      popMatrix();
+    }
     pushMatrix();
     translate(0, -110.0f, doorZ);
-    box(136, 12, 12);
+    box(140, 12, 14);
     popMatrix();
-    emissive(0, 0, 0);
 
-    // Wooden door leaf with two raised panels on each face
-    fill(164, 118, 74);
+    // Door leaf
+    fill(238, 236, 228);
     pushMatrix();
     translate(0, 14.0f, doorZ);
     box(112, 232, 4);
     popMatrix();
-    fill(140, 98, 60);
+
+    // Six raised panels on each face (2 columns x 3 rows): a slightly darker
+    // sunken border with a brighter raised field inside it.
     for (int face = -1; face <= 1; face += 2) {
+      for (int col = -1; col <= 1; col += 2) {
+        for (int row = 0; row < 3; row++) {
+          float panelY;
+          float panelH;
+          if (row == 0) {
+            panelY = -70.0f;
+            panelH = 40.0f;
+          } else if (row == 1) {
+            panelY = 6.0f;
+            panelH = 92.0f;
+          } else {
+            panelY = 89.0f;
+            panelH = 50.0f;
+          }
+          fill(214, 212, 204);
+          pushMatrix();
+          translate(col * 24.5f, panelY, doorZ + face * 2.5f);
+          box(39, panelH, 1.0f);
+          popMatrix();
+          fill(242, 240, 234);
+          pushMatrix();
+          translate(col * 24.5f, panelY, doorZ + face * 3.3f);
+          box(31, panelH - 8.0f, 1.0f);
+          popMatrix();
+        }
+      }
+    }
+    emissive(0, 0, 0);
+
+    // Three dark iron hinges on the right edge
+    fill(70, 64, 58);
+    for (int h = 0; h < 3; h++) {
       pushMatrix();
-      translate(0, -44.0f, doorZ + face * 2.6f);
-      box(84, 96, 1.2f);
-      popMatrix();
-      pushMatrix();
-      translate(0, 76.0f, doorZ + face * 2.6f);
-      box(84, 84, 1.2f);
+      translate(56.5f, -80.0f + 90.0f * h, doorZ);
+      box(4, 14, 6);
       popMatrix();
     }
 
-    // Brass knob on both sides
-    fill(214, 178, 90);
-    pushMatrix();
-    translate(42.0f, 18.0f, doorZ);
-    box(7, 7, 14);
-    popMatrix();
+    // Round brass knob on the left, on both faces
+    fill(196, 160, 82);
+    for (int face = -1; face <= 1; face += 2) {
+      pushMatrix();
+      translate(-44.0f, 18.0f, doorZ + face * 2.7f);
+      box(8, 20, 1.4f);
+      popMatrix();
+      pushMatrix();
+      translate(-44.0f, 18.0f, doorZ + face * 7.0f);
+      sphereDetail(10);
+      sphere(4.2f);
+      popMatrix();
+      pushMatrix();
+      translate(-44.0f, 18.0f, doorZ + face * 4.6f);
+      box(2.4f, 2.4f, 3.6f);
+      popMatrix();
+    }
+
+    // Peeling paint, rust streaks and grime: a transparent painted overlay
+    // laid over the leaf and the frame (unlit, so the worn colors stay true)
+    noLights();
+    tint(236, 232, 224);
+    for (int face = -1; face <= 1; face += 2) {
+      drawWearQuad(0.0f, 14.0f, doorZ + face * 3.95f, 112.0f, 232.0f, 0.0f, 1.0f, 0.0f, 1.0f);
+      drawWearQuad(-62.0f, 8.0f, doorZ + face * 6.05f, 12.0f, 244.0f, 0.02f, 0.13f, 0.0f, 1.0f);
+      drawWearQuad(62.0f, 8.0f, doorZ + face * 6.05f, 12.0f, 244.0f, 0.86f, 0.97f, 0.0f, 1.0f);
+      drawWearQuad(0.0f, -110.0f, doorZ + face * 7.05f, 140.0f, 12.0f, 0.0f, 1.0f, 0.30f, 0.36f);
+    }
+    noTint();
+
+    // Ivy (flat painted leaves, same look as the grass) and the rubble
+    if (this.shaderReady) {
+      this.roomLight.display(engine);
+      shader(this.toonShader);
+      this.toonShader.set("uMode", 0);
+      shape(this.doorIvy);
+      resetShader();
+    } else {
+      shape(this.doorIvy);
+      this.roomLight.display(engine);
+    }
+    shape(this.doorRubble);
   }
 
   // === STUDENT TODO 4 (AP CSA Unit 2: Selection if / else if / else) ===
@@ -467,7 +546,7 @@ class Room2_StudentTemplate {
   private float screenDistance(float x, float z) {
     float west = dist(0.0f, 0.0f, Math.max(0.0f, x + 466.0f), Math.max(0.0f, Math.abs(z - 15.0f) - 375.0f));
     float east = dist(0.0f, 0.0f, Math.max(0.0f, 466.0f - x), Math.max(0.0f, Math.abs(z) - 200.0f));
-    float northWest = dist(0.0f, 0.0f, Math.max(0.0f, Math.abs(x + 265.0f) - 110.0f), Math.max(0.0f, z + 566.0f));
+    float northWest = dist(0.0f, 0.0f, Math.max(0.0f, Math.abs(x + 265.0f) - 150.0f), Math.max(0.0f, z + 566.0f));
     return Math.min(west, Math.min(east, northWest));
   }
 
@@ -1520,7 +1599,9 @@ class Room2_StudentTemplate {
         float x = constrain(-497.0f + gx * 7.0f + (hash01(gx, gz) - 0.5f) * 6.0f, -498.0f, 498.0f);
         float z = constrain(-597.0f + gz * 7.0f + (hash01(gz + 71, gx + 13) - 0.5f) * 6.0f, -598.0f, 598.0f);
         boolean onStone = onSteppingStone(x, z);
-        boolean onPedestal = dist(x, z, -180.0f, 0.0f) < 46.0f || dist(x, z, 180.0f, 0.0f) < 46.0f;
+        float stoneDx = (x + 180.0f) / 36.0f;
+        float stoneDz = z / 28.0f;
+        boolean onPedestal = stoneDx * stoneDx + stoneDz * stoneDz < 1.0f || dist(x, z, 180.0f, 0.0f) < 46.0f;
         boolean onDoorSill = Math.abs(x) < 100.0f && Math.abs(z) > 560.0f;
         if (windBand(x, z) == band && !onStone && !onPedestal && !onDoorSill) {
           addTuft(s, x, z, gx, gz);
@@ -2371,6 +2452,562 @@ class Room2_StudentTemplate {
     box(1.6f, plateH, edgeDepth);
     popMatrix();
     popMatrix();
+  }
+
+  // ---- cy's sculpture on a water stone (cy's sketch, 2026-12-10) ---------
+
+  // cy's sculpture stands on a rough dark stone whose flat top holds still
+  // water with rain-drop ripples (reference photos), with grass at its foot.
+  // The Room draws it itself, like the paintings, so the engine's block
+  // pedestal and gold plate are not used. If the model file is missing,
+  // the engine's default statue and pedestal are drawn instead.
+  private void drawCyStatue(GalleryEngine engine) {
+    Statue cy = this.westFloorStatue;
+    if (cy == null) {
+      return;
+    }
+    PShape model = cy.getObjModel();
+    if (model == null) {
+      cy.display(engine);
+      return;
+    }
+    float time = millis() / 1000.0f;
+
+    pushMatrix();
+    translate(cy.getX(), 0, cy.getZ());
+    noStroke();
+    shape(this.cyStone);
+    drawStoneWater(engine, time);
+
+    // The sculpture, 22% larger than the engine's standard 115-unit size
+    // ("make it a bit bigger"); still at 139 units wide its ends stay inside
+    // the pedestal collision circle (radius 72). Its base sits 3 units under
+    // the water, so the forms rise out of it.
+    float grow = 1.22f;
+    float sc = cy.getModelScale() * grow;
+    float spin = radians((time * cy.getRotatingSpeed()) % 360.0f);
+    pushMatrix();
+    translate(0, this.cyStoneTop + 3.0f - cy.getModelHalfHeight() * grow, 0);
+    rotateY(spin);
+    scale(sc, -sc, sc);
+    translate(-cy.getModelCenterX(), -cy.getModelCenterY(), -cy.getModelCenterZ());
+    // The scan texture is dark blue; a soft glow keeps it readable under the high sun
+    fill(255);
+    emissive(42, 48, 56);
+    shape(model);
+    emissive(0, 0, 0);
+    popMatrix();
+
+    // Small slanted labels on dark metal stakes in front of and behind the stone
+    for (int side = -1; side <= 1; side += 2) {
+      pushMatrix();
+      translate(0, 0, side * 56.0f);
+      if (side < 0) {
+        rotateY(PI);
+      }
+      fill(52, 50, 48);
+      pushMatrix();
+      translate(0, 121.0f, 0);
+      box(4, 18, 4);
+      popMatrix();
+      translate(0, 108.0f, 0);
+      rotateX(0.6f);
+      fill(46, 44, 42);
+      box(54, 18, 2);
+      engine.drawTexturedQuad(cy.getPlaqueImage(), 0, 0, 1.2f, 48, 13, 0);
+      popMatrix();
+    }
+    popMatrix();
+
+    // Grass at the foot of the stone (world coordinates)
+    if (this.shaderReady) {
+      shader(this.toonShader);
+      this.toonShader.set("uMode", 0);
+      shape(this.cyStoneGrass);
+      resetShader();
+    } else {
+      noLights();
+      shape(this.cyStoneGrass);
+      this.roomLight.display(engine);
+    }
+  }
+
+  // Outline of the stone seen from above (1 = average): a lumpy oval.
+  private float stoneOutline(float angle) {
+    return 1.0f + 0.07f * (float) Math.sin(3.0f * angle + 1.3f)
+                + 0.04f * (float) Math.sin(5.0f * angle + 0.4f)
+                + 0.02f * (float) Math.sin(7.0f * angle + 2.1f);
+  }
+
+  // Width from the foot (t = 0) to the top (t = 1): wider at the top
+  // ("upper wide, lower narrow" in cy's sketch).
+  private float stoneTaper(float t) {
+    return 0.62f + 0.38f * (float) Math.pow(t, 0.8);
+  }
+
+  // Corner (level j, step k) of the stone. The top ring is smooth so the
+  // water meets it cleanly; the other rings are chiselled (hash) and each
+  // level is pushed a little sideways, so the body is lumpy, not a barrel.
+  private float stoneRadius(int j, int k, int levels, int segs) {
+    float chisel = 0.0f;
+    if (j < levels) {
+      chisel = 0.14f * (hash01(j * 37 + (k % segs), 311) - 0.5f);
+    }
+    return stoneOutline(stoneAngle(j, k, levels, segs)) * stoneTaper((float) j / levels) * (1.0f + chisel);
+  }
+
+  private float stoneAngle(int j, int k, int levels, int segs) {
+    float angle = TWO_PI * k / segs;
+    if (j > 0 && j < levels) {
+      angle = angle + 0.09f * (hash01(j * 53 + (k % segs), 313) - 0.5f);
+    }
+    return angle;
+  }
+
+  private float stoneShift(int j, int levels) {
+    return 4.0f * (float) Math.sin(j * 1.9f + 0.5f) * (1.0f - (float) j / levels);
+  }
+
+  private float stoneX(int j, int k, int levels, int segs) {
+    return stoneRadius(j, k, levels, segs) * 58.0f * (float) Math.cos(stoneAngle(j, k, levels, segs))
+         + stoneShift(j, levels);
+  }
+
+  private float stoneZ(int j, int k, int levels, int segs) {
+    return stoneRadius(j, k, levels, segs) * 46.0f * (float) Math.sin(stoneAngle(j, k, levels, segs))
+         + stoneShift(j + 3, levels + 3) * 0.7f;
+  }
+
+  // Dark granite color at a point: soft lighter / greenish patches and fine
+  // grain, darker (damp) toward the ground.
+  private int stoneColor(float x, float y, float z) {
+    float patch = valueNoise(x / 16.0f + z / 23.0f + 40.0f, y / 14.0f + 40.0f, 331);
+    float grain = valueNoise(x / 3.0f + z / 4.0f + 60.0f, y / 3.0f + 60.0f, 332);
+    float g = (46.0f + 30.0f * patch + 14.0f * grain) * (0.8f + 0.2f * smooth01(133.0f, this.cyStoneTop, y));
+    float moss = smooth01(0.62f, 0.9f, valueNoise(x / 20.0f + 80.0f, z / 20.0f + y / 30.0f + 80.0f, 333));
+    return lerpColor(color(g, g + 2, g + 5), color(g + 4, g + 14, g - 2), moss * 0.7f);
+  }
+
+  // From y = 133 (just under the ground) up to the top rim, with uneven steps.
+  private float stoneY(int j, int k, int levels, int segs) {
+    float y = 133.0f - (133.0f - this.cyStoneTop) * j / levels;
+    if (j > 0 && j < levels) {
+      y = y + 4.0f * (hash01(j * 41 + (k % segs), 312) - 0.5f);
+    }
+    return y;
+  }
+
+  // The stone body: 9 rings of 28 flat faces in dark granite. Built once.
+  private PShape buildCyStone() {
+    int levels = 9;
+    int segs = 28;
+    PShape s = createShape();
+    s.beginShape(QUADS);
+    s.noStroke();
+    s.emissive(color(38, 39, 40));
+    for (int j = 0; j < levels; j++) {
+      for (int k = 0; k < segs; k++) {
+        float x0 = stoneX(j, k, levels, segs);
+        float y0 = stoneY(j, k, levels, segs);
+        float z0 = stoneZ(j, k, levels, segs);
+        float x1 = stoneX(j + 1, k, levels, segs);
+        float y1 = stoneY(j + 1, k, levels, segs);
+        float z1 = stoneZ(j + 1, k, levels, segs);
+        float x2 = stoneX(j + 1, k + 1, levels, segs);
+        float y2 = stoneY(j + 1, k + 1, levels, segs);
+        float z2 = stoneZ(j + 1, k + 1, levels, segs);
+        float x3 = stoneX(j, k + 1, levels, segs);
+        float y3 = stoneY(j, k + 1, levels, segs);
+        float z3 = stoneZ(j, k + 1, levels, segs);
+
+        // Face normal = (up edge) x (around edge), turned to point outward
+        float ax = x1 - x0;
+        float ay = y1 - y0;
+        float az = z1 - z0;
+        float bx = x3 - x0;
+        float by = y3 - y0;
+        float bz = z3 - z0;
+        float nx = ay * bz - az * by;
+        float ny = az * bx - ax * bz;
+        float nz = ax * by - ay * bx;
+        if (nx * x0 + nz * z0 < 0.0f) {
+          nx = -nx;
+          ny = -ny;
+          nz = -nz;
+        }
+        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len > 0.0f) {
+          s.normal(nx / len, ny / len, nz / len);
+        }
+
+        s.fill(stoneColor(x0, y0, z0));
+        s.vertex(x0, y0, z0);
+        s.fill(stoneColor(x1, y1, z1));
+        s.vertex(x1, y1, z1);
+        s.fill(stoneColor(x2, y2, z2));
+        s.vertex(x2, y2, z2);
+        s.fill(stoneColor(x3, y3, z3));
+        s.vertex(x3, y3, z3);
+      }
+    }
+    s.endShape();
+    return s;
+  }
+
+  // A ring of taller tufts leaning out from the stone's foot.
+  private PShape buildCyStoneGrass() {
+    PShape s = createShape();
+    s.beginShape(QUADS);
+    s.noStroke();
+    for (int i = 0; i < 46; i++) {
+      float a = TWO_PI * i / 46 + 0.1f * hash01(i, 301);
+      float foot = stoneOutline(a) * stoneTaper(0.0f) * (1.0f + 0.12f * hash01(i, 302));
+      float x = -180.0f + foot * 58.0f * (float) Math.cos(a);
+      float z = foot * 46.0f * (float) Math.sin(a);
+      int rootC = groundPaint(x, z);
+      int tipC = lerpColor(scaleColor(meadowColor(x, z), 1.05f), color(190, 180, 114), 0.1f + 0.2f * hash01(i, 305));
+      int midC = lerpColor(rootC, tipC, 0.45f);
+      float baseY = groundY(x, z) - 0.7f - meadowBump(x, z);
+      for (int b = 0; b < 3; b++) {
+        float height = 12.0f + 12.0f * hash01(i * 3 + b, 303);
+        float out = a + (hash01(i * 3 + b, 304) - 0.5f) * 1.2f;
+        float lean = height * 0.35f;
+        float leanX = (float) Math.cos(out) * lean;
+        float leanZ = (float) Math.sin(out) * lean;
+        float width = 3.2f + 1.4f * hash01(i * 3 + b, 306);
+        addBlade(s, x + (float) Math.cos(out) * 1.5f, z + (float) Math.sin(out) * 1.5f, baseY, height, width,
+                 (float) Math.atan2(leanZ, leanX) + HALF_PI, leanX, leanZ, rootC, midC, tipC);
+      }
+    }
+    s.endShape();
+    return s;
+  }
+
+  // Height of the water surface (units up) at (x, z): three rain drops that
+  // fall again and again, each sending a ring out from its spot, plus gentle
+  // rings that keep spreading from the same spots.
+  private float waterRipple(float x, float z, float time) {
+    float sum = 0.0f;
+    for (int d = 0; d < 3; d++) {
+      float cx;
+      float cz;
+      float period;
+      if (d == 0) {
+        cx = -24.0f;
+        cz = -10.0f;
+        period = 3.4f;
+      } else if (d == 1) {
+        cx = 18.0f;
+        cz = 14.0f;
+        period = 4.1f;
+      } else {
+        cx = 34.0f;
+        cz = -18.0f;
+        period = 2.9f;
+      }
+      float distance = dist(x, z, cx, cz);
+      float age = (time + d * 1.3f) % period;
+      float band = distance - 10.0f * age;
+      float fade = 1.0f - age / period;
+      sum += fade * (float) Math.exp(-band * band / 80.0f) * (float) Math.cos(band * 0.9f);
+      sum += 0.5f * (float) Math.cos(distance * 0.75f - time * 2.0f) * (float) Math.exp(-distance / 24.0f);
+    }
+    return sum;
+  }
+
+  // The water on top of the stone: a round mesh (22 rings x 56 steps) that
+  // moves with the ripples. Colors are worked out here (unlit): dark water
+  // that reflects the sky on one side, bright glints on ripple slopes that
+  // face the light, dark troughs on the other side.
+  private void drawStoneWater(GalleryEngine engine, float time) {
+    noLights();
+    noStroke();
+    beginShape(QUADS);
+    for (int j = 0; j < 22; j++) {
+      for (int k = 0; k < 56; k++) {
+        addWaterVertex(j, k, time);
+        addWaterVertex(j + 1, k, time);
+        addWaterVertex(j + 1, k + 1, time);
+        addWaterVertex(j, k + 1, time);
+      }
+    }
+    endShape();
+    this.roomLight.display(engine);
+
+    // A few drops resting on the water
+    fill(22, 28, 36);
+    sphereDetail(8);
+    for (int d = 0; d < 3; d++) {
+      pushMatrix();
+      translate(-34.0f + 30.0f * d, this.cyStoneTop - 0.8f, 20.0f - 16.0f * d);
+      scale(1.0f, 0.45f, 1.0f);
+      sphere(2.4f + 0.8f * d);
+      popMatrix();
+    }
+  }
+
+  private void addWaterVertex(int j, int k, float time) {
+    float angle = TWO_PI * k / 56;
+    float edge = 0.985f * stoneOutline(angle) * stoneTaper(1.0f) * j / 22.0f;
+    float x = edge * 58.0f * (float) Math.cos(angle);
+    float z = edge * 46.0f * (float) Math.sin(angle);
+    float h = waterRipple(x, z, time);
+    float slopeX = (waterRipple(x + 1.0f, z, time) - waterRipple(x - 1.0f, z, time)) * 0.5f;
+    float slopeZ = (waterRipple(x, z + 1.0f, time) - waterRipple(x, z - 1.0f, time)) * 0.5f;
+    // > 0 where the ripple slope faces the light (from the South-West)
+    float facing = slopeX * 0.5f - slopeZ * 0.85f;
+
+    float skySide = smooth01(-0.6f, 0.9f, (x / 58.0f) * 0.7f + (z / 46.0f) * 0.5f);
+    int c = lerpColor(color(16, 20, 28), color(86, 104, 124), skySide);
+    if (facing > 0.0f) {
+      c = lerpColor(c, color(222, 232, 240), constrain(facing * 2.2f, 0.0f, 1.0f));
+    } else {
+      c = lerpColor(c, color(6, 8, 10), constrain(-facing * 1.2f, 0.0f, 1.0f));
+    }
+    fill(c);
+    vertex(x, this.cyStoneTop - 0.3f - h * 0.5f, z);
+  }
+
+  // ---- Weathered exit door (art team reference, 2026-12-10) ---------------
+
+  // Transparent overlay for the door: patches where the white paint has
+  // peeled off (bare yellow-brown wood with a darker torn edge), thin rust
+  // streaks running down, and grime toward the bottom. Painted once.
+  private PImage paintDoorWear() {
+    // 3 pixels per door unit (336 x 696) so the torn edges stay crisp
+    int w = 336;
+    int h = 696;
+    PImage img = createImage(w, h, ARGB);
+    for (int py = 0; py < h; py++) {
+      for (int px = 0; px < w; px++) {
+        float u = px / 3.0f;
+        float v = py / 3.0f;
+        float peel = valueNoise(u / 7.0f + 3.0f, v / 10.0f + 5.0f, 201) * 0.6f
+                   + valueNoise(u / 2.6f + 1.0f, v / 3.2f + 2.0f, 202) * 0.4f;
+        // more wear near the edges and the bottom, where hands and rain hit
+        float wear = Math.max(smooth01(36.0f, 56.0f, Math.abs(u - 56.0f)), smooth01(160.0f, 232.0f, v));
+        float p = peel + 0.22f * wear - 0.11f;
+        float streak = valueNoise(u / 2.0f + 9.0f, v / 46.0f, 203);
+        float grime = smooth01(170.0f, 232.0f, v) * 0.3f;
+        float stain = Math.max(smooth01(0.80f, 0.95f, streak) * 0.3f, grime);
+        int c;
+        if (p > 0.70f) {
+          c = lerpColor(color(198, 156, 96), color(176, 128, 74), valueNoise(u, v, 204));
+        } else if (p > 0.665f) {
+          c = color(128, 96, 60, 220);
+        } else if (stain > 0.02f) {
+          c = color(160, 134, 96, stain * 255.0f);
+        } else {
+          c = color(160, 134, 96, 0);
+        }
+        img.set(px, py, c);
+      }
+    }
+    return img;
+  }
+
+  // One flat piece of the wear overlay (part of the texture from u0..u1, v0..v1).
+  private void drawWearQuad(float cx, float cy, float z, float w, float h, float u0, float u1, float v0, float v1) {
+    beginShape(QUADS);
+    texture(this.doorWear);
+    normal(0, 0, 1);
+    vertex(cx - w * 0.5f, cy - h * 0.5f, z, u0, v0);
+    vertex(cx + w * 0.5f, cy - h * 0.5f, z, u1, v0);
+    vertex(cx + w * 0.5f, cy + h * 0.5f, z, u1, v1);
+    vertex(cx - w * 0.5f, cy + h * 0.5f, z, u0, v1);
+    endShape();
+  }
+
+  // Ivy on the door frame: a vine along the top that hangs down the right
+  // post, a short one hanging from the middle of the top, and one climbing
+  // the left post from the ground. Leaves on the front (room side). Built once.
+  private PShape buildDoorIvy() {
+    PShape s = createShape();
+    s.beginShape(QUADS);
+    s.noStroke();
+    float front = -593.0f + 7.0f;
+    addVine(s, 4.0f, -117.0f, 66.0f, -117.0f, front + 1.0f, 1, 14);
+    addVine(s, 64.0f, -116.0f, 60.0f, 26.0f, front, 2, 30);
+    addVine(s, 34.0f, -114.0f, 30.0f, -64.0f, front + 0.5f, 3, 11);
+    addVine(s, -64.0f, 130.0f, -60.0f, 44.0f, front, 4, 18);
+    addVine(s, -58.0f, 130.0f, -38.0f, 92.0f, front + 1.5f, 5, 8);
+    s.endShape();
+    return s;
+  }
+
+  // A wobbly stem from (x1, y1) to (x2, y2) with `leaves` leaves on
+  // alternating sides, getting smaller toward the end.
+  private void addVine(PShape s, float x1, float y1, float x2, float y2, float z, int seed, int leaves) {
+    float prevX = x1;
+    float prevY = y1;
+    for (int i = 1; i <= 16; i++) {
+      float t = i / 16.0f;
+      float x = lerp(x1, x2, t) + 3.0f * (float) Math.sin(t * 9.0f + seed);
+      float y = lerp(y1, y2, t) + 2.0f * (float) Math.sin(t * 7.0f + seed * 2.0f);
+      float dx = x - prevX;
+      float dy = y - prevY;
+      float len = Math.max(0.001f, (float) Math.sqrt(dx * dx + dy * dy));
+      float px = -dy / len * 0.7f;
+      float py = dx / len * 0.7f;
+      s.fill(color(86, 92, 50));
+      s.normal(0, 0, 1);
+      s.vertex(prevX - px, prevY - py, z - 0.2f);
+      s.vertex(prevX + px, prevY + py, z - 0.2f);
+      s.vertex(x + px, y + py, z - 0.2f);
+      s.vertex(x - px, y - py, z - 0.2f);
+      prevX = x;
+      prevY = y;
+    }
+    for (int n = 0; n < leaves; n++) {
+      float t = (n + 0.5f) / leaves;
+      float x = lerp(x1, x2, t) + 3.0f * (float) Math.sin(t * 9.0f + seed);
+      float y = lerp(y1, y2, t) + 2.0f * (float) Math.sin(t * 7.0f + seed * 2.0f);
+      float side = 1.0f;
+      if (n % 2 == 1) {
+        side = -1.0f;
+      }
+      float size = (7.0f - 3.0f * t) * (0.8f + 0.4f * hash01(seed * 50 + n, 401));
+      float angle = (float) Math.atan2(y2 - y1, x2 - x1) + side * (0.9f + 0.6f * hash01(seed * 50 + n, 402));
+      int dark = lerpColor(color(52, 104, 40), color(92, 140, 54), hash01(seed * 50 + n, 403));
+      int light = lerpColor(dark, color(170, 196, 92), 0.35f + 0.3f * hash01(seed * 50 + n, 404));
+      addIvyLeaf(s, x, y, z + 0.6f * hash01(seed * 50 + n, 405), size, angle, dark, light);
+    }
+  }
+
+  // One ivy leaf: a pointed diamond, darker on one half, lighter on the other.
+  private void addIvyLeaf(PShape s, float x, float y, float z, float size, float angle, int dark, int light) {
+    float ca = (float) Math.cos(angle);
+    float sa = (float) Math.sin(angle);
+    s.normal(0, 0, 1);
+    s.fill(dark);
+    s.vertex(x, y, z);
+    s.vertex(x + ca * size * 0.45f - sa * size * 0.42f, y + sa * size * 0.45f + ca * size * 0.42f, z);
+    s.fill(light);
+    s.vertex(x + ca * size, y + sa * size, z);
+    s.vertex(x + ca * size * 0.45f + sa * size * 0.42f, y + sa * size * 0.45f - ca * size * 0.42f, z);
+  }
+
+  // Broken white wall at the door's foot (reference: bricks beside the lone
+  // door, "a few pieces of white wall"): a crumbled stub of brick courses with
+  // white plaster still on its front left of the door, and loose bricks and
+  // plaster chunks on both sides. Built once.
+  private PShape buildDoorRubble() {
+    PShape s = createShape();
+    s.beginShape(QUADS);
+    s.noStroke();
+    s.emissive(color(40, 38, 36));
+    float doorZ = -593.0f;
+
+    // Crumbled stub: 4 courses, fewer bricks higher up (broken top)
+    for (int course = 0; course < 4; course++) {
+      int count = 3 - course / 2;
+      for (int i = 0; i < count; i++) {
+        if (hash01(course * 7 + i, 411) > 0.15f) {
+          float x = -114.0f + i * 19.0f + (course % 2) * 9.5f;
+          float y = 127.0f - course * 6.4f;
+          int brick = lerpColor(color(150, 66, 46), color(184, 96, 64), hash01(course * 7 + i, 412));
+          addShapeBox(s, x, y, doorZ + 11.0f, 18.0f, 6.0f, 9.0f, 0.06f * (hash01(course, i) - 0.5f), 0.0f, brick);
+        }
+      }
+    }
+    // White plaster still stuck to the stub's front, and its broken top piece
+    addShapeBox(s, -104.0f, 122.5f, doorZ + 16.4f, 26.0f, 15.0f, 2.0f, 0.0f, 0.04f, color(232, 230, 222));
+    addShapeBox(s, -84.0f, 125.0f, doorZ + 16.2f, 12.0f, 9.0f, 1.6f, 0.0f, -0.12f, color(226, 224, 216));
+
+    // Loose pieces on the ground: bricks (reddish) and plaster chunks (white)
+    for (int k = 0; k < 12; k++) {
+      float x;
+      float z;
+      if (k < 8) {
+        x = -122.0f + 52.0f * hash01(k, 421);
+        z = doorZ + 22.0f + 16.0f * hash01(k, 422);
+      } else {
+        x = 74.0f + 26.0f * hash01(k, 421);
+        z = doorZ + 9.0f + 22.0f * hash01(k, 422);
+      }
+      float yaw = TWO_PI * hash01(k, 423);
+      float tilt = 0.16f * (hash01(k, 424) - 0.5f);
+      if (k % 3 == 0) {
+        float w = 8.0f + 8.0f * hash01(k, 425);
+        addShapeBox(s, x, 128.0f, z, w, 3.5f, w * 0.7f, yaw, tilt, color(230, 228, 220));
+      } else {
+        int brick = lerpColor(color(146, 64, 46), color(180, 94, 62), hash01(k, 426));
+        addShapeBox(s, x, 127.0f, z, 18.0f, 6.0f, 9.0f, yaw, tilt, brick);
+      }
+    }
+    s.endShape();
+    return s;
+  }
+
+  // Adds a box (sizes sx, sy, sz) to a QUADS shape, tilted by `tilt` around
+  // its front-back axis, then turned by `yaw` around the vertical axis.
+  private void addShapeBox(PShape s, float cx, float cy, float cz, float sx, float sy, float sz,
+                           float yaw, float tilt, int c) {
+    s.fill(c);
+    for (int face = 0; face < 6; face++) {
+      float nx = 0.0f;
+      float ny = 0.0f;
+      float nz = 0.0f;
+      if (face == 0) {
+        nx = 1.0f;
+      } else if (face == 1) {
+        nx = -1.0f;
+      } else if (face == 2) {
+        ny = 1.0f;
+      } else if (face == 3) {
+        ny = -1.0f;
+      } else if (face == 4) {
+        nz = 1.0f;
+      } else {
+        nz = -1.0f;
+      }
+      // two directions along the face
+      float ux = 0.0f;
+      float uy = 0.0f;
+      float vx = 0.0f;
+      float vy = 0.0f;
+      float vz = 0.0f;
+      if (nx != 0.0f) {
+        uy = 1.0f;
+        vz = 1.0f;
+      } else if (ny != 0.0f) {
+        ux = 1.0f;
+        vz = 1.0f;
+      } else {
+        ux = 1.0f;
+        vy = 1.0f;
+      }
+      s.normal(turnX(nx, ny, nz, yaw, tilt), turnY(nx, ny, tilt), turnZ(nx, ny, nz, yaw, tilt));
+      for (int corner = 0; corner < 4; corner++) {
+        float su = 1.0f;
+        if (corner == 0 || corner == 3) {
+          su = -1.0f;
+        }
+        float sv = 1.0f;
+        if (corner < 2) {
+          sv = -1.0f;
+        }
+        float lx = (nx + su * ux + sv * vx) * sx * 0.5f;
+        float ly = (ny + su * uy + sv * vy) * sy * 0.5f;
+        float lz = (nz + sv * vz) * sz * 0.5f;
+        s.vertex(cx + turnX(lx, ly, lz, yaw, tilt), cy + turnY(lx, ly, tilt), cz + turnZ(lx, ly, lz, yaw, tilt));
+      }
+    }
+  }
+
+  // Turn a point (lx, ly, lz): first by `tilt` around Z, then by `yaw` around Y.
+  private float turnX(float lx, float ly, float lz, float yaw, float tilt) {
+    float x1 = lx * (float) Math.cos(tilt) - ly * (float) Math.sin(tilt);
+    return x1 * (float) Math.cos(yaw) + lz * (float) Math.sin(yaw);
+  }
+
+  private float turnY(float lx, float ly, float tilt) {
+    return lx * (float) Math.sin(tilt) + ly * (float) Math.cos(tilt);
+  }
+
+  private float turnZ(float lx, float ly, float lz, float yaw, float tilt) {
+    float x1 = lx * (float) Math.cos(tilt) - ly * (float) Math.sin(tilt);
+    return -x1 * (float) Math.sin(yaw) + lz * (float) Math.cos(yaw);
   }
 
   // ==========================================================================

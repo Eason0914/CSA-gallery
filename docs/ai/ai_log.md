@@ -509,3 +509,19 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: smooth normals added, texture 4096 → 2048 px, renamed into `data/new_gallery/cy_sculpture.*`; small emissive glow while drawing this statue.
   - **Rejected**: metallic / roughness maps (engine ignores them, +0.5 MB); copying the texture to `data/` root to silence the engine's missing-file message (breaks the team subfolder rule); brightening the texture file itself (would change cy's colors).
+
+---
+
+## Entry 28 — 2026-12-10 · Water Stone, Wider Wall III, Weathered Door
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"cy想要的门和雕塑台子参考，作品3（单独的那个）的白墙拓宽点。门参考铃芽之旅，门边有点砖块。仔细修改"* (with cy's sketch, 2 stone-with-water photos, an annotated screenshot and a door reference frame)
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: Room-drawn stone + animated water + foot grass, sculpture ×1.22 and still; wall III 300 wide; door with procedural peeling-paint overlay, ivy and brick/plaster rubble.
+  - **Rejected**: making the sculpture bigger than ×1.22 (its ends would leave the statue collision circle and the visitor could walk into it); an image file for the door wear (painted in code instead, no new assets); copying any element of the film's look beyond the general idea of a lone weathered door (kept to our own simple design).
