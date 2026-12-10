@@ -600,3 +600,26 @@
 
 **Accepted:** .obj FAIL threshold lowered from 20 MB to 5 MB in `tools/check_assets.py`, AGENTS.md and PROJECT_GUIDE.md, so one rule (5 MB) covers every art file. All current team files pass (largest 1.39 MB).
 **Rejected:** Raising the 2560 px image cap to the page's 4K hard cap: we stay at 2560 px because the engine subsamples anything larger anyway.
+
+## Entry 34 — 2026-12-10 · Sunset Fix, Denser Hill Grass, Wider Meadow, [V] Viewing
+
+| Date | Agent & Model | Task Goal |
+| :--- | :--- | :--- |
+| 2026-12-10 | Claude Code (`cc`), Claude Opus 5.5 | Fix glowing background grass / orange stones at sunset, denser hill grass, remove air walls, add one-key viewing |
+
+**Prompt summary:** Three messages from Eason (relaying the art team).
+
+<details><summary>Key prompts (verbatim)</summary>
+
+> 晚霞的时候背景的草会发荧光，石头变成橙色，土丘草给的密集一些，至少看起来跟展厅的差不多密
+
+> 空气墙能不能去掉？再加一个在画和雕塑旁边可以直接一键观赏，雕塑要360读移动镜头观看
+
+> 我不要晚霞的时候背景的草会发荧光，石头变成橙色！！！
+
+</details>
+
+**Skills / docs referenced:** Processing PShader rules (a LIGHT shader is replaced when lights are off), GalleryEngine camera fields (camX, camZ, yaw, pitch, camY are public; showToast), AGENTS.md §3.1 (canMoveTo compound booleans).
+
+**Accepted:** Hill grass density 2.5x at 51-56 fps. Root-cause fix for the sunset glow (lights on for the hill-grass shader draw) plus one shared dusk grade for grass, land and mountains; rocks stay gray. Wider walkable meadow East/West with solid walls and rocks. [V] viewing written inside the Room (reads Processing's key state, eases the engine's public camera fields), so the teacher files stay unchanged.
+**Rejected:** My first reading of the sunset message (add a fluorescent glow and orange stones): the art team meant those were bugs; reverted before commit. Removing the bounds completely: would let visitors walk into neighbour rooms or float over the valley, and the rubric requires a bounds check in canMoveTo.

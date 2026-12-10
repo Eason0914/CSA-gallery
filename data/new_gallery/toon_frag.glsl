@@ -52,9 +52,20 @@ void main() {
     col = mix(base, dusk, uSunset);
   }
 
-  if (uMode != 2) {
-    vec3 golden = col * vec3(1.06, 0.80, 0.72) + vec3(0.05, 0.0, 0.07);
-    col = mix(col, golden, uSunset);
+  if (uMode == 1) {
+    // Rocks: only a little dimmer at sunset, they keep their gray
+    // (art team 2026-12-10: stones must not turn orange)
+    col = mix(col, col * vec3(0.84, 0.82, 0.84), uSunset);
+  } else if (uMode != 2) {
+    // Grass and other painted (unlit) parts: dimmer, a little less colorful
+    // and only slightly warm, the same grade as the land in paint_frag.glsl,
+    // so at sunset the grass does not glow brighter than the ground it grows on
+    float lum = dot(col, vec3(0.30, 0.59, 0.11));
+    vec3 dusk = mix(col, vec3(lum), 0.3) * vec3(0.86, 0.72, 0.68) + vec3(0.02, 0.0, 0.03);
+    // far grass (on the hills) is painted pale by the haze: a bit darker
+    float far = smoothstep(550.0, 1400.0, length(vPos.xz));
+    dusk = dusk * mix(1.0, 0.9, far);
+    col = mix(col, dusk, uSunset);
   }
   gl_FragColor = vec4(col, vColor.a);
 }

@@ -93,6 +93,17 @@ class Room2_StudentTemplate {
   private boolean shaderReady;
   private float sunsetAmount;   // 0 = midday, 1 = full sunset
 
+  // One-key viewing (art team, 2026-12-10): press [V] near a work. A painting:
+  // the camera glides to a straight-on view. A sculpture: the camera circles
+  // it slowly (360 degrees). [V] again, or any walk key, ends the view.
+  // Which work is being viewed: 0 = none, 1-4 = the paintings (Work I, II,
+  // III, qxy East), 5 = cy's sculpture, 6 = qxy's sculpture
+  private int viewWork = 0;
+  private float orbitAngle = 0.0f;
+  private int lastViewMillis = 0;
+  private boolean vKeyWasDown = false;
+  private String lastViewHint = "";
+
   // === STUDENT TODO 2 (AP CSA Unit 3: Constructor & Overloading) ===
   // Overloaded 1-parameter constructor (required by teacher integration) chains via this(...)
   public Room2_StudentTemplate(GalleryEngine engine) {
@@ -258,6 +269,9 @@ class Room2_StudentTemplate {
 
   // === STUDENT TODO 3 (AP CSA Unit 2: Loops & Unit 3: Method Calls) ===
   public void display(GalleryEngine engine) {
+    // 0. One-key viewing: reads the [V] key and steers the camera (next frame)
+    updateViewing(engine);
+
     // 1. Daylight on, then the landscape (sky, mountains, valley, meadow, grass)
     if (this.roomLight != null) {
       this.roomLight.display(engine);
@@ -464,16 +478,175 @@ class Room2_StudentTemplate {
   }
 
   // === STUDENT TODO 5 (AP CSA Unit 2: Compound Booleans + Collision) ===
+  // The meadow has no walls, so the invisible edge is pushed out (art team,
+  // 2026-12-10: "remove the air walls"): besides the room itself, visitors may
+  // walk out East and West onto the meadow, up to 680 units from the centre,
+  // where the land is still flat (farther out it drops into the valley, and
+  // North/South are the neighbour rooms). The white gallery walls and the
+  // meadow rocks are now solid instead.
   public boolean canMoveTo(float nextX, float nextZ) {
     boolean insideEastWestWalls = (nextX > -445.0f && nextX < 445.0f);
     boolean insideNorthSouthWalls = (nextZ > -545.0f && nextZ < 545.0f);
     boolean inSouthDoorwayRecess = (nextX > -80.0f && nextX < 80.0f && nextZ >= 545.0f && nextZ < 585.0f);
+    boolean onMeadowEdge = Math.abs(nextX) >= 445.0f && Math.abs(nextX) < 640.0f
+                        && nextX * nextX + nextZ * nextZ < 680.0f * 680.0f;
 
-    boolean insideRoomOrDoor = (insideEastWestWalls && insideNorthSouthWalls) || inSouthDoorwayRecess;
+    boolean insideRoomOrDoor = (insideEastWestWalls && insideNorthSouthWalls) || inSouthDoorwayRecess || onMeadowEdge;
+    boolean hitsWall = insideBox(nextX, nextZ, -479.0f, 15.0f, 26.0f, 750.0f)
+                    || insideBox(nextX, nextZ, 479.0f, 0.0f, 26.0f, 400.0f);
+    boolean hitsRock = dist(nextX, nextZ, -466.0f, 40.0f) < 34.0f
+                    || dist(nextX, nextZ, 476.0f, 270.0f) < 34.0f
+                    || dist(nextX, nextZ, 470.0f, -420.0f) < 34.0f;
     boolean hitsStatue = (this.westFloorStatue != null && this.westFloorStatue.collidesWithVisitor(nextX, nextZ))
                       || (this.eastFloorStatue != null && this.eastFloorStatue.collidesWithVisitor(nextX, nextZ));
 
-    return insideRoomOrDoor && !hitsStatue;
+    return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsStatue;
+  }
+
+  // Is (x, z) on a wall of the given centre and size, plus 15 units so the
+  // camera never gets close enough to see through it?
+  private boolean insideBox(float x, float z, float centerX, float centerZ, float sizeX, float sizeZ) {
+    return Math.abs(x - centerX) < sizeX * 0.5f + 15.0f && Math.abs(z - centerZ) < sizeZ * 0.5f + 15.0f;
+  }
+
+  // ---- One-key viewing ([V]) -------------------------------------------------
+  // display() runs after the engine has placed the camera, so changes made here
+  // show from the next frame on (1/60 s later, not visible).
+  private void updateViewing(GalleryEngine engine) {
+    // Only in the visitor's own room (not when drawn as a neighbour)
+    boolean myRoom = Math.abs(modelX(0, 0, 0)) < 1.0f && Math.abs(modelZ(0, 0, 0)) < 1.0f;
+    boolean vDown = keyPressed && (key == 'v' || key == 'V');
+    boolean vTapped = vDown && !this.vKeyWasDown;
+    this.vKeyWasDown = vDown;
+    boolean walking = keyPressed && (key == 'w' || key == 'W' || key == 's' || key == 'S'
+                                     || key == 'a' || key == 'A' || key == 'd' || key == 'D'
+                                     || (key == CODED && (keyCode == UP || keyCode == DOWN)));
+    int now = millis();
+    float seconds = constrain((now - this.lastViewMillis) / 1000.0f, 0.0f, 0.1f);
+    this.lastViewMillis = now;
+
+    if (!myRoom) {
+      this.viewWork = 0;
+      return;
+    }
+    Statue nearStatue = getActiveStatue(engine.camX, engine.camZ);
+    Painting nearPainting = getActivePainting(engine.camX, engine.camZ);
+
+    if (this.viewWork != 0) {
+      // Stop on [V] or a walk key, but only where walking on is allowed
+      // (never inside a pedestal half-way through the glide)
+      if ((vTapped || walking) && canMoveTo(engine.camX, engine.camZ)) {
+        this.viewWork = 0;
+        engine.showToast("View ended", 60);
+      } else if (this.viewWork == 5) {
+        orbitStatue(engine, this.westFloorStatue, seconds);
+      } else if (this.viewWork == 6) {
+        orbitStatue(engine, this.eastFloorStatue, seconds);
+      } else {
+        glideToPainting(engine, this.viewWork);
+      }
+    } else if (vTapped && nearStatue != null) {
+      if (nearStatue == this.westFloorStatue) {
+        this.viewWork = 5;
+      } else {
+        this.viewWork = 6;
+      }
+      this.orbitAngle = (float) Math.atan2(engine.camZ - nearStatue.getZ(), engine.camX - nearStatue.getX());
+      engine.showToast("Viewing " + nearStatue.getTitle() + " - [V] or walk to stop", 150);
+    } else if (vTapped && nearPainting != null) {
+      if (nearPainting == this.westSouthPainting) {
+        this.viewWork = 1;
+      } else if (nearPainting == this.westPainting) {
+        this.viewWork = 2;
+      } else if (nearPainting == this.northLeftPainting) {
+        this.viewWork = 3;
+      } else {
+        this.viewWork = 4;
+      }
+      engine.showToast("Viewing " + nearPainting.getTitle() + " - [V] or walk to stop", 150);
+    } else {
+      // A short hint the first time the visitor comes near each work
+      String near = "";
+      if (nearStatue != null) {
+        near = nearStatue.getTitle();
+      } else if (nearPainting != null) {
+        near = nearPainting.getTitle();
+      }
+      if (near.length() > 0 && !near.equals(this.lastViewHint)) {
+        engine.showToast("Press [V] to view " + near, 110);
+      }
+      this.lastViewHint = near;
+    }
+  }
+
+  // Straight-on view of a painting: the camera stands in front of the centre
+  // of the work, far enough back that the whole frame fits the screen
+  // (the engine's lens shows 60 degrees from top to bottom).
+  // (heights y, widths w and heights h are the ones display() draws them with)
+  private void glideToPainting(GalleryEngine engine, int work) {
+    Painting p = this.westSouthPainting;
+    float y = -60.0f;
+    float w = 160.0f;
+    float h = 200.0f;
+    if (work == 2) {
+      p = this.westPainting;
+      w = 320.0f;
+      h = 196.0f;
+    } else if (work == 3) {
+      p = this.northLeftPainting;
+      y = -50.0f;
+      w = 164.0f;
+    } else if (work == 4) {
+      p = this.eastPainting;
+      y = -50.0f;
+      w = 270.0f;
+      h = 180.0f;
+    }
+    float halfLens = (float) Math.tan(PI / 6.0f);
+    float aspect = (float) width / (float) height;
+    float back = Math.max(h * 0.8f / halfLens, w * 0.75f / (halfLens * aspect));
+    float outX = 0.0f;
+    float outZ = 0.0f;
+    if (p.getWallSide().equals("WEST")) {
+      outX = 1.0f;
+    } else if (p.getWallSide().equals("EAST")) {
+      outX = -1.0f;
+    } else if (p.getWallSide().equals("NORTH")) {
+      outZ = 1.0f;
+    } else {
+      outZ = -1.0f;
+    }
+    float targetYaw = (float) Math.atan2(-outZ, -outX);
+    float targetPitch = (float) Math.atan2(y - engine.camY, back);
+    easeCamera(engine, p.getX() + outX * back, p.getZ() + outZ * back, targetYaw, targetPitch);
+  }
+
+  // 360-degree view of a sculpture: the camera circles it once every 24
+  // seconds, 175 units out (inside its 195-unit card zone, outside the
+  // 72-unit pedestal), always looking at the sculpture.
+  private void orbitStatue(GalleryEngine engine, Statue st, float seconds) {
+    this.orbitAngle = this.orbitAngle + TWO_PI * seconds / 24.0f;
+    float radius = 175.0f;
+    float targetX = st.getX() + radius * (float) Math.cos(this.orbitAngle);
+    float targetZ = st.getZ() + radius * (float) Math.sin(this.orbitAngle);
+    // cy's sculpture rises out of the water on its stone; others sit lower
+    float lookY = 0.0f;
+    if (st == this.westFloorStatue) {
+      lookY = this.cyStoneTop - 12.0f;
+    }
+    float targetYaw = (float) Math.atan2(st.getZ() - targetZ, st.getX() - targetX);
+    float targetPitch = (float) Math.atan2(lookY - engine.camY, radius);
+    easeCamera(engine, targetX, targetZ, targetYaw, targetPitch);
+  }
+
+  // Move the camera a small step (8%) toward the target every frame, so it
+  // glides there smoothly. Angles turn the short way round.
+  private void easeCamera(GalleryEngine engine, float x, float z, float yaw, float pitch) {
+    engine.camX = engine.camX + (x - engine.camX) * 0.08f;
+    engine.camZ = engine.camZ + (z - engine.camZ) * 0.08f;
+    float turn = (float) Math.atan2(Math.sin(yaw - engine.yaw), Math.cos(yaw - engine.yaw));
+    engine.yaw = engine.yaw + turn * 0.08f;
+    engine.pitch = engine.pitch + (pitch - engine.pitch) * 0.08f;
   }
 
   // ==========================================================================
@@ -837,13 +1010,14 @@ class Room2_StudentTemplate {
     return img;
   }
 
-  // Sparse grass on the hills (outside the room, never in the North/South
-  // corridor where neighbour rooms stand). Tufts sit on rings around the room;
-  // the farther out, the bigger and farther apart they are, so on screen they
-  // look about as dense as the meadow grass, without costing millions of blades.
+  // Grass on the hills (outside the room, never in the North/South corridor
+  // where neighbour rooms stand). Tufts sit on rings around the room; the
+  // farther out, the bigger and farther apart they are, so on screen they look
+  // about as dense as the meadow grass (art team, 2026-12-10: "at least as
+  // dense as inside"), without costing millions of blades.
   private PShape buildHillGrass(int half) {
     float startAngle = (half > 0) ? 0.0f : PI;
-    int slices = 160;
+    int slices = 300;
     PShape s = createShape();
     s.beginShape(QUADS);
     s.noStroke();
@@ -863,14 +1037,14 @@ class Room2_StudentTemplate {
           addHillTuft(s, x, z, r, ring * 1000 + j + half * 70000);
         }
       }
-      ringR = ringR * 1.02f;
+      ringR = ringR * 1.013f;
       ring++;
     }
     s.endShape();
     return s;
   }
 
-  // One hill tuft: 2 thin, short blades sized to the distance, colored from the land under
+  // One hill tuft: 3 short blades sized to the distance, colored from the land under
   // them (so the haze and the slope light match), lighter and warmer at the tips.
   private void addHillTuft(PShape s, float x, float z, float r, int id) {
     float h = landHeight(x, z);
@@ -882,12 +1056,12 @@ class Room2_StudentTemplate {
     float baseY = 130.5f - h + 0.5f;
     float growth = valueNoise(x / 140.0f + 5.0f, z / 140.0f + 5.0f, 124);
     float startAngle = TWO_PI * hash01(id, 17);
-    for (int b = 0; b < 2; b++) {
+    for (int b = 0; b < 3; b++) {
       float h1 = hash01(id + b * 31, 23);
       float h2 = hash01(id + b * 47, 29);
-      float height = r * 0.012f * (0.6f + 0.5f * h1) * (0.6f + 0.7f * growth);
-      float width = r * 0.004f * (0.8f + 0.4f * h2);
-      float out = startAngle + PI * b + (h2 - 0.5f) * 1.2f;
+      float height = r * 0.013f * (0.6f + 0.5f * h1) * (0.6f + 0.7f * growth);
+      float width = r * 0.0055f * (0.8f + 0.4f * h2);
+      float out = startAngle + TWO_PI * b / 3 + (h2 - 0.5f) * 1.0f;
       float lean = height * (0.25f + 0.3f * h1);
       float leanX = (float) Math.cos(out) * lean;
       float leanZ = (float) Math.sin(out) * lean;
@@ -914,6 +1088,11 @@ class Room2_StudentTemplate {
       shape(this.landSouth);
     }
     if (useShader) {
+      // The toon shader is a light shader: with noLights() Processing would
+      // silently swap in its default shader, and the hill grass would skip the
+      // sunset colors and glow in daytime green (bug found 2026-12-10). Mode 0
+      // ignores the lights anyway, so switch them on just for this draw.
+      lights();
       shader(this.toonShader);
       this.toonShader.set("uMode", 0);
     }
@@ -1792,8 +1971,9 @@ class Room2_StudentTemplate {
     float sLen = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
     this.toonShader.set("uSun", sx / sLen, sy / sLen, sz / sLen);
     this.toonShader.set("uSunset", t);
-    this.toonShader.set("uLightTint", lerp(1.12f, 1.25f, t), lerp(1.10f, 0.92f, t), lerp(1.0f, 0.66f, t));
-    this.toonShader.set("uShadowTint", lerp(0.66f, 0.66f, t), lerp(0.70f, 0.54f, t), lerp(0.88f, 0.80f, t));
+    // (light stays nearly neutral at sunset so the rocks stay gray, not orange)
+    this.toonShader.set("uLightTint", lerp(1.12f, 1.02f, t), lerp(1.10f, 0.98f, t), lerp(1.0f, 0.94f, t));
+    this.toonShader.set("uShadowTint", lerp(0.66f, 0.62f, t), lerp(0.70f, 0.62f, t), lerp(0.88f, 0.74f, t));
 
     // Sky: day colors from the shape, sunset gradient from the shader. It is
     // pure background, so it writes no depth: anything drawn later (even
