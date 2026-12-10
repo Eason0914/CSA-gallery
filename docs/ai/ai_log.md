@@ -525,3 +525,19 @@
 - **Accepted vs Rejected & Why**:
   - **Accepted**: Room-drawn stone + animated water + foot grass, sculpture ×1.22 and still; wall III 300 wide; door with procedural peeling-paint overlay, ivy and brick/plaster rubble.
   - **Rejected**: making the sculpture bigger than ×1.22 (its ends would leave the statue collision circle and the visitor could walk into it); an image file for the door wear (painted in code instead, no new assets); copying any element of the film's look beyond the general idea of a lone weathered door (kept to our own simple design).
+
+---
+
+## Entry 29 — 2026-12-10 · Smoother Stone, Cleaner Door
+
+- **Agents & Models**: Claude Code (`cc`, Claude Opus 5.5)
+- **Prompt Summary**:
+  <details>
+  <summary>Verbatim key prompt</summary>
+
+  *"石头侧面怎么都是马赛克？门现在像粘了很多土很脏，稍微有点划痕掉漆就行"*
+
+  </details>
+- **Accepted vs Rejected & Why**:
+  - **Accepted**: smooth per-corner normals and no color grain on the stone; door overlay reduced to small edge chips and faint scratches.
+  - **Rejected**: keeping rust streaks / grime (read as dirt, not age).

@@ -2551,7 +2551,7 @@ class Room2_StudentTemplate {
   private float stoneRadius(int j, int k, int levels, int segs) {
     float chisel = 0.0f;
     if (j < levels) {
-      chisel = 0.14f * (hash01(j * 37 + (k % segs), 311) - 0.5f);
+      chisel = 0.08f * (hash01(j * 37 + (k % segs), 311) - 0.5f);
     }
     return stoneOutline(stoneAngle(j, k, levels, segs)) * stoneTaper((float) j / levels) * (1.0f + chisel);
   }
@@ -2578,26 +2578,57 @@ class Room2_StudentTemplate {
          + stoneShift(j + 3, levels + 3) * 0.7f;
   }
 
-  // Dark granite color at a point: soft lighter / greenish patches and fine
-  // grain, darker (damp) toward the ground.
+  // Dark granite color at a point: soft lighter / greenish patches, darker
+  // (damp) toward the ground.
   private int stoneColor(float x, float y, float z) {
     float patch = valueNoise(x / 16.0f + z / 23.0f + 40.0f, y / 14.0f + 40.0f, 331);
-    float grain = valueNoise(x / 3.0f + z / 4.0f + 60.0f, y / 3.0f + 60.0f, 332);
-    float g = (46.0f + 30.0f * patch + 14.0f * grain) * (0.8f + 0.2f * smooth01(133.0f, this.cyStoneTop, y));
+    float g = (50.0f + 26.0f * patch) * (0.82f + 0.18f * smooth01(133.0f, this.cyStoneTop, y));
     float moss = smooth01(0.62f, 0.9f, valueNoise(x / 20.0f + 80.0f, z / 20.0f + y / 30.0f + 80.0f, 333));
     return lerpColor(color(g, g + 2, g + 5), color(g + 4, g + 14, g - 2), moss * 0.7f);
+  }
+
+  // One corner of the stone with its smooth normal: (up the stone) x (around
+  // the stone), measured between the neighbouring corners, turned outward.
+  private void addStoneVertex(PShape s, int j, int k, int levels, int segs) {
+    int below = Math.max(j - 1, 0);
+    int above = Math.min(j + 1, levels);
+    float ax = stoneX(above, k, levels, segs) - stoneX(below, k, levels, segs);
+    float ay = stoneY(above, k, levels, segs) - stoneY(below, k, levels, segs);
+    float az = stoneZ(above, k, levels, segs) - stoneZ(below, k, levels, segs);
+    float bx = stoneX(j, k + 1, levels, segs) - stoneX(j, k + segs - 1, levels, segs);
+    float by = stoneY(j, k + 1, levels, segs) - stoneY(j, k + segs - 1, levels, segs);
+    float bz = stoneZ(j, k + 1, levels, segs) - stoneZ(j, k + segs - 1, levels, segs);
+    float nx = ay * bz - az * by;
+    float ny = az * bx - ax * bz;
+    float nz = ax * by - ay * bx;
+    float x = stoneX(j, k, levels, segs);
+    float y = stoneY(j, k, levels, segs);
+    float z = stoneZ(j, k, levels, segs);
+    if (nx * x + nz * z < 0.0f) {
+      nx = -nx;
+      ny = -ny;
+      nz = -nz;
+    }
+    float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (len > 0.0f) {
+      s.normal(nx / len, ny / len, nz / len);
+    }
+    s.fill(stoneColor(x, y, z));
+    s.vertex(x, y, z);
   }
 
   // From y = 133 (just under the ground) up to the top rim, with uneven steps.
   private float stoneY(int j, int k, int levels, int segs) {
     float y = 133.0f - (133.0f - this.cyStoneTop) * j / levels;
     if (j > 0 && j < levels) {
-      y = y + 4.0f * (hash01(j * 41 + (k % segs), 312) - 0.5f);
+      y = y + 2.5f * (hash01(j * 41 + (k % segs), 312) - 0.5f);
     }
     return y;
   }
 
-  // The stone body: 9 rings of 28 flat faces in dark granite. Built once.
+  // The stone body: 9 rings of 28 faces in dark granite, smooth-shaded
+  // (each corner gets the average direction of the faces around it, so the
+  // facets don't show as a mosaic). Built once.
   private PShape buildCyStone() {
     int levels = 9;
     int segs = 28;
@@ -2607,47 +2638,10 @@ class Room2_StudentTemplate {
     s.emissive(color(38, 39, 40));
     for (int j = 0; j < levels; j++) {
       for (int k = 0; k < segs; k++) {
-        float x0 = stoneX(j, k, levels, segs);
-        float y0 = stoneY(j, k, levels, segs);
-        float z0 = stoneZ(j, k, levels, segs);
-        float x1 = stoneX(j + 1, k, levels, segs);
-        float y1 = stoneY(j + 1, k, levels, segs);
-        float z1 = stoneZ(j + 1, k, levels, segs);
-        float x2 = stoneX(j + 1, k + 1, levels, segs);
-        float y2 = stoneY(j + 1, k + 1, levels, segs);
-        float z2 = stoneZ(j + 1, k + 1, levels, segs);
-        float x3 = stoneX(j, k + 1, levels, segs);
-        float y3 = stoneY(j, k + 1, levels, segs);
-        float z3 = stoneZ(j, k + 1, levels, segs);
-
-        // Face normal = (up edge) x (around edge), turned to point outward
-        float ax = x1 - x0;
-        float ay = y1 - y0;
-        float az = z1 - z0;
-        float bx = x3 - x0;
-        float by = y3 - y0;
-        float bz = z3 - z0;
-        float nx = ay * bz - az * by;
-        float ny = az * bx - ax * bz;
-        float nz = ax * by - ay * bx;
-        if (nx * x0 + nz * z0 < 0.0f) {
-          nx = -nx;
-          ny = -ny;
-          nz = -nz;
-        }
-        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
-        if (len > 0.0f) {
-          s.normal(nx / len, ny / len, nz / len);
-        }
-
-        s.fill(stoneColor(x0, y0, z0));
-        s.vertex(x0, y0, z0);
-        s.fill(stoneColor(x1, y1, z1));
-        s.vertex(x1, y1, z1);
-        s.fill(stoneColor(x2, y2, z2));
-        s.vertex(x2, y2, z2);
-        s.fill(stoneColor(x3, y3, z3));
-        s.vertex(x3, y3, z3);
+        addStoneVertex(s, j, k, levels, segs);
+        addStoneVertex(s, j + 1, k, levels, segs);
+        addStoneVertex(s, j + 1, k + 1, levels, segs);
+        addStoneVertex(s, j, k + 1, levels, segs);
       }
     }
     s.endShape();
@@ -2770,11 +2764,11 @@ class Room2_StudentTemplate {
 
   // ---- Weathered exit door (art team reference, 2026-12-10) ---------------
 
-  // Transparent overlay for the door: patches where the white paint has
-  // peeled off (bare yellow-brown wood with a darker torn edge), thin rust
-  // streaks running down, and grime toward the bottom. Painted once.
+  // Transparent overlay for the door: mostly clear (clean white paint), with
+  // a few small chips where the paint came off (pale wood, thin darker rim),
+  // mostly along the edges and the bottom, plus some fine light scratches.
+  // Painted once, 3 pixels per door unit (336 x 696) so edges stay crisp.
   private PImage paintDoorWear() {
-    // 3 pixels per door unit (336 x 696) so the torn edges stay crisp
     int w = 336;
     int h = 696;
     PImage img = createImage(w, h, ARGB);
@@ -2782,25 +2776,35 @@ class Room2_StudentTemplate {
       for (int px = 0; px < w; px++) {
         float u = px / 3.0f;
         float v = py / 3.0f;
-        float peel = valueNoise(u / 7.0f + 3.0f, v / 10.0f + 5.0f, 201) * 0.6f
-                   + valueNoise(u / 2.6f + 1.0f, v / 3.2f + 2.0f, 202) * 0.4f;
-        // more wear near the edges and the bottom, where hands and rain hit
-        float wear = Math.max(smooth01(36.0f, 56.0f, Math.abs(u - 56.0f)), smooth01(160.0f, 232.0f, v));
-        float p = peel + 0.22f * wear - 0.11f;
-        float streak = valueNoise(u / 2.0f + 9.0f, v / 46.0f, 203);
-        float grime = smooth01(170.0f, 232.0f, v) * 0.3f;
-        float stain = Math.max(smooth01(0.80f, 0.95f, streak) * 0.3f, grime);
+        float chip = valueNoise(u / 3.0f + 3.0f, v / 3.5f + 5.0f, 201) * 0.7f
+                   + valueNoise(u / 1.2f + 1.0f, v / 1.4f + 2.0f, 202) * 0.3f;
+        // chips only near the edges and the bottom, where hands and feet hit
+        float wear = Math.max(smooth01(44.0f, 55.0f, Math.abs(u - 56.0f)), smooth01(200.0f, 232.0f, v));
+        float p = chip * (0.55f + 0.45f * wear);
         int c;
-        if (p > 0.70f) {
-          c = lerpColor(color(198, 156, 96), color(176, 128, 74), valueNoise(u, v, 204));
-        } else if (p > 0.665f) {
-          c = color(128, 96, 60, 220);
-        } else if (stain > 0.02f) {
-          c = color(160, 134, 96, stain * 255.0f);
+        if (p > 0.80f) {
+          c = color(206, 176, 128, 255);
+        } else if (p > 0.78f) {
+          c = color(150, 128, 98, 200);
         } else {
-          c = color(160, 134, 96, 0);
+          c = color(150, 128, 98, 0);
         }
         img.set(px, py, c);
+      }
+    }
+
+    // Fine scratches: 28 short, thin, slightly slanted light-gray lines
+    for (int n = 0; n < 28; n++) {
+      float x0 = 6.0f + 324.0f * hash01(n, 211);
+      float y0 = 10.0f + 676.0f * hash01(n, 212);
+      float len = 12.0f + 40.0f * hash01(n, 213);
+      float angle = -0.6f + 1.2f * hash01(n, 214);
+      for (int t = 0; t < (int) len; t++) {
+        int sx = (int) (x0 + t * (float) Math.cos(angle));
+        int sy = (int) (y0 + t * (float) Math.sin(angle));
+        if (sx >= 0 && sx < w && sy >= 0 && sy < h) {
+          img.set(sx, sy, color(176, 170, 158, 110));
+        }
       }
     }
     return img;
