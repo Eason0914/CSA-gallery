@@ -95,8 +95,8 @@ public Room2_StudentTemplate(GalleryEngine engine) {
 public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
   this.roomTitle = "...";
   this.roomLight = new GalleryLight("Sunny Meadow Daylight", 166, 168, 160, ..., sunIntensity);
-  this.westPainting = new Painting(engine, "Work II - Nature Reclaims", ...,
-      -466.0f, paintingY(WORK_II), -130.0f,
+  this.westPainting = new Painting(engine, "THE OVERGROWN", ...
+      -466.0f, paintingY(WORK_II), -139.0f,
       paintingWidth(WORK_II), paintingHeight(WORK_II), ...);
   ...                            // 4 幅画、2 座雕塑都在构造器里 new
   createPlaques(engine);         // 画下面的铭牌
@@ -234,7 +234,8 @@ boolean hitsRock = dist(nextX, nextZ, rockX(0), rockZ(0)) < 34.0f
 boolean hitsStatue = (westFloorStatue != null && westFloorStatue.collidesWithVisitor(nextX, nextZ))
                   || (eastFloorStatue != null && eastFloorStatue.collidesWithVisitor(nextX, nextZ));
 
-return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsStatue;
+boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 90.0f, 40.0f);   // 雕塑介绍的斜面展台
+return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsStand && !hitsStatue;
 ```
 
 大白话：**"在房间里，或在南门凹进去的地方，或在东西两边的草地边缘"，并且"不撞墙、不撞石头、不撞雕塑"，才能走。**
@@ -321,6 +322,27 @@ while (ringR < 2020.0f) {
 
 ---
 
+## 7b. String 方法的好例子：自动换行 `drawWrapped`
+
+cy 的介绍文字很长，要在亚克力牌上自动换行。`drawWrapped` 只用 AP Unit 2 学过的 String 方法：
+
+```java
+while (rest.length() > 0) {
+  int space = rest.indexOf(" ");          // 下一个空格在哪
+  if (space < 0) {                         // 没有空格了：剩下的就是最后一个词
+    word = rest;
+    rest = "";
+  } else {
+    word = rest.substring(0, space);       // 取出一个词
+    rest = rest.substring(space + 1).trim();
+  }
+  ...如果这一行再加这个词就太宽，先把这一行画出来，换行...
+}
+```
+1. `indexOf` 找空格、`substring` 切出单词、`length()` 判断有没有剩下、`trim()` 去掉多余空格；
+2. `while` 循环：不知道要循环几次（取决于有多少个词），所以用 while 而不是 for；
+3. 方法有返回值（`float`）：返回最后一行下面的 y，下一段文字从那里接着写。
+
 ## 8. 一个完整小功能讲透：门自动打开
 
 `drawNorthClosedWall` 现在只有几行，按顺序调用：先 `updateDoorSwing` 算门开多大，再 `drawDoorFrame` 画门框、`drawDoorLeaf(swing)` 画转动的门板、`drawDoorFrameWear` 画掉漆、`drawDoorIvyAndRubble` 画藤蔓和碎砖。核心逻辑在 `updateDoorSwing`：
@@ -354,7 +376,7 @@ return 1.65f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
 
 ---
 
-## 10. 快速自测（12 题）
+## 10. 快速自测（13 题）
 
 1. 我们的类有几个构造器？它们是什么关系？（2 个；重载，1 参数版用 `this(engine, 0.95f)` 调用 2 参数版）
 2. 为什么 `sunsetAmount` 是实例变量而不是 `display` 里的局部变量？（要跨帧记住，慢慢变化）
@@ -368,3 +390,4 @@ return 1.65f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
 10. `viewWork` 为什么用 int 而不是存一个 Painting？（规则要求正好 4 个 Painting 字段；用编号 + if/else if 找到对应作品）
 11. `private final float DOOR_Z = -593.0f;` 里的 `final` 是什么意思？为什么要这样写？（赋值后不能改；门的位置在三处用到，只写一次）
 12. 为什么把画的宽度写成 `paintingWidth(work)` 方法，而不是在三个地方各写一次数字？（只改一处，画框尺寸和画永远一致）
+13. `drawWrapped` 里 `rest.indexOf(" ")` 返回 -1 是什么意思？（剩下的字符串里已经没有空格，只剩最后一个词）

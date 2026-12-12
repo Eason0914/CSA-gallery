@@ -38,11 +38,16 @@ class Room2_StudentTemplate {
   private final float GATE_STEP_Z = 45.0f;      // spacing of the gate stones
   private final float WALL_THICKNESS = 26.0f;   // the white gallery walls
   private final float WEST_WALL_X = -479.0f;    // West wall: works I + II
-  private final float WEST_WALL_Z = 15.0f;
-  private final float WEST_WALL_LENGTH = 750.0f;
-  private final float NW_WALL_X = -265.0f;      // North-West wall: work III
-  private final float NW_WALL_Z = -579.0f;
-  private final float NW_WALL_LENGTH = 300.0f;
+  private final float WEST_WALL_Z = 16.0f;      // z = -498 .. +530 (longer on
+  private final float WEST_WALL_LENGTH = 1028.0f; // 2026-12-12 for the intro labels)
+  private final float NW_WALL_X = -279.0f;      // North-West wall: work III
+  private final float NW_WALL_Z = -579.0f;      // x = -468 .. -90
+  private final float NW_WALL_LENGTH = 378.0f;
+  // cy's intro labels (clear acrylic, to the right of each work)
+  private final float INTRO_W = 96.0f;          // wall label size
+  private final float INTRO_H = 150.0f;
+  private final float STAND_X = -165.0f;        // slanted stand for cy's sculpture
+  private final float STAND_Z = 205.0f;
   private final float EAST_WALL_X = 479.0f;     // East wall: qxy's work
   private final float EAST_WALL_LENGTH = 400.0f;
 
@@ -74,6 +79,13 @@ class Room2_StudentTemplate {
   private PImage eastPlaque;
   private PImage northLeftPlaque;
   private PImage westSouthPlaque;
+
+  // cy's full introductions (her own text), drawn once into images at
+  // start-up and shown on clear acrylic labels: works I, II, III, sculpture
+  private PImage introWorkI;
+  private PImage introWorkII;
+  private PImage introWorkIII;
+  private PImage introSculpture;
 
   // 2 Individual Floor Statues placed at (x, z) coordinates
   private Statue westFloorStatue;   // cy's 3D work
@@ -143,7 +155,7 @@ class Room2_StudentTemplate {
   // Full 2-parameter constructor: custom sunlight intensity (0.20f to 1.40f)
   public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
     this.roomTitle = "Sala II: Team new Gallery() - Curatorial Preview";
-    this.curatorNames = "Curated by: cy & qxy (AP 2D Art), Eason (AP CSA)";
+    this.curatorNames = "Curated by: Cao Yi & Qian Yixi (AP 2D Art), Wang Yixuan & Yan Zexuan (AP CSA)";
 
     // Overloaded 11-argument custom RGB GalleryLight: warm sunny daylight.
     // The "sun" sits high at y = -1500 so the engine's light-fixture box is
@@ -162,50 +174,50 @@ class Room2_StudentTemplate {
     // nothing is stretched. Titles and texts are drafts for the art team.
     this.westSouthPainting = new Painting(
       engine,
-      "Work I - Overdevelopment",
-      "cy (AP 2D Art)",
-      "2026, Digital painting",
+      "THE CUT",
+      "Cao Yi (AP 2D Art)",
+      "2026, Digital illustration",
       "new_gallery/cy_work_1.jpg",
       "WEST",
-      -466.0f, paintingY(WORK_I), 220.0f,
+      -466.0f, paintingY(WORK_I), 365.0f,
       paintingWidth(WORK_I), paintingHeight(WORK_I),
       false,
-      "FORM & CONTENT: A bare tree on teal: a dark twisting trunk, a pale web of branches behind it, and red saws cutting into the limbs, each cut marked by a glowing white circle. Warm pink ground below.",
-      "CONTEXT: Act I of the room's story, human overdevelopment. It hangs in a frame of lashed branches, so the cut wood returns as the frame. First work after entering."
+      "FORM & CONTENT: After Matisse's The Sorrows of the King and Fauvism. Cobalt blue and pale pink set off the dominant trunk; spotlights expose industrial logging tools hidden beneath it.",
+      "CONTEXT: The tree stands for nature. The hidden tools reveal industrial encroachment, prompting reflection on excessive exploitation and the balance between humans and nature."
     );
 
     this.westPainting = new Painting(
       engine,
-      "Work II - Nature Reclaims",
-      "cy (AP 2D Art)",
-      "2026, Digital painting",
+      "THE OVERGROWN",
+      "Cao Yi (AP 2D Art)",
+      "2026, Digital illustration",
       "new_gallery/cy_work_2.jpg",
       "WEST",
-      -466.0f, paintingY(WORK_II), -130.0f,
+      -466.0f, paintingY(WORK_II), -139.0f,
       paintingWidth(WORK_II), paintingHeight(WORK_II),
       false,
-      "FORM & CONTENT: A flooded, overgrown city: vines cover empty towers, giant trees rise between them and white birds fly over green water where one small boat drifts. Soft light and misty depth.",
-      "CONTEXT: Act II, nature reclaims what we built. The widest work, in a museum-style frame (metal edge, raised white mat), sharing the West wall with Work I."
+      "FORM & CONTENT: After Constructivism. Blue-green tones and diagonal light build three layers: foreground trees, an explorer on the water, and overgrown abandoned factories behind.",
+      "CONTEXT: Nature is not passive: it uses power gathered over time to resist destruction and reclaim its place. Seen through the explorer's eyes, the work invites awe at nature's power."
     );
 
     this.northLeftPainting = new Painting(
       engine,
-      "Work III - Symbiosis",
-      "cy (AP 2D Art)",
-      "2026, Digital painting",
+      "THE COEXIST",
+      "Cao Yi (AP 2D Art)",
+      "2026, Digital illustration",
       "new_gallery/cy_work_3.jpg",
       "NORTH",
-      -265.0f, paintingY(WORK_III), -566.0f,
+      -342.0f, paintingY(WORK_III), -566.0f,
       paintingWidth(WORK_III), paintingHeight(WORK_III),
       false,
-      "FORM & CONTENT: A close-up of a forest floor: moss, ferns, shelf fungi and stones in many greens around one glowing, white-spotted form at the centre. Loose, layered brush marks.",
-      "CONTEXT: Act III, symbiosis: life growing on and through itself. Floated between clear acrylic plates on its own wall beside the exit door, the last work before leaving."
+      "FORM & CONTENT: After Naive Art, with flat simple forms and clear shadows: a top-down view of an underground pool ringed by fungi, ferns, moss and stones, with fish swimming below.",
+      "CONTEXT: The pool's edge resembles a human profile, a symbol of balance. Nature's cycle goes on after human change; nature accepts humanity, prompting reflection on harmonious coexistence."
     );
 
     this.eastPainting = new Painting(
       engine,
       "Rhodophaga insectivora",
-      "qxy (AP 2D Art)",
+      "Qian Yixi (AP 2D Art)",
       "2026, Digital illustration",
       "new_gallery/rhodophaga_insectivora.jpg",
       "EAST",
@@ -217,6 +229,7 @@ class Room2_StudentTemplate {
     );
 
     createPlaques(engine);
+    createIntroLabels();
 
     // TODO 2B: 2 Floor Statues side by side inside the stone ring path, at
     // x = -180 (cy) and x = +180 (qxy), z = 0 (moved in from +-200 on 2026-12-09).
@@ -226,22 +239,22 @@ class Room2_StudentTemplate {
     // Uses Full 11-parameter Statue constructor (cy's own water stone instead of the engine pedestal, rotation 0 = standing still):
     this.westFloorStatue = new Statue(
       engine,
-      "Abstract Glass Sculpture",
-      "cy (AP 2D Art)",
-      "2026, Handmade, Meshy scan",
+      "CURRENT OF COEXISTENCE",
+      "Cao Yi (AP 2D Art)",
+      "2026, 3D digital sculpture",
       "new_gallery/cy_sculpture.obj",
       -STATUE_X, 0.0f,
       "BLOCK",
       0.0f,
-      "FORM & CONTENT: A chain of blue-green glass-like forms, like fish, leaps out of the still water on top of a rough dark stone. Rain-drop ripples spread across the water around them.",
-      "CONTEXT: Made by hand by cy, then scanned with Meshy. The stone base with water on top follows cy's sketch: a piece of nature holds the work, the theme of the room."
+      "FORM & CONTENT: A school of glass-like fish in flattened, streamlined forms. Glass, a man-made material, stands for humanity reshaping nature and a renewed wish to unite with it.",
+      "CONTEXT: Its transparency and fragility show humans becoming honest after recognizing past mistakes. The fish of the earlier illustrations take form, closing the cycle of coexistence."
     );
 
     // Keep the cabinet still so its front faces the South entrance. [V] lets visitors circle it.
     this.eastFloorStatue = new Statue(
       engine,
       "Wrong Classification",
-      "qxy (AP 2D Art)",
+      "Qian Yixi (AP 2D Art)",
       "2026, Installation",
       "new_gallery/wrong_classification.obj",
       STATUE_X, 0.0f,
@@ -329,6 +342,90 @@ class Room2_StudentTemplate {
         this.northLeftPainting.getArtist(), this.northLeftPainting.getYearAndMedium());
     this.eastPlaque = engine.createWallPlaqueTexture(this.eastPainting.getTitle(),
         this.eastPainting.getArtist(), this.eastPainting.getYearAndMedium());
+  }
+
+  // cy's introductions, word for word from her document (2026-12-12).
+  // Each one is drawn once into an image; display() only shows the images.
+  private void createIntroLabels() {
+    this.introWorkI = makeIntroLabel(768, 1200, "THE CUT", "2026/11/29",
+        "Digital Illustration. Referring to Matisse's \"The Sorrows of the King\" and Fauvism, using high-saturation contrasting colors.",
+        "Cobalt blue and pale pink backgrounds contrast to highlight the trunk. The tree symbolizes nature, dominating the frame. Several spotlights expose the industrial logging tools hidden beneath the tree trunk, revealing industrial encroachment, which prompts reflection on excessive exploitation, guiding viewers to consider the balance between humans and nature.");
+    this.introWorkII = makeIntroLabel(768, 1200, "THE OVERGROWN", "2026/12/3",
+        "Digital Illustration. Referring to Constructivism with a semi-realistic style and multi-layered spatial composition.",
+        "Using large areas of blue-green tones and diagonal light, the work creates three layers: foreground trees, midground water with an explorer, and background overgrown abandoned factories. Fading colors create a secluded realm. The explorer is awed by nature's majestic vitality. It shows nature is not passive, but uses its power accumulated over time to resist destruction and reclaim its place. The work aims to guide the audience to appreciate the qualities of nature from the perspective of the explorer, provoking the audience's awe and reflection on nature's power.");
+    this.introWorkIII = makeIntroLabel(768, 1200, "THE COEXIST", "2026/12/7",
+        "Digital Illustration. Referring to Naive Art with flattened and simplified forms, rendered with distinct shadow delineation.",
+        "A top-down view depicts an underground pool surrounded by fungi, ferns, moss, and stones, with fish swimming below, showcasing nature's vitality. The pool's edge resembles a human profile, symbolizing the balance between humans and nature. The vertical structure reflects nature's continuous cycle after human-induced changes. Nature magnanimously accepts humanity, prompting reflections on harmonious coexistence.");
+    this.introSculpture = makeIntroLabel(1040, 920, "CURRENT OF COEXISTENCE", "2026/12/10",
+        "3D Digital Sculpture. Featuring glass-like textures with flattened and streamlined forms.",
+        "The work presents a school of fish with a glass-like texture. Glass, as a man-made material, symbolizes humanity reshaping nature, reflecting a renewed appreciation and desire to unite with the natural world. The transparency and fragility of the glass represent humans becoming honest after contemplating nature's majesty and recognizing past mistakes, highlighting the need to cherish this fragile coexistence. Materializing the fish from the previous illustrations, it guides the audience to reconcile with nature through kindness and sincerity, achieving a cycle of coexistence.");
+  }
+
+  // Lays out one label like a museum wall text: title, date, artist, then
+  // the two headed paragraphs. Dark text on a transparent background, so the
+  // white wall shows through the clear acrylic.
+  private PImage makeIntroLabel(int w, int h, String title, String date, String medium, String meaning) {
+    PFont regular = createFont("SansSerif", 28, true);
+    PFont bold = createFont("SansSerif.bold", 28, true);
+    PGraphics g = createGraphics(w, h);
+    g.beginDraw();
+    g.clear();
+    g.fill(34, 34, 36);
+    g.textAlign(LEFT, TOP);
+    float x = 56.0f;
+    float maxW = w - 112.0f;
+    float y = 56.0f;
+    g.textFont(bold, 54);
+    y = drawWrapped(g, title, x, y, maxW, 62.0f);
+    g.textFont(regular, 30);
+    y = drawWrapped(g, date, x, y + 6.0f, maxW, 38.0f);
+    g.textFont(bold, 30);
+    y = drawWrapped(g, "CAOYI", x, y, maxW, 38.0f);
+    g.textFont(bold, 27);
+    y = drawWrapped(g, "Medium & Reference:", x, y + 30.0f, maxW, 36.0f);
+    g.textFont(regular, 27);
+    y = drawWrapped(g, medium, x, y, maxW, 36.0f);
+    g.textFont(bold, 27);
+    y = drawWrapped(g, "Structure & Meaning:", x, y + 22.0f, maxW, 36.0f);
+    g.textFont(regular, 27);
+    drawWrapped(g, meaning, x, y, maxW, 36.0f);
+    g.endDraw();
+    return g;
+  }
+
+  // Word wrap (AP CSA Unit 2 String methods): take one word at a time with
+  // indexOf / substring; when the line would get wider than maxW, print it
+  // and start a new one. Returns the y just below the last line.
+  private float drawWrapped(PGraphics g, String text, float x, float y, float maxW, float lineHeight) {
+    String rest = text.trim();
+    String line = "";
+    while (rest.length() > 0) {
+      String word;
+      int space = rest.indexOf(" ");
+      if (space < 0) {
+        word = rest;
+        rest = "";
+      } else {
+        word = rest.substring(0, space);
+        rest = rest.substring(space + 1).trim();
+      }
+      String longer = word;
+      if (line.length() > 0) {
+        longer = line + " " + word;
+      }
+      if (line.length() > 0 && g.textWidth(longer) > maxW) {
+        g.text(line, x, y);
+        y += lineHeight;
+        line = word;
+      } else {
+        line = longer;
+      }
+    }
+    if (line.length() > 0) {
+      g.text(line, x, y);
+      y += lineHeight;
+    }
+    return y;
   }
 
   // ---- Size and height of each painting: ONE place for these numbers ------
@@ -444,6 +541,12 @@ class Room2_StudentTemplate {
                      paintingY(WORK_III), paintingWidth(WORK_III), paintingHeight(WORK_III));
     drawMuseumFrame(engine, this.eastPainting, this.eastPlaque,
                     paintingY(QXY_PAINTING), paintingWidth(QXY_PAINTING), paintingHeight(QXY_PAINTING));
+
+    // cy's intro labels, to the right of each of her works (her request)
+    drawWallIntro(engine, this.introWorkI, this.westSouthPainting, 205.0f, paintingY(WORK_I) + 20.0f);
+    drawWallIntro(engine, this.introWorkII, this.westPainting, 271.0f, paintingY(WORK_II) + 20.0f);
+    drawWallIntro(engine, this.introWorkIII, this.northLeftPainting, 174.0f, paintingY(WORK_III) + 20.0f);
+    drawIntroStand(engine, this.introSculpture);
 
     // Display both 3D Floor Statues: cy's on its water stone (drawn by this
     // Room), qxy's cabinet on the engine's standard block pedestal
@@ -660,10 +763,11 @@ class Room2_StudentTemplate {
     boolean hitsRock = dist(nextX, nextZ, rockX(0), rockZ(0)) < 34.0f
                     || dist(nextX, nextZ, rockX(1), rockZ(1)) < 34.0f
                     || dist(nextX, nextZ, rockX(2), rockZ(2)) < 34.0f;
+    boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 90.0f, 40.0f);
     boolean hitsStatue = (this.westFloorStatue != null && this.westFloorStatue.collidesWithVisitor(nextX, nextZ))
                       || (this.eastFloorStatue != null && this.eastFloorStatue.collidesWithVisitor(nextX, nextZ));
 
-    return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsStatue;
+    return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsStand && !hitsStatue;
   }
 
   // Is (x, z) on a wall of the given centre and size, plus 15 units so the
@@ -2779,6 +2883,114 @@ class Room2_StudentTemplate {
   // The Room draws it itself, like the paintings, so the engine's block
   // pedestal and gold plate are not used. If the model file is missing,
   // the engine's default statue and pedestal are drawn instead.
+  // A clear acrylic wall label (reference: museum photo from cy): the text
+  // sits on a clear plate held off the wall by 4 metal standoffs.
+  // `along` = how far to the visitor's right of the painting's centre.
+  private void drawWallIntro(GalleryEngine engine, PImage label, Painting p, float along, float y) {
+    if (p == null || label == null) {
+      return;
+    }
+    float turn = wallTurn(p);
+    // to the visitor's right along the wall, and out of the wall
+    float rightX = (float) Math.cos(turn);
+    float rightZ = -(float) Math.sin(turn);
+    float outX = (float) Math.sin(turn);
+    float outZ = (float) Math.cos(turn);
+    float x = p.getX() + rightX * along;
+    float z = p.getZ() + rightZ * along;
+
+    pushMatrix();
+    translate(x, y, z);
+    rotateY(turn);
+    noStroke();
+    drawStandoffs(INTRO_W, INTRO_H, 0.0f);
+    popMatrix();
+
+    engine.drawTexturedQuad(label, x + outX * 3.4f, y, z + outZ * 3.4f, INTRO_W, INTRO_H, turn);
+
+    pushMatrix();
+    translate(x, y, z);
+    rotateY(turn);
+    noStroke();
+    drawAcrylicPlate(INTRO_W, INTRO_H, 4.0f);
+    popMatrix();
+  }
+
+  // 4 metal standoffs at the corners (for loop), from `backZ` out to the plate
+  private void drawStandoffs(float w, float h, float backZ) {
+    fill(196, 198, 202);
+    for (int corner = 0; corner < 4; corner++) {
+      float cx = w * 0.5f - 5.0f;
+      if (corner % 2 == 0) {
+        cx = -cx;
+      }
+      float cy = h * 0.5f - 5.0f;
+      if (corner < 2) {
+        cy = -cy;
+      }
+      boxAt(cx, cy, backZ + 2.0f, 2.4f, 2.4f, 4.0f);
+    }
+  }
+
+  // The clear plate (drawn after the text so the text shows through), its
+  // pale edges and the 4 round screw caps on its front
+  private void drawAcrylicPlate(float w, float h, float z) {
+    // self-lit like the white walls, so the clear plate does not turn gray
+    emissive(110, 112, 110);
+    fill(240, 246, 244, 10);
+    boxAt(0, 0, z, w, h, 1.0f);
+    fill(214, 228, 224, 150);
+    boxAt(0, -h * 0.5f, z, w, 0.8f, 1.2f);
+    boxAt(0, h * 0.5f, z, w, 0.8f, 1.2f);
+    boxAt(-w * 0.5f, 0, z, 0.8f, h, 1.2f);
+    boxAt(w * 0.5f, 0, z, 0.8f, h, 1.2f);
+    fill(170, 172, 176);
+    for (int corner = 0; corner < 4; corner++) {
+      float cx = w * 0.5f - 5.0f;
+      if (corner % 2 == 0) {
+        cx = -cx;
+      }
+      float cy = h * 0.5f - 5.0f;
+      if (corner < 2) {
+        cy = -cy;
+      }
+      boxAt(cx, cy, z + 0.8f, 3.2f, 3.2f, 0.8f);
+    }
+    emissive(0, 0, 0);
+  }
+
+  // cy's sculpture stands in the open, so its label is on a low slanted
+  // stand South of it (facing visitors coming in), below eye level so it
+  // does not hide the sculpture, and outside the [V] orbit (radius 175).
+  private void drawIntroStand(GalleryEngine engine, PImage label) {
+    if (label == null) {
+      return;
+    }
+    float w = 104.0f;
+    float h = 92.0f;
+    float topY = 58.0f;                 // centre of the slanted plate
+    pushMatrix();
+    translate(STAND_X, 0.0f, STAND_Z);
+    noStroke();
+    fill(70, 72, 74);
+    boxAt(0, 128.0f, 0, 90, 4, 36);     // base plate on the grass
+    // the 2 legs stop just under the plate, so they never poke through it
+    float legTop = topY + 10.0f;
+    boxAt(-38.0f, (legTop + 128.0f) * 0.5f, 0, 4, 128.0f - legTop, 4);
+    boxAt(38.0f, (legTop + 128.0f) * 0.5f, 0, 4, 128.0f - legTop, 4);
+    translate(0, topY, 0);
+    rotateX(radians(58.0f));            // top edge leans away from the reader
+    emissive(90, 88, 84);
+    fill(236, 234, 228);
+    boxAt(0, 0, -2.0f, w + 6.0f, h + 6.0f, 3.0f);   // white backing board
+    emissive(0, 0, 0);
+    drawStandoffs(w, h, -0.5f);
+    engine.drawTexturedQuad(label, 0, 0, 2.2f, w, h, 0.0f);
+    noStroke();
+    drawAcrylicPlate(w, h, 2.8f);
+    popMatrix();
+  }
+
   private void drawCyStatue(GalleryEngine engine) {
     Statue cy = this.westFloorStatue;
     if (cy == null) {

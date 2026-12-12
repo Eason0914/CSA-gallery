@@ -691,3 +691,22 @@
 **Found:** both commits fast-forward cleanly onto our refactor; checks pass; the first cabinet export looked blocky (low face count), which Chris then re-exported; standing in front of the dragon painting showed the cabinet card (engine gives sculptures priority).
 **Accepted:** "closer wins" rule in getActiveStatue for the cabinet vs the East painting, matching the existing rule between the two sculptures.
 **Rejected:** moving the cabinet farther from the painting (changes the art team's layout).
+
+## Entry 39 — 2026-12-12 · cy's acrylic introduction labels
+
+| Date | Agent & Model | Task Goal |
+| :--- | :--- | :--- |
+| 2026-12-12 | Claude Code (`cc`), Claude Opus 5.5 | Show cy's full introductions on acrylic labels beside her works; final names |
+
+<details><summary>Key prompt (verbatim)</summary>
+
+> cy的介绍，材质参考这个图，她说，如果介绍不能只放在画的下面，就放在右边。如果墙不够长，就眼宽一点，能放下就行。顺序是2d（1，2，3），3d。 cy叫曹懿，qxy我问了还没回，然后我是王弈瑄，chris是严泽煊
+
+> QXY是钱忆溪
+
+(attachments: introduction.docx with cy's four texts; museum photo of a clear acrylic label; cy's sketch: label to the right of the work on the wall)
+
+</details>
+
+**Accepted:** cy's text word for word on the labels (only a double space removed); HUD cards shortened from her sentences to fit 240 characters; labels to the right (not enough wall below); longer walls; a slanted stand for the sculpture (free-standing work, no wall).
+**Rejected:** a tall upright sign for the sculpture (would hide the sculpture from the entrance and block the [V] orbit).
