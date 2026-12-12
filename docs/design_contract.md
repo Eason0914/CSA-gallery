@@ -24,7 +24,7 @@
 | cy *(to confirm)* | North-West (`northLeftPainting`) | Painting | `Work III - Symbiosis` *(draft)* | `cy_work_3.jpg` | `1678×2048` (0.819) | `(-265, -50, -566)` `NORTH` | `164 × 200` · clear acrylic plates + standoffs |
 | qxy | East (`eastPainting`) | Painting | `Rhodophaga insectivora` | `rhodophaga_insectivora.jpg` | `2552×1160` (11:5) | `(+466, -50, 0)` `EAST` | `290 × 131.82` · metal + white mat |
 | cy | West statue (`westFloorStatue`) | Statue | `Abstract Glass Sculpture` *(draft title)* | `new_gallery/cy_sculpture.obj` (Meshy scan, 8,667 tris) | `cy_sculpture.jpg` 2048² | `(-180, floor, 0)` | water stone (drawn by Room), still, ×1.22 size, turned -90° (front faces work II, wave to the South) |
-| qxy | East statue (`eastFloorStatue`) | Statue | `Wrong Classification` | `wrong_classification.obj` (12,545 triangles) | `wrong_classification.jpg`, 2048×2048 | `(+180, floor, 0)` | `BLOCK`, cabinet faces South, `[V]` orbits |
+| qxy | East statue (`eastFloorStatue`) | Statue | `Wrong Classification` | `wrong_classification.obj` (33,784 triangles) | `wrong_classification.jpg`, 2340×2340 rebaked from the original model | `(+180, floor, 0)` | `BLOCK`, cabinet faces South, `[V]` orbits |
 
 - **Walls**: West wall `x ∈ [-492, -466]`, `z ∈ [-360, +390]`; North-West wall `x ∈ [-415, -115]` (widened 2026-12-10), `z ∈ [-592, -566]`; East wall `x ∈ [466, 492]`, `z ∈ [-200, 200]`. Since 2026-12-10 the walkable area also reaches out East and West onto the meadow (`445 <= |x| < 640` and `x² + z² < 680²`, still `|z| < 545` in the room), so the West and East walls (plus 15 units) and the three meadow rocks (radius 34) are solid in `canMoveTo`.
 - **Exit door**: posts at `x = ±62`, door leaf `112 × 232` at `z = -593` (inside `z ≥ -600`).
