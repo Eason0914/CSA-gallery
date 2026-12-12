@@ -733,3 +733,22 @@
 > CY的雕塑，这个石头平面和侧边中间有个缝，没有连接好，补一下
 
 **Accepted:** a lid built from the rim's own corners (no gap possible). **Rejected:** making the water bigger (ripples would poke through the stone's side).
+
+## Entry 43 — 2026-12-12 · Fixes from agy's multi-room integration report (cross-agent review)
+
+> 我让 agy 检查了一下，有这些问题，你改
+
+| Report item | Decision |
+| :--- | :--- |
+| No North doorway recess in canMoveTo | Accepted (narrowed to |x| < 50 to stay inside our door frame) |
+| Sun drawn with depth test off shows through neighbour walls | Accepted (depth mask off instead); reproduced and verified |
+| NW wall overlaps a teacher North archway | Accepted (wall end moved to x = -122) |
+| Grass pokes through Room 1's North wall | Accepted |
+| Outer grass ignores showDistantLandscape | Accepted |
+| [V] state survives teleports; stand inside orbit | Accepted |
+| Lights re-enabled inside a turned frame | Accepted |
+| Font warning, PGraphics returned | Accepted |
+| Door leaf into Room 3 / door shut from Room 3 | Not changed: only if the teacher draws both our door and a Doorway (contract replaces drawNorthClosedWall) |
+| activeRoomLight overwritten by a neighbour | Not changed: same behaviour as the teacher's Room 1 |
+| try/catch around loadShader | Rejected: compile errors happen at draw time; exceptions are outside Units 1-3 |
+| Start-up 4.5 s / +579 MB heap | Deferred (noted) |

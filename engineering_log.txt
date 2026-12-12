@@ -254,3 +254,17 @@ Day 15 Follow-up 3 (2026-12-12) | Milestone: Sculpture preview pictures on the H
 Day 15 Follow-up 4 (2026-12-12) | Milestone: Seam on cy's water stone closed
 - Done: The stone was an open tube and its water surface is 1.5% smaller than the rim (so the moving ripples never poke through the side), leaving a thin dark gap between water and rim where the hollow inside showed. buildCyStone now adds a stone lid: its outer edge uses the rim's own corners, and it dips 1.5 units toward the middle, just under the water, so it is hidden everywhere except in the gap it closes.
 - Verification: check_room.sh PASS; before/after screenshots from 3 sides (zoomed 2x on the rim): the dark line is gone.
+
+Day 15 Follow-up 5 (2026-12-12) | Milestone: Fixes from agy's multi-room integration test
+- Done (from agy's report, checked one by one):
+  1. canMoveTo: added inNorthDoorwayRecess (|x| < 50, z down to -585), so if the teacher joins a Room 3 to our North side visitors can reach isEnteringNorthDoor (z <= -562). Narrower than the South recess so nobody walks into our door frame posts (x = +-56).
+  2. drawSun: depth writing off instead of depth testing off, so a neighbour room's walls drawn before our sky hide the sun (it used to show through Room 3's walls when Room 2 is its South neighbour). Inside our room the picture is the same.
+  3. North-West wall now x = -500..-122 (was -468..-90), clear of a teacher North archway (|x| <= 115) and its sign; work III and its label moved 32 west.
+  4. Meadow grass stops 18 units short of z = +-600 (tall blades lean up to ~18 units and poked through Room 1's North wall).
+  5. showDistantLandscape = false now also removes the grass outside the room (|x| > 500) and the walkable meadow beside the walls, so the fallback really stays inside the footprint.
+  6. [V] view is cleared when our room was not drawn for 0.25 s (visitor teleported to a room that does not draw ours).
+  7. Sculpture label stand moved to z = 220: its collision box now ends at z = 185, outside the [V] orbit (radius 175).
+  8. cy's water: the lights were switched back on inside the stone's turned frame (turning the light direction for everything after it). The unlit water is now drawn last and the lights come back after leaving that frame.
+  9. Intro labels: real bold font via Java's built-in "SansSerif" (no more "SansSerif.bold is not available" warnings), fonts made once, labels returned as plain images (g.get()).
+- Not changed (explained to Eason): the freestanding exit door is drawn by drawNorthClosedWall, which the teacher's contract replaces with a Doorway when a Room 3 is joined, so the door's own Room 3 problems (leaf swinging into Room 3, door shut when seen from Room 3) only happen if both are drawn; the active-light overwrite when drawn as a neighbour also happens with the teacher's Room 1; shader compile errors would happen at draw time where try/catch at load would not help (and exceptions are outside AP CSA Units 1-3); start-up time / memory noted for later.
+- Verification: check_room.sh PASS; check_assets.py PASS (2 WARN, cabinet sizes); 16 standard views compared with the previous commit (changes only where intended: Work III + label, stand, NW wall end, sculpture light); special test with our room drawn South of Room 1: before, the sun showed through Room 1's solid wall; after, it does not.

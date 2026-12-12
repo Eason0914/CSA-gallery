@@ -40,14 +40,15 @@ class Room2_StudentTemplate {
   private final float WEST_WALL_X = -479.0f;    // West wall: works I + II
   private final float WEST_WALL_Z = 16.0f;      // z = -498 .. +530 (longer on
   private final float WEST_WALL_LENGTH = 1028.0f; // 2026-12-12 for the intro labels)
-  private final float NW_WALL_X = -279.0f;      // North-West wall: work III
-  private final float NW_WALL_Z = -579.0f;      // x = -468 .. -90
+  private final float NW_WALL_X = -311.0f;      // North-West wall: work III
+  private final float NW_WALL_Z = -579.0f;      // x = -500 .. -122 (clear of a
+                                                // teacher North archway, |x| <= 115)
   private final float NW_WALL_LENGTH = 378.0f;
   // cy's intro labels (clear acrylic, to the right of each work)
   private final float INTRO_W = 96.0f;          // wall label size
   private final float INTRO_H = 150.0f;
   private final float STAND_X = -165.0f;        // slanted stand for cy's sculpture
-  private final float STAND_Z = 205.0f;
+  private final float STAND_Z = 220.0f;        // collision edge 185 > orbit 175
   private final float EAST_WALL_X = 479.0f;     // East wall: qxy's work
   private final float EAST_WALL_LENGTH = 400.0f;
 
@@ -210,7 +211,7 @@ class Room2_StudentTemplate {
       "2026, Digital illustration",
       "new_gallery/cy_work_3.jpg",
       "NORTH",
-      -342.0f, paintingY(WORK_III), -566.0f,
+      -374.0f, paintingY(WORK_III), -566.0f,
       paintingWidth(WORK_III), paintingHeight(WORK_III),
       false,
       "FORM & CONTENT: After Naive Art, with flat simple forms and clear shadows: a top-down view of an underground pool ringed by fungi, ferns, moss and stones, with fish swimming below.",
@@ -357,16 +358,18 @@ class Room2_StudentTemplate {
   // cy's introductions, word for word from her document (2026-12-12).
   // Each one is drawn once into an image; display() only shows the images.
   private void createIntroLabels() {
-    this.introWorkI = makeIntroLabel(768, 1200, "THE CUT", "2026/11/29",
+    PFont regular = createFont("SansSerif", 28, true);
+    PFont bold = new PFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 54), true);
+    this.introWorkI = makeIntroLabel(regular, bold, 768, 1200, "THE CUT", "2026/11/29",
         "Digital Illustration. Referring to Matisse's \"The Sorrows of the King\" and Fauvism, using high-saturation contrasting colors.",
         "Cobalt blue and pale pink backgrounds contrast to highlight the trunk. The tree symbolizes nature, dominating the frame. Several spotlights expose the industrial logging tools hidden beneath the tree trunk, revealing industrial encroachment, which prompts reflection on excessive exploitation, guiding viewers to consider the balance between humans and nature.");
-    this.introWorkII = makeIntroLabel(768, 1200, "THE OVERGROWN", "2026/12/3",
+    this.introWorkII = makeIntroLabel(regular, bold, 768, 1200, "THE OVERGROWN", "2026/12/3",
         "Digital Illustration. Referring to Constructivism with a semi-realistic style and multi-layered spatial composition.",
         "Using large areas of blue-green tones and diagonal light, the work creates three layers: foreground trees, midground water with an explorer, and background overgrown abandoned factories. Fading colors create a secluded realm. The explorer is awed by nature's majestic vitality. It shows nature is not passive, but uses its power accumulated over time to resist destruction and reclaim its place. The work aims to guide the audience to appreciate the qualities of nature from the perspective of the explorer, provoking the audience's awe and reflection on nature's power.");
-    this.introWorkIII = makeIntroLabel(768, 1200, "THE COEXIST", "2026/12/7",
+    this.introWorkIII = makeIntroLabel(regular, bold, 768, 1200, "THE COEXIST", "2026/12/7",
         "Digital Illustration. Referring to Naive Art with flattened and simplified forms, rendered with distinct shadow delineation.",
         "A top-down view depicts an underground pool surrounded by fungi, ferns, moss, and stones, with fish swimming below, showcasing nature's vitality. The pool's edge resembles a human profile, symbolizing the balance between humans and nature. The vertical structure reflects nature's continuous cycle after human-induced changes. Nature magnanimously accepts humanity, prompting reflections on harmonious coexistence.");
-    this.introSculpture = makeIntroLabel(1040, 920, "CURRENT OF COEXISTENCE", "2026/12/10",
+    this.introSculpture = makeIntroLabel(regular, bold, 1040, 920, "CURRENT OF COEXISTENCE", "2026/12/10",
         "3D Digital Sculpture. Featuring glass-like textures with flattened and streamlined forms.",
         "The work presents a school of fish with a glass-like texture. Glass, as a man-made material, symbolizes humanity reshaping nature, reflecting a renewed appreciation and desire to unite with the natural world. The transparency and fragility of the glass represent humans becoming honest after contemplating nature's majesty and recognizing past mistakes, highlighting the need to cherish this fragile coexistence. Materializing the fish from the previous illustrations, it guides the audience to reconcile with nature through kindness and sincerity, achieving a cycle of coexistence.");
   }
@@ -374,9 +377,8 @@ class Room2_StudentTemplate {
   // Lays out one label like a museum wall text: title, date, artist, then
   // the two headed paragraphs. Dark text on a transparent background, so the
   // white wall shows through the clear acrylic.
-  private PImage makeIntroLabel(int w, int h, String title, String date, String medium, String meaning) {
-    PFont regular = createFont("SansSerif", 28, true);
-    PFont bold = createFont("SansSerif.bold", 28, true);
+  private PImage makeIntroLabel(PFont regular, PFont bold, int w, int h, String title, String date,
+                                String medium, String meaning) {
     PGraphics g = createGraphics(w, h);
     g.beginDraw();
     g.clear();
@@ -400,7 +402,7 @@ class Room2_StudentTemplate {
     g.textFont(regular, 27);
     drawWrapped(g, meaning, x, y, maxW, 36.0f);
     g.endDraw();
-    return g;
+    return g.get();   // a plain image copy; the drawing surface can be freed
   }
 
   // Word wrap (AP CSA Unit 2 String methods): take one word at a time with
@@ -778,10 +780,15 @@ class Room2_StudentTemplate {
     boolean insideEastWestWalls = (nextX > -445.0f && nextX < 445.0f);
     boolean insideNorthSouthWalls = (nextZ > -545.0f && nextZ < 545.0f);
     boolean inSouthDoorwayRecess = (nextX > -80.0f && nextX < 80.0f && nextZ >= 545.0f && nextZ < 585.0f);
-    boolean onMeadowEdge = Math.abs(nextX) >= 445.0f && Math.abs(nextX) < 640.0f
+    // North recess, so a visitor can reach z <= -562 (isEnteringNorthDoor) if
+    // the teacher joins a Room 3 here. Kept to |x| < 50: inside our door frame.
+    boolean inNorthDoorwayRecess = (nextX > -50.0f && nextX < 50.0f && nextZ <= -545.0f && nextZ > -585.0f);
+    // The open meadow beside the walls only exists with the open landscape on
+    boolean onMeadowEdge = this.showDistantLandscape && Math.abs(nextX) >= 445.0f && Math.abs(nextX) < 640.0f
                         && nextX * nextX + nextZ * nextZ < 680.0f * 680.0f;
 
-    boolean insideRoomOrDoor = (insideEastWestWalls && insideNorthSouthWalls) || inSouthDoorwayRecess || onMeadowEdge;
+    boolean insideRoomOrDoor = (insideEastWestWalls && insideNorthSouthWalls) || inSouthDoorwayRecess
+                             || inNorthDoorwayRecess || onMeadowEdge;
     boolean hitsWall = insideBox(nextX, nextZ, WEST_WALL_X, WEST_WALL_Z, WALL_THICKNESS, WEST_WALL_LENGTH)
                     || insideBox(nextX, nextZ, EAST_WALL_X, 0.0f, WALL_THICKNESS, EAST_WALL_LENGTH);
     boolean hitsRock = dist(nextX, nextZ, rockX(0), rockZ(0)) < 34.0f
@@ -814,9 +821,12 @@ class Room2_StudentTemplate {
                                      || (key == CODED && (keyCode == UP || keyCode == DOWN)));
     int now = millis();
     float seconds = constrain((now - this.lastViewMillis) / 1000.0f, 0.0f, 0.1f);
+    // Not drawn for a while = the visitor was in a room that does not draw
+    // ours (e.g. teleported with [1]/[2]): forget any view still running
+    boolean wasAway = now - this.lastViewMillis > 250;
     this.lastViewMillis = now;
 
-    if (!myRoom) {
+    if (!myRoom || wasAway) {
       this.viewWork = VIEW_NONE;
       return;
     }
@@ -1888,9 +1898,10 @@ class Room2_StudentTemplate {
     float e = radians(32.0f - 24.0f * this.sunsetAmount);
     float d = 2050.0f;
     noStroke();
-    // Drawn right after the sky with depth testing off: it never writes depth,
-    // so the mountains and clouds drawn later always cover it.
-    hint(DISABLE_DEPTH_TEST);
+    // Drawn right after the sky without writing depth, so the mountains and
+    // clouds drawn later always cover it. Depth TESTING stays on, so walls of
+    // a neighbour room that were drawn before it still hide it.
+    hint(DISABLE_DEPTH_MASK);
     sphereDetail(10);   // set our own detail (another room may have changed it)
     pushMatrix();
     translate(d * (float) (Math.cos(e) * Math.cos(a)), 130.0f - d * (float) Math.sin(e), d * (float) (Math.cos(e) * Math.sin(a)));
@@ -1899,7 +1910,7 @@ class Room2_StudentTemplate {
     fill(lerpColor(color(255, 246, 210), color(255, 150, 90), this.sunsetAmount), 70);
     sphere(105 + 40 * this.sunsetAmount);
     popMatrix();
-    hint(ENABLE_DEPTH_TEST);
+    hint(ENABLE_DEPTH_MASK);
   }
 
   private float groundY(float x, float z) {
@@ -2077,7 +2088,10 @@ class Room2_StudentTemplate {
           float stoneDz = footZ / 28.0f;
           boolean onPedestal = stoneDx * stoneDx + stoneDz * stoneDz < 1.0f || dist(x, z, STATUE_X, 0.0f) < 46.0f;
           boolean onDoorSill = Math.abs(x) < 100.0f && Math.abs(z) > 560.0f;
-          if (!onStone && !onPedestal && !onDoorSill) {
+          // Tall blades lean up to ~18 units: stop 18 short of the neighbour
+          // rooms' walls at z = +-600 so no blade pokes through them
+          boolean nearNeighbourWall = Math.abs(z) > 582.0f;
+          if (!onStone && !onPedestal && !onDoorSill && !nearNeighbourWall) {
             addTuft(s, x, z, gx, gz);
           }
         }
@@ -2088,7 +2102,8 @@ class Room2_StudentTemplate {
     // about 300 units, so it fades into the land instead of stopping at a line.
     // Never in the North/South corridor (|x| < 560 beyond |z| = 600), where
     // the neighbouring rooms stand.
-    for (int side = -1; side <= 1; side += 2) {
+    // (Left out entirely when showDistantLandscape is false.)
+    for (int side = -1; side <= 1 && this.showDistantLandscape; side += 2) {
       for (int gx = 0; gx < 32; gx++) {
         for (int gz = 0; gz < 180; gz++) {
           float x = side * (505.0f + gx * 10.0f + hash01(gx + 600, gz + 5) * 8.0f);
@@ -3032,7 +3047,7 @@ class Room2_StudentTemplate {
     rotateY(this.cyTurn);
     noStroke();
     shape(this.cyStone);
-    drawStoneWater(engine, time);
+    drawStoneDrops();
 
     // The sculpture, 22% larger than the engine's standard 115-unit size
     // ("make it a bit bigger"); still at 139 units wide its ends stay inside
@@ -3066,7 +3081,12 @@ class Room2_StudentTemplate {
     box(54, 18, 2);
     engine.drawTexturedQuad(cy.getPlaqueImage(), 0, 0, 1.2f, 48, 13, 0);
     popMatrix();
+    // The water is unlit, so it goes last; the lights are switched back on
+    // only after leaving the stone's turned frame (lights placed inside a
+    // turned frame would be turned too)
+    drawStoneWater(time);
     popMatrix();
+    this.roomLight.display(engine);
 
     // Grass at the foot of the stone (world coordinates)
     if (this.shaderReady) {
@@ -3330,7 +3350,7 @@ class Room2_StudentTemplate {
   // moves with the ripples. Colors are worked out here (unlit): dark water
   // that reflects the sky on one side, bright glints on ripple slopes that
   // face the light, dark troughs on the other side.
-  private void drawStoneWater(GalleryEngine engine, float time) {
+  private void drawStoneWater(float time) {
     noLights();
     noStroke();
     beginShape(QUADS);
@@ -3343,9 +3363,10 @@ class Room2_StudentTemplate {
       }
     }
     endShape();
-    this.roomLight.display(engine);
+  }
 
-    // A few drops resting on the water
+  // A few drops resting on the water (lit, drawn before the unlit water)
+  private void drawStoneDrops() {
     fill(22, 28, 36);
     sphereDetail(8);
     for (int d = 0; d < 3; d++) {
