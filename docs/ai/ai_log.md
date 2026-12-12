@@ -752,3 +752,10 @@
 | activeRoomLight overwritten by a neighbour | Not changed: same behaviour as the teacher's Room 1 |
 | try/catch around loadShader | Rejected: compile errors happen at draw time; exceptions are outside Units 1-3 |
 | Start-up 4.5 s / +579 MB heap | Deferred (noted) |
+
+## Entry 44 — 2026-12-12 · Middle room: door into display(), opens South; neighbour mode
+
+> 我们应该是中间的展厅，展厅应该是南北连成一串。
+> 要不就是离开我们房间的时候，自动把墙外的东西都关掉，然后门改成往南开。push
+
+**Accepted:** door in display() (survives the teacher's Doorway swap), South swing, opening measured in our coordinates; neighbour mode without sun, hill grass and outer grass. **Changed from the request (explained to Eason):** the far sky and mountains stay when seen from a neighbour, otherwise Room 1's archway would show black.

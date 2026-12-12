@@ -11,7 +11,7 @@
 - 老师的主程序 `APCSA_GalleryStarter.pde` 在开始时 `new` 出这个对象一次，然后**每一帧**（一秒约 50-60 次）调用它的方法：
   1. `engine.updateCamera(...)` 里调用我们的 `canMoveTo(...)`：判断访客能不能走到下一个位置；
   2. `room2.display(engine)`：把整个展厅画一遍；
-  3. `room2.drawNorthClosedWall(engine)`：画北边那扇门；
+  3. `room2.drawNorthClosedWall(engine)`：老师规定的"北边封闭墙"。我们是中间展厅，接上 3 号展厅后老师会换成他的门拱，所以这里什么都不画，门改在 `display` 里画；
   4. `getActivePainting(...)` / `getActiveStatue(...)`：决定屏幕下方显示哪件作品的介绍卡；
   5. `isEnteringNorthDoor` / `isEnteringSouthDoor`：判断是不是走进了门，要换房间。
 - 所以这个类的结构是：**常量（final）+ 数据（instance variables）+ 老师要求的公开方法（public）+ 我们自己的辅助方法（private）**。
@@ -130,7 +130,7 @@ public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
 | 方法 | 返回 | 用处 |
 | :--- | :--- | :--- |
 | `display(GalleryEngine engine)` | void | 每帧画整个展厅 |
-| `drawNorthClosedWall(GalleryEngine engine)` | void | 画北边的门（会自动开） |
+| `drawNorthClosedWall(GalleryEngine engine)` | void | 空方法（门在 `display` 里画，接上 3 号展厅也不会消失） |
 | `getActivePainting(float visitorX, float visitorZ)` | Painting | 访客附近的画，没有就返回 null |
 | `getActiveStatue(float visitorX, float visitorZ)` | Statue | 访客附近的雕塑，没有就返回 null |
 | `canMoveTo(float nextX, float nextZ)` | boolean | 下一步能不能走 |
@@ -141,7 +141,7 @@ public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
 
 - **构造器的小帮手**：`createPlaques`、`buildScenery`、`loadShaders`、`buildMeadow`、`buildDoorDecor`。
 - **每幅画的尺寸（只写在一处）**：`paintingY`、`paintingWidth`、`paintingHeight`（构造器、`display`、一键观赏都问这三个方法，所以画框和画的尺寸永远一致）、`paintingFor`、`workNumberFor`。
-- **门**：`drawNorthClosedWall` 只是按顺序调用 `updateDoorSwing`（算门开多大）、`drawDoorFrame`、`drawDoorLeaf`、`drawDoorFrameWear`、`drawDoorIvyAndRubble`。
+- **门**：`display` 最后调用 `drawExitDoor`，它按顺序调用 `updateDoorSwing`（算门开多大）、`drawDoorFrame`、`drawDoorLeaf`、`drawDoorFrameWear`、`drawDoorIvyAndRubble`。
 - **画方块**：`boxAt(x, y, z, w, h, d)`：在 (x, y, z) 画一个 w×h×d 的方块。原来"挪过去—画方块—挪回来"的 4 行代码写了 30 遍，现在每处 1 行。
 - **其他小帮手**：`isMyRoom`（这是不是访客所在的房间）、`rockX` / `rockZ`（三块大石头的位置，画石头和碰撞都用它）、`grassBand`（第几组草）。
 - **一键观赏**：`updateViewing`（读 V 键、决定开始/结束）、`glideToPainting`（镜头移到画的正前方）、`orbitStatue`（绕雕塑转圈）、`easeCamera`（每帧往目标靠近 8%，所以是平滑移动）。
@@ -300,7 +300,7 @@ while (ringR < 2020.0f) {
 用 while 是因为**事先不知道要几圈**，只知道"半径到 2020 就停"。
 
 **例 5：门的面板（三层嵌套 + if/else if/else）**
-`drawNorthClosedWall` 里：门的两面 × 两列 × 三行 = 12 块面板；`if (row == 0) ... else if (row == 1) ... else ...` 决定每一行的高度。
+`drawDoorLeaf` 里：门的两面 × 两列 × 三行 = 12 块面板；`if (row == 0) ... else if (row == 1) ... else ...` 决定每一行的高度。
 
 ---
 
@@ -312,7 +312,7 @@ while (ringR < 2020.0f) {
 | `Math.sin / Math.cos` | 踏脚石位置、风吹草、水波 | 圆和周期运动 |
 | `Math.atan2` | `glideToPainting`、`orbitStatue` | 算朝向的角度（镜头该朝哪看） |
 | `Math.abs` | `canMoveTo`、`insideBox` | 距离不分正负 |
-| `Math.min / Math.max` | `drawNorthClosedWall` 里 `doorOpen` | 把数值限制在 0~1 |
+| `Math.min / Math.max` | `updateDoorSwing` 里 `doorOpen` | 把数值限制在 0~1 |
 | `Math.floor` | `hash01` | 取整，留下小数部分 |
 | `Math.pow` | 石头形状、水的颜色 | 次方 |
 | 强制转换 `(float)` | `(float) Math.sin(...)` | Math 返回 double，我们的变量是 float |
@@ -345,20 +345,23 @@ while (rest.length() > 0) {
 
 ## 8. 一个完整小功能讲透：门自动打开
 
-`drawNorthClosedWall` 现在只有几行，按顺序调用：先 `updateDoorSwing` 算门开多大，再 `drawDoorFrame` 画门框、`drawDoorLeaf(swing)` 画转动的门板、`drawDoorFrameWear` 画掉漆、`drawDoorIvyAndRubble` 画藤蔓和碎砖。核心逻辑在 `updateDoorSwing`：
+`drawExitDoor` 只有几行，按顺序调用：先 `updateDoorSwing` 算门开多大，再 `drawDoorFrame` 画门框、`drawDoorLeaf(swing)` 画转动的门板、`drawDoorFrameWear` 画掉漆、`drawDoorIvyAndRubble` 画藤蔓和碎砖。核心逻辑在 `updateDoorSwing`：
 
 ```java
-boolean visitorNear = isMyRoom() && dist(engine.camX, engine.camZ, 0.0f, DOOR_Z) < 230.0f;
+float visitorX = engine.camX - modelX(0, 0, 0);   // 访客在"我们房间"坐标里的位置
+float visitorZ = engine.camZ - modelZ(0, 0, 0);
+boolean visitorNear = dist(visitorX, visitorZ, 0.0f, DOOR_Z) < 230.0f;
 if (visitorNear) {
   this.doorOpen = Math.min(1.0f, this.doorOpen + 0.025f);
 } else {
   this.doorOpen = Math.max(0.0f, this.doorOpen - 0.025f);
 }
-return 1.65f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
+return 1.4f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
 ```
-1. **复合布尔**：是访客自己所在的房间 **并且** 离门不到 230，才算"靠近"；
+1. **坐标换算**：访客可能站在我们房间，也可能站在 3 号展厅；先减去我们房间的位置，换成我们房间的坐标，再量离门（z = -560）多远，所以两边走过来门都会开；
 2. **if/else + 实例变量**：靠近就每帧加 0.025，离开就减 0.025；`doorOpen` 是实例变量，所以能跨帧记住门开到哪；40 帧（不到 1 秒）从 0 到 1；
-3. **Math.min/max**：保证数值不超过 1、不低于 0；最后一行把 0~1 变成"慢-快-慢"的转动角度（最大约 1.65 弧度 ≈ 95°）。
+3. **Math.min/max**：保证数值不超过 1、不低于 0；最后一行把 0~1 变成"慢-快-慢"的转动角度（最大约 1.4 弧度 ≈ 80°）。门往南开（朝我们房间里），永远不会伸进 3 号展厅。
+4. **碰撞（复合布尔）**：`canMoveTo` 里 `hitsDoor = (doorOpen < 0.5 && 撞到关着的门) || (doorOpen >= 0.5 && 撞到打开的门板)`。
 
 ---
 

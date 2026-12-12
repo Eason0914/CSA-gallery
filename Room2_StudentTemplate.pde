@@ -30,7 +30,8 @@ class Room2_StudentTemplate {
   // Layout numbers used in more than one place get a name, so they can never
   // drift apart (a "magic number" written twice is easy to change only once).
   private final float STATUE_X = 180.0f;        // cy's sculpture at -180, qxy's at +180 (z = 0)
-  private final float DOOR_Z = -593.0f;         // the freestanding exit door
+  private final float DOOR_Z = -560.0f;         // the freestanding exit door (just
+                                                // in front of a teacher North archway)
   private final int RING_STONES = 28;           // stepping stones around the oval path
   private final float RING_RADIUS_X = 320.0f;   // oval path: half-width (East-West)
   private final float RING_RADIUS_Z = 360.0f;   // oval path: half-length (North-South)
@@ -113,6 +114,10 @@ class Room2_StudentTemplate {
   private PShape grassBand1;
   private PShape grassBand2;
   private PShape grassBand3;
+  private PShape outerGrass0;   // the same 4 wind bands beyond the East/West edges
+  private PShape outerGrass1;
+  private PShape outerGrass2;
+  private PShape outerGrass3;
   private boolean showDistantLandscape = true;
 
   // cy's sculpture base (cy's sketch 2026-12-10): a rough stone, wider at the
@@ -334,6 +339,10 @@ class Room2_StudentTemplate {
     this.grassBand1 = buildGrassField(1);
     this.grassBand2 = buildGrassField(2);
     this.grassBand3 = buildGrassField(3);
+    this.outerGrass0 = buildOuterGrass(0);
+    this.outerGrass1 = buildOuterGrass(1);
+    this.outerGrass2 = buildOuterGrass(2);
+    this.outerGrass3 = buildOuterGrass(3);
   }
 
   // The exit door's peeling paint, ivy and brick rubble
@@ -580,15 +589,27 @@ class Room2_StudentTemplate {
     if (this.eastFloorStatue != null) {
       this.eastFloorStatue.display(engine);
     }
+
+    // The freestanding exit door (see drawExitDoor)
+    drawExitDoor(engine);
   }
 
-  // The exit (future Room 3 connection) is a freestanding door: just a frame
-  // and the door itself standing in the meadow, with no wall around it
-  // (art team request). Style from the art team's reference picture: an old
-  // white six-panel door with peeling paint, ivy hanging from the frame and
-  // pieces of a broken white brick wall at its foot. Everything stays inside
-  // z >= -600, out of Room 3's space.
+  // Our room is a middle room (Eason, 2026-12-12): when the teacher joins
+  // Room 3, a teacher Doorway replaces this method. So the closed North wall
+  // is just open meadow, and our door is drawn by display() instead, where
+  // it stays in both the 2-room and the joined gallery.
   public void drawNorthClosedWall(GalleryEngine engine) {
+    // Nothing: the freestanding door is part of display()
+  }
+
+  // The exit is a freestanding door: just a frame and the door itself
+  // standing in the meadow, with no wall around it (art team request). Style
+  // from the art team's reference picture: an old white six-panel door with
+  // peeling paint, ivy hanging from the frame and pieces of a broken white
+  // brick wall at its foot. It stands at z = -560, in front of where a
+  // teacher North archway would go (z = -600), and opens South, into our
+  // room, so it never reaches into Room 3.
+  private void drawExitDoor(GalleryEngine engine) {
     noStroke();
     float swing = updateDoorSwing(engine);
     drawDoorFrame();
@@ -602,18 +623,22 @@ class Room2_StudentTemplate {
   private float updateDoorSwing(GalleryEngine engine) {
     // The door opens by itself when the visitor comes near (art team,
     // 2026-12-10): within 230 units of the door it swings open on its
-    // right-hand hinges, away from the visitor (North, like a push door, so
-    // it never sweeps through the ivy hanging in front), and it closes again
-    // when they walk away.
-    // Only in the visitor's own room (not when seen from the room next door).
-    boolean visitorNear = isMyRoom() && dist(engine.camX, engine.camZ, 0.0f, DOOR_Z) < 230.0f;
+    // right-hand hinges, South into our room (Eason, 2026-12-12: never into
+    // Room 3), and it closes again when they walk away.
+    // The visitor's position is measured in OUR room's coordinates, so it
+    // also opens for a visitor coming from Room 3: modelX/modelZ say where our
+    // (0, 0, 0) is in the visitor's room, so we subtract it.
+    float visitorX = engine.camX - modelX(0, 0, 0);
+    float visitorZ = engine.camZ - modelZ(0, 0, 0);
+    boolean visitorNear = dist(visitorX, visitorZ, 0.0f, DOOR_Z) < 230.0f;
     if (visitorNear) {
       this.doorOpen = Math.min(1.0f, this.doorOpen + 0.025f);
     } else {
       this.doorOpen = Math.max(0.0f, this.doorOpen - 0.025f);
     }
-    // Ease in and out (slow start, slow finish), up to about 95 degrees
-    return 1.65f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
+    // Ease in and out (slow start, slow finish), up to about 80 degrees
+    // (the leaf then stays clear of the ivy hanging on the right post)
+    return 1.4f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
   }
 
   // Stone threshold, the two white posts and the head piece
@@ -638,7 +663,7 @@ class Room2_StudentTemplate {
     emissive(104, 102, 98);
     pushMatrix();
     translate(56.0f, 0, DOOR_Z);
-    rotateY(-swing);
+    rotateY(swing);   // positive = the free edge moves South
     translate(-56.0f, 0, -DOOR_Z);
 
     // Door leaf
@@ -794,11 +819,15 @@ class Room2_StudentTemplate {
     boolean hitsRock = dist(nextX, nextZ, rockX(0), rockZ(0)) < 34.0f
                     || dist(nextX, nextZ, rockX(1), rockZ(1)) < 34.0f
                     || dist(nextX, nextZ, rockX(2), rockZ(2)) < 34.0f;
+    // The door leaf: across the opening while (nearly) shut, along the right
+    // post side, reaching South, while open
+    boolean hitsDoor = (this.doorOpen < 0.5f && insideBox(nextX, nextZ, 0.0f, DOOR_Z, 112.0f, 4.0f))
+                    || (this.doorOpen >= 0.5f && insideBox(nextX, nextZ, 58.0f, DOOR_Z + 56.0f, 8.0f, 112.0f));
     boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 90.0f, 40.0f);
     boolean hitsStatue = (this.westFloorStatue != null && this.westFloorStatue.collidesWithVisitor(nextX, nextZ))
                       || (this.eastFloorStatue != null && this.eastFloorStatue.collidesWithVisitor(nextX, nextZ));
 
-    return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsStand && !hitsStatue;
+    return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsDoor && !hitsStand && !hitsStatue;
   }
 
   // Is (x, z) on a wall of the given centre and size, plus 15 units so the
@@ -1381,10 +1410,12 @@ class Room2_StudentTemplate {
       shader(this.toonShader);
       this.toonShader.set("uMode", 0);
     }
-    if (north) {
+    // Hill grass only in our own room (outside our walls)
+    boolean myRoom = isMyRoom();
+    if (north && myRoom) {
       shape(this.hillGrassNorth);
     }
-    if (south) {
+    if (south && myRoom) {
       shape(this.hillGrassSouth);
     }
     if (useShader) {
@@ -2087,7 +2118,7 @@ class Room2_StudentTemplate {
           float stoneDx = footX / 36.0f;
           float stoneDz = footZ / 28.0f;
           boolean onPedestal = stoneDx * stoneDx + stoneDz * stoneDz < 1.0f || dist(x, z, STATUE_X, 0.0f) < 46.0f;
-          boolean onDoorSill = Math.abs(x) < 100.0f && Math.abs(z) > 560.0f;
+          boolean onDoorSill = Math.abs(x) < 100.0f && (z < DOOR_Z + 14.0f || z > 560.0f);
           // Tall blades lean up to ~18 units: stop 18 short of the neighbour
           // rooms' walls at z = +-600 so no blade pokes through them
           boolean nearNeighbourWall = Math.abs(z) > 582.0f;
@@ -2098,12 +2129,19 @@ class Room2_StudentTemplate {
       }
     }
 
-    // Beyond the East and West edges the meadow carries on and thins out over
-    // about 300 units, so it fades into the land instead of stopping at a line.
-    // Never in the North/South corridor (|x| < 560 beyond |z| = 600), where
-    // the neighbouring rooms stand.
-    // (Left out entirely when showDistantLandscape is false.)
-    for (int side = -1; side <= 1 && this.showDistantLandscape; side += 2) {
+    s.endShape();
+    return s;
+  }
+
+  // Beyond the East and West edges the meadow carries on and thins out over
+  // about 300 units, so it fades into the land instead of stopping at a line.
+  // Never in the North/South corridor (|x| < 560 beyond |z| = 600), where
+  // the neighbouring rooms stand. Drawn only in our own room (drawAllGrass).
+  private PShape buildOuterGrass(int band) {
+    PShape s = createShape();
+    s.beginShape(QUADS);
+    s.noStroke();
+    for (int side = -1; side <= 1; side += 2) {
       for (int gx = 0; gx < 32; gx++) {
         for (int gz = 0; gz < 180; gz++) {
           float x = side * (505.0f + gx * 10.0f + hash01(gx + 600, gz + 5) * 8.0f);
@@ -2226,6 +2264,30 @@ class Room2_StudentTemplate {
     }
   }
 
+  // The meadow inside the room always; the grass beyond the East and West
+  // edges only in our own room with the open landscape on
+  private void drawAllGrass() {
+    boolean outside = this.showDistantLandscape && isMyRoom();
+    for (int band = 0; band < 4; band++) {
+      drawGrassInWind(grassBand(band), band);
+      if (outside) {
+        drawGrassInWind(outerGrass(band), band);
+      }
+    }
+  }
+
+  private PShape outerGrass(int band) {
+    if (band == 0) {
+      return this.outerGrass0;
+    } else if (band == 1) {
+      return this.outerGrass1;
+    } else if (band == 2) {
+      return this.outerGrass2;
+    } else {
+      return this.outerGrass3;
+    }
+  }
+
   private void drawGrassInWind(PShape grass, int band) {
     float sway = 0.06f * (float) Math.sin(frameCount * 0.04 - band * QUARTER_PI);
     pushMatrix();
@@ -2317,9 +2379,11 @@ class Room2_StudentTemplate {
     hint(ENABLE_DEPTH_MASK);
     resetShader();
 
-    // Sun right after the sky so its glow blends with the sky
+    // Sun right after the sky so its glow blends with the sky (only in our
+    // own room: seen from a neighbour, nothing outside our walls but the far
+    // sky and mountains is drawn)
     noLights();
-    if (south) {
+    if (south && isMyRoom()) {
       drawSun();
     }
     drawMountainRanges(north, south, true);
@@ -2330,9 +2394,7 @@ class Room2_StudentTemplate {
     // Painted surfaces: keep their vertex colors (only the sunset tint applies)
     shader(this.toonShader);
     this.toonShader.set("uMode", 0);
-    for (int band = 0; band < 4; band++) {
-      drawGrassInWind(grassBand(band), band);
-    }
+    drawAllGrass();
 
     // Meadow rocks: comic shading, no outline. (No trees, houses or windmill:
     // the art team wants only open meadow and hills behind the room.)
@@ -2362,16 +2424,14 @@ class Room2_StudentTemplate {
       shape(this.skySouth);
     }
     hint(ENABLE_DEPTH_MASK);
-    if (south) {
+    if (south && isMyRoom()) {
       drawSun();
     }
     drawMountainRanges(north, south, false);
     drawLand(north, south, false);
     noLights();
     drawMeadowGround(false);
-    for (int band = 0; band < 4; band++) {
-      drawGrassInWind(grassBand(band), band);
-    }
+    drawAllGrass();
 
     this.roomLight.display(engine);
     shape(this.meadowProps);
