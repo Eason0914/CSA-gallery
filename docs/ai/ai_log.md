@@ -721,3 +721,9 @@
 </details>
 
 **Accepted:** shorten our HUD strings, measured with the engine's own font. **Rejected:** editing GalleryEngine to hide the HUD (teacher file; would not survive the merge).
+
+## Entry 41 — 2026-12-12 · Sculpture preview pictures
+
+> 这是两个雕塑的预览图，替换掉现在讲解上这个小人的图片
+
+**Accepted:** copy the art team's pictures into the existing preview image object (public getter, no teacher-file change). **Rejected:** adding a setter to Statue.pde (teacher class).

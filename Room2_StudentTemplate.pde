@@ -273,6 +273,13 @@ class Room2_StudentTemplate {
       cabinet.enableStyle();
     }
 
+    // The HUD card shows a small picture of the active sculpture; the engine
+    // makes a stand-in drawing (a little figure on a pedestal). Paint the
+    // artists' own preview pictures over it (same image object, so this
+    // works with the teacher's unchanged engine).
+    usePreviewPicture(this.westFloorStatue, "new_gallery/cy_sculpture_preview.jpg");
+    usePreviewPicture(this.eastFloorStatue, "new_gallery/wrong_classification_preview.jpg");
+
     // TODO 2C (L1 decor): build the open-air scenery once (the constructor
     // runs one time; display() runs 50-60 times a second, so all the heavy
     // shape building happens here).
@@ -429,6 +436,20 @@ class Room2_StudentTemplate {
       y += lineHeight;
     }
     return y;
+  }
+
+  // Copy a 4:3 picture from data/ into the sculpture's card thumbnail.
+  // If the file is missing, the engine's own drawing simply stays.
+  private void usePreviewPicture(Statue statue, String fileName) {
+    if (statue == null || statue.getPreviewImage() == null) {
+      return;
+    }
+    PImage picture = loadImage(fileName);
+    if (picture == null) {
+      return;
+    }
+    PImage thumb = statue.getPreviewImage();
+    thumb.copy(picture, 0, 0, picture.width, picture.height, 0, 0, thumb.width, thumb.height);
   }
 
   // ---- Size and height of each painting: ONE place for these numbers ------
