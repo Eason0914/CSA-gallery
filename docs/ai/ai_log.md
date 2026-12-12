@@ -710,3 +710,14 @@
 
 **Accepted:** cy's text word for word on the labels (only a double space removed); HUD cards shortened from her sentences to fit 240 characters; labels to the right (not enough wall below); longer walls; a slanted stand for the sculpture (free-standing work, no wall).
 **Rejected:** a tall upright sign for the sculpture (would hide the sculpture from the entrance and block the [V] orbit).
+
+## Entry 40 — 2026-12-12 · Teacher HUD: fit instead of hide
+
+<details><summary>Key prompt (verbatim)</summary>
+
+> cy 和我都觉得老师给这些模板，比如说下面那个讲解，还有左上角的sala II team……有点丑，不符合我们整体的风格。这些可以去掉吗？或者隐藏？
+> 如果这是老师的模板，实在改不了的话，那至少让文字不要超出格子吧。
+
+</details>
+
+**Accepted:** shorten our HUD strings, measured with the engine's own font. **Rejected:** editing GalleryEngine to hide the HUD (teacher file; would not survive the merge).

@@ -154,8 +154,11 @@ class Room2_StudentTemplate {
 
   // Full 2-parameter constructor: custom sunlight intensity (0.20f to 1.40f)
   public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
-    this.roomTitle = "Sala II: Team new Gallery() - Curatorial Preview";
-    this.curatorNames = "Curated by: Cao Yi & Qian Yixi (AP 2D Art), Wang Yixuan & Yan Zexuan (AP CSA)";
+    // Kept short so the teacher's HUD boxes never cut it off (measured with
+    // the engine's font): the Room 1 doorway prompt fits a title of about 26
+    // characters, the top-left box about 55 for the curator line.
+    this.roomTitle = "Team new Gallery()";
+    this.curatorNames = "Curated by: Cao Yi, Qian Yixi, Wang Yixuan, Yan Zexuan";
 
     // Overloaded 11-argument custom RGB GalleryLight: warm sunny daylight.
     // The "sun" sits high at y = -1500 so the engine's light-fixture box is
@@ -175,7 +178,7 @@ class Room2_StudentTemplate {
     this.westSouthPainting = new Painting(
       engine,
       "THE CUT",
-      "Cao Yi (AP 2D Art)",
+      "Cao Yi",
       "2026, Digital illustration",
       "new_gallery/cy_work_1.jpg",
       "WEST",
@@ -189,7 +192,7 @@ class Room2_StudentTemplate {
     this.westPainting = new Painting(
       engine,
       "THE OVERGROWN",
-      "Cao Yi (AP 2D Art)",
+      "Cao Yi",
       "2026, Digital illustration",
       "new_gallery/cy_work_2.jpg",
       "WEST",
@@ -203,7 +206,7 @@ class Room2_StudentTemplate {
     this.northLeftPainting = new Painting(
       engine,
       "THE COEXIST",
-      "Cao Yi (AP 2D Art)",
+      "Cao Yi",
       "2026, Digital illustration",
       "new_gallery/cy_work_3.jpg",
       "NORTH",
@@ -217,7 +220,7 @@ class Room2_StudentTemplate {
     this.eastPainting = new Painting(
       engine,
       "Rhodophaga insectivora",
-      "Qian Yixi (AP 2D Art)",
+      "Qian Yixi",
       "2026, Digital illustration",
       "new_gallery/rhodophaga_insectivora.jpg",
       "EAST",
@@ -240,7 +243,7 @@ class Room2_StudentTemplate {
     this.westFloorStatue = new Statue(
       engine,
       "CURRENT OF COEXISTENCE",
-      "Cao Yi (AP 2D Art)",
+      "Cao Yi",
       "2026, 3D digital sculpture",
       "new_gallery/cy_sculpture.obj",
       -STATUE_X, 0.0f,
@@ -254,7 +257,7 @@ class Room2_StudentTemplate {
     this.eastFloorStatue = new Statue(
       engine,
       "Wrong Classification",
-      "Qian Yixi (AP 2D Art)",
+      "Qian Yixi",
       "2026, Installation",
       "new_gallery/wrong_classification.obj",
       STATUE_X, 0.0f,
