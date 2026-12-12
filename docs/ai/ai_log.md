@@ -759,3 +759,9 @@
 > 要不就是离开我们房间的时候，自动把墙外的东西都关掉，然后门改成往南开。push
 
 **Accepted:** door in display() (survives the teacher's Doorway swap), South swing, opening measured in our coordinates; neighbour mode without sun, hill grass and outer grass. **Changed from the request (explained to Eason):** the far sky and mountains stay when seen from a neighbour, otherwise Room 1's archway would show black.
+
+## Entry 45 — 2026-12-13 · agy regression report on 40927e4
+
+> /Users/eason/.gemini/antigravity/brain/787e8f36-.../regression_test_report.md
+
+**Accepted (P1):** stand light leak, land under Room 3 corners, door/rubble collision with "can always walk out" rule, grass |x| edge, NW skirting. **Accepted (P2):** [V] jump reset. **Rejected / deferred:** activeRoomLight (teacher Room 1 does the same), try/catch for broken shaders (outside AP scope), lowering texture sizes at feature freeze (changes the look; fps fine), extending the half land for extreme oblique views (would overlap the other half in our own room).

@@ -41,10 +41,10 @@ class Room2_StudentTemplate {
   private final float WEST_WALL_X = -479.0f;    // West wall: works I + II
   private final float WEST_WALL_Z = 16.0f;      // z = -498 .. +530 (longer on
   private final float WEST_WALL_LENGTH = 1028.0f; // 2026-12-12 for the intro labels)
-  private final float NW_WALL_X = -311.0f;      // North-West wall: work III
-  private final float NW_WALL_Z = -579.0f;      // x = -500 .. -122 (clear of a
+  private final float NW_WALL_X = -310.0f;      // North-West wall: work III
+  private final float NW_WALL_Z = -579.0f;      // x = -498 .. -122 (clear of a
                                                 // teacher North archway, |x| <= 115)
-  private final float NW_WALL_LENGTH = 378.0f;
+  private final float NW_WALL_LENGTH = 376.0f;
   // cy's intro labels (clear acrylic, to the right of each work)
   private final float INTRO_W = 96.0f;          // wall label size
   private final float INTRO_H = 150.0f;
@@ -136,6 +136,9 @@ class Room2_StudentTemplate {
   private PShape doorIvy;
   private PShape doorRubble;
   private float doorOpen = 0.0f;   // 0 = shut, 1 = wide open (opens as visitors come near)
+  private float doorSwing = 0.0f;  // the door's angle now (radians), for canMoveTo
+  private float visitorLastX = 0.0f;   // where the visitor was last frame, in our
+  private float visitorLastZ = 0.0f;   // room's coordinates (door collision, [V])
   private PShader toonShader;
   private PShader paintShader;
   private boolean shaderReady;
@@ -631,6 +634,8 @@ class Room2_StudentTemplate {
     float visitorX = engine.camX - modelX(0, 0, 0);
     float visitorZ = engine.camZ - modelZ(0, 0, 0);
     boolean visitorNear = dist(visitorX, visitorZ, 0.0f, DOOR_Z) < 230.0f;
+    this.visitorLastX = visitorX;
+    this.visitorLastZ = visitorZ;
     if (visitorNear) {
       this.doorOpen = Math.min(1.0f, this.doorOpen + 0.025f);
     } else {
@@ -638,7 +643,8 @@ class Room2_StudentTemplate {
     }
     // Ease in and out (slow start, slow finish), up to about 80 degrees
     // (the leaf then stays clear of the ivy hanging on the right post)
-    return 1.4f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
+    this.doorSwing = 1.4f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
+    return this.doorSwing;
   }
 
   // Stone threshold, the two white posts and the head piece
@@ -819,15 +825,34 @@ class Room2_StudentTemplate {
     boolean hitsRock = dist(nextX, nextZ, rockX(0), rockZ(0)) < 34.0f
                     || dist(nextX, nextZ, rockX(1), rockZ(1)) < 34.0f
                     || dist(nextX, nextZ, rockX(2), rockZ(2)) < 34.0f;
-    // The door leaf: across the opening while (nearly) shut, along the right
-    // post side, reaching South, while open
-    boolean hitsDoor = (this.doorOpen < 0.5f && insideBox(nextX, nextZ, 0.0f, DOOR_Z, 112.0f, 4.0f))
-                    || (this.doorOpen >= 0.5f && insideBox(nextX, nextZ, 58.0f, DOOR_Z + 56.0f, 8.0f, 112.0f));
+    // The door leaf and the broken bricks at its foot. Someone already
+    // standing in them (the door swung onto them, or they arrived from
+    // Room 3 right there) may walk out, so nobody can get stuck.
+    boolean hitsDoor = blockedByDoor(nextX, nextZ) && !blockedByDoor(this.visitorLastX, this.visitorLastZ);
     boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 90.0f, 40.0f);
     boolean hitsStatue = (this.westFloorStatue != null && this.westFloorStatue.collidesWithVisitor(nextX, nextZ))
                       || (this.eastFloorStatue != null && this.eastFloorStatue.collidesWithVisitor(nextX, nextZ));
 
     return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsDoor && !hitsStand && !hitsStatue;
+  }
+
+  // Is (x, z) on the door leaf (at its angle right now) or on the brick
+  // rubble beside the door?
+  private boolean blockedByDoor(float x, float z) {
+    // The leaf runs from its hinge (x = 56) to its free edge; find the point
+    // of the leaf nearest to (x, z), then check the distance to it
+    float hingeX = 56.0f;
+    float edgeX = hingeX - 112.0f * (float) Math.cos(this.doorSwing);
+    float edgeZ = DOOR_Z + 112.0f * (float) Math.sin(this.doorSwing);
+    float alongX = edgeX - hingeX;
+    float alongZ = edgeZ - DOOR_Z;
+    float t = ((x - hingeX) * alongX + (z - DOOR_Z) * alongZ) / (alongX * alongX + alongZ * alongZ);
+    t = constrain(t, 0.0f, 1.0f);
+    boolean onLeaf = dist(x, z, hingeX + t * alongX, DOOR_Z + t * alongZ) < 17.0f;
+    // Bricks: a pile left of the door, a smaller one right of it
+    boolean onRubble = insideBox(x, z, -96.0f, DOOR_Z + 24.0f, 54.0f, 30.0f)
+                    || insideBox(x, z, 87.0f, DOOR_Z + 20.0f, 28.0f, 24.0f);
+    return onLeaf || onRubble;
   }
 
   // Is (x, z) on a wall of the given centre and size, plus 15 units so the
@@ -852,7 +877,9 @@ class Room2_StudentTemplate {
     float seconds = constrain((now - this.lastViewMillis) / 1000.0f, 0.0f, 0.1f);
     // Not drawn for a while = the visitor was in a room that does not draw
     // ours (e.g. teleported with [1]/[2]): forget any view still running
-    boolean wasAway = now - this.lastViewMillis > 250;
+    // A jump of more than 150 units in one frame is a teleport, too
+    boolean jumped = dist(engine.camX, engine.camZ, this.visitorLastX, this.visitorLastZ) > 150.0f;
+    boolean wasAway = now - this.lastViewMillis > 250 || jumped;
     this.lastViewMillis = now;
 
     if (!myRoom || wasAway) {
@@ -1106,8 +1133,10 @@ class Room2_StudentTemplate {
   private float landHeight(float x, float z) {
     float r = (float) Math.sqrt(x * x + z * z);
     // At the far end of the corridor the hills only rise to about 60% and
-    // over a longer run (1880 -> 2050), so that slope is not a steep wall.
-    float corridorSafe = Math.max(smooth01(560.0f, 1200.0f, Math.abs(x)), 0.6f * smooth01(1880.0f, 2050.0f, r));
+    // over a longer run (1960 -> 2120), so that slope is not a steep wall.
+    // (It starts at 1960, well past Room 3's far corners at r = 1876: the
+    // land triangles that reach under Room 3 stay flat, under its floor.)
+    float corridorSafe = Math.max(smooth01(560.0f, 1200.0f, Math.abs(x)), 0.6f * smooth01(1960.0f, 2120.0f, r));
     float angle = (float) Math.atan2(z, x);
 
     float nearZone = smooth01(650.0f, 1100.0f, r);
@@ -1343,8 +1372,8 @@ class Room2_StudentTemplate {
         float r = ringR * (1.0f + 0.02f * hash01(j + 900, ring * 5 + half * 300));
         float x = r * (float) Math.cos(angle);
         float z = r * (float) Math.sin(angle);
-        // (beyond r = 1880 the corridor is past the neighbour rooms: hills again)
-        boolean inCorridor = Math.abs(x) < 580.0f && r < 1880.0f;
+        // (beyond r = 1960 the corridor is past the neighbour rooms: hills again)
+        boolean inCorridor = Math.abs(x) < 580.0f && r < 1960.0f;
         // Near the room the meadow's own fading grass is already there
         boolean kept = hash01(j * 3 + 77, ring * 11 + half * 900) > outerGrassFade(x, z);
         if (!inCorridor && kept) {
@@ -2119,9 +2148,10 @@ class Room2_StudentTemplate {
           float stoneDz = footZ / 28.0f;
           boolean onPedestal = stoneDx * stoneDx + stoneDz * stoneDz < 1.0f || dist(x, z, STATUE_X, 0.0f) < 46.0f;
           boolean onDoorSill = Math.abs(x) < 100.0f && (z < DOOR_Z + 14.0f || z > 560.0f);
-          // Tall blades lean up to ~18 units: stop 18 short of the neighbour
-          // rooms' walls at z = +-600 so no blade pokes through them
-          boolean nearNeighbourWall = Math.abs(z) > 582.0f;
+          // Tall blades lean up to ~18 units: stop 18 short of the room's
+          // edges (z = +-600 and x = +-500) so no blade pokes into a
+          // neighbour room; beyond x = +-500 the outer grass takes over
+          boolean nearNeighbourWall = Math.abs(z) > 582.0f || Math.abs(x) > 480.0f;
           if (!onStone && !onPedestal && !onDoorSill && !nearNeighbourWall) {
             addTuft(s, x, z, gx, gz);
           }
@@ -2144,9 +2174,9 @@ class Room2_StudentTemplate {
     for (int side = -1; side <= 1; side += 2) {
       for (int gx = 0; gx < 32; gx++) {
         for (int gz = 0; gz < 180; gz++) {
-          float x = side * (505.0f + gx * 10.0f + hash01(gx + 600, gz + 5) * 8.0f);
+          float x = side * (487.0f + gx * 10.0f + hash01(gx + 600, gz + 5) * 8.0f);
           float z = -895.0f + gz * 10.0f + (hash01(gz + 700, gx + 9) - 0.5f) * 8.0f;
-          boolean inCorridor = Math.abs(x) < 560.0f && Math.abs(z) > 600.0f;
+          boolean inCorridor = Math.abs(x) < 560.0f && Math.abs(z) > 582.0f;
           float keep = outerGrassFade(x, z);
           boolean kept = hash01(gx * 7 + side * 300 + 1000, gz * 3 + 1) < keep;
           if (windBand(x, z) == band && kept && !inCorridor) {
@@ -3088,6 +3118,10 @@ class Room2_StudentTemplate {
     noStroke();
     drawAcrylicPlate(w, h, 2.8f);
     popMatrix();
+    // drawTexturedQuad switched the lights on again inside the tilted
+    // matrix, so they point the wrong way: set them again in room space
+    // (otherwise cy's stone and sculpture, drawn next, are lit crooked)
+    this.roomLight.display(engine);
   }
 
   private void drawCyStatue(GalleryEngine engine) {
