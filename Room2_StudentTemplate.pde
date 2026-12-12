@@ -1167,19 +1167,14 @@ class Room2_StudentTemplate {
     int c = groundColor(x, z);
 
     float valley = smooth01(650.0f, 900.0f, r) * (1.0f - smooth01(1350.0f, 1600.0f, r));
-    float pick = hash01((int) Math.floor((x + z * 0.35f) / 130.0f), (int) Math.floor((z - x * 0.35f) / 110.0f));
-    int field;
-    if (pick < 0.3f) {
-      field = color(146, 150, 74);
-    } else if (pick < 0.55f) {
-      field = color(110, 132, 54);
-    } else if (pick < 0.75f) {
-      field = color(166, 154, 94);
-    } else if (pick < 0.9f) {
-      field = color(94, 116, 50);
-    } else {
-      field = color(80, 102, 44);
-    }
+    // Soft patchwork: two smooth noises blend four field colors, so the
+    // patches fade into each other (no hard-edged squares; the hill grass
+    // takes its color from here, so hard edges showed as a mosaic)
+    float tone = valueNoise((x + z * 0.35f) / 220.0f + 11.0f, (z - x * 0.35f) / 190.0f + 11.0f, 66);
+    float warmth = valueNoise((x - z * 0.3f) / 300.0f + 23.0f, (z + x * 0.3f) / 260.0f + 23.0f, 67);
+    int greens = lerpColor(color(88, 110, 48), color(120, 138, 58), tone);
+    int golds = lerpColor(color(146, 150, 74), color(162, 152, 92), tone);
+    int field = lerpColor(greens, golds, smooth01(0.3f, 0.8f, warmth));
     c = lerpColor(c, field, valley * 0.55f);
 
     // Grassy hills: big soft patches between deep olive and sunny olive

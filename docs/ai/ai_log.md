@@ -765,3 +765,9 @@
 > /Users/eason/.gemini/antigravity/brain/787e8f36-.../regression_test_report.md
 
 **Accepted (P1):** stand light leak, land under Room 3 corners, door/rubble collision with "can always walk out" rule, grass |x| edge, NW skirting. **Accepted (P2):** [V] jump reset. **Rejected / deferred:** activeRoomLight (teacher Room 1 does the same), try/catch for broken shaders (outside AP scope), lowering texture sizes at feature freeze (changes the look; fps fine), extending the half land for extreme oblique views (would overlap the other half in our own room).
+
+## Entry 46 — 2026-12-13 · Hill grass mosaic -> soft patches
+
+> 背景的小山坡上的草的颜色怎么又变成一格一格的马赛克了？过渡要柔和
+
+**Accepted:** replaced the hard-edged grid colour pick in landColor with two smooth noises (lerpColor between 4 field colours).
