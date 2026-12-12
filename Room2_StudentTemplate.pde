@@ -1,6 +1,6 @@
 // ============================================================================
 // Room2_StudentTemplate.pde — Team new Gallery() Curated Room (AP CSA Units 1-3)
-// Theme: an open meadow gallery. The 2D works hang on two freestanding white
+// Theme: an open meadow gallery. The 2D works hang on three freestanding white
 // walls in the grass (art team sketch 2026-12-09): works 1 + 2 share the West
 // wall, work 3 has its own short wall beside a freestanding exit door. Each
 // work has its own frame: lashed branches (1), museum metal + white mat (2),
@@ -62,7 +62,7 @@ class Room2_StudentTemplate {
   // 4 Individual Wall Paintings (no Unit 4 arrays)
   // westSouthPainting = work 1, westPainting = work 2 (both on the West wall),
   // northLeftPainting = work 3 (North-West wall, beside the exit door),
-  // eastPainting = qxy placeholder (East wall)
+  // eastPainting = qxy's dragon illustration (East wall)
   private Painting westPainting;
   private Painting eastPainting;
   private Painting northLeftPainting;
@@ -204,16 +204,16 @@ class Room2_StudentTemplate {
 
     this.eastPainting = new Painting(
       engine,
-      "qxy 2D #1 (East)",
+      "Rhodophaga insectivora",
       "qxy (AP 2D Art)",
-      "2026, Placeholder (3:2)",
-      "new_gallery/placeholder_qxy_1.jpg",
+      "2026, Digital illustration",
+      "new_gallery/rhodophaga_insectivora.jpg",
       "EAST",
       466.0f, paintingY(QXY_PAINTING), 0.0f,
       paintingWidth(QXY_PAINTING), paintingHeight(QXY_PAINTING),
       false,
-      "FORM & CONTENT: Placeholder 3:2 canvas for qxy's 2D work on the East wall at (+466, -50, 0), across the ring from qxy's sculpture.",
-      "CONTEXT: cy's three 2D works line the West side and the exit; qxy takes the East side, and the two sculptures meet in the middle of the stone ring."
+      "FORM & CONTENT: A natural-history plate shows an embryo, an adult with pink markings and spread wings, and a skeletal study of the dragon.",
+      "CONTEXT: The pink-backed, insect-eating dragon is an invented species. The illustration uses the format of a field guide to make the imagined creature feel like a documented specimen."
     );
 
     createPlaques(engine);
@@ -237,17 +237,25 @@ class Room2_StudentTemplate {
       "CONTEXT: Made by hand by cy, then scanned with Meshy. The stone base with water on top follows cy's sketch: a piece of nature holds the work, the theme of the room."
     );
 
-    // Uses Overloaded 9-parameter Statue constructor (chains via this(...) -> BLOCK & 30 deg/s):
+    // Keep the cabinet still so its front faces the South entrance. [V] lets visitors circle it.
     this.eastFloorStatue = new Statue(
       engine,
-      "qxy 3D Work",
+      "Wrong Classification",
       "qxy (AP 2D Art)",
-      "2026, Built-in Porphyry Placeholder",
-      "PORPHYRY_URN",
+      "2026, Installation",
+      "new_gallery/wrong_classification.obj",
       STATUE_X, 0.0f,
-      "FORM & CONTENT: Placeholder for qxy's sculpture on a default BLOCK pedestal at (+180, 0), the East half of the pair in the centre of the stone ring.",
-      "CONTEXT: Built with the overloaded 9-argument Statue constructor (default pedestal and rotation), shown next to cy's work for a shared dialogue."
+      "BLOCK",
+      0.0f,
+      "FORM & CONTENT: A cabinet holds five jars of specimens suspended in formalin. The objects blend features of animals, plants, minerals, organs and machines.",
+      "CONTEXT: Blurred labels and measuring apparatus evoke a laboratory display. The specimens resist the categories suggested by the cabinet."
     );
+    PShape cabinet = this.eastFloorStatue.getObjModel();
+    if (cabinet != null) {
+      // Processing loads the OBJ's material beside the model. Keep that style
+      // if the engine's second texture lookup uses only the image's basename.
+      cabinet.enableStyle();
+    }
 
     // TODO 2C (L1 decor): build the open-air scenery once (the constructor
     // runs one time; display() runs 50-60 times a second, so all the heavy
@@ -327,7 +335,7 @@ class Room2_StudentTemplate {
   // The constructor, display() and [V] viewing all ask these three methods,
   // so a frame can never be drawn at a different size than its painting.
   // (Widths/heights follow each image's pixel ratio: 1639x2048, 2048x1253,
-  // 1678x2048 and the 3:2 placeholder, so nothing is stretched.)
+  // 1678x2048 and the 11:5 dragon illustration, so nothing is stretched.)
   private float paintingY(int work) {
     if (work == WORK_I || work == WORK_II) {
       return -60.0f;
@@ -344,7 +352,7 @@ class Room2_StudentTemplate {
     } else if (work == WORK_III) {
       return 164.0f;
     } else {
-      return 270.0f;
+      return 290.0f;
     }
   }
 
@@ -354,7 +362,7 @@ class Room2_StudentTemplate {
     } else if (work == WORK_II) {
       return 196.0f;
     } else {
-      return 180.0f;
+      return paintingWidth(work) * 5.0f / 11.0f;
     }
   }
 
@@ -419,9 +427,9 @@ class Room2_StudentTemplate {
       drawRuinedStump(xPos, -572.0f, xPos);
     }
 
-    // Two freestanding white gallery walls (art team sketch): the West wall
+    // Three freestanding white gallery walls (art team sketch): the West wall
     // carries works 1 + 2, the short North-West wall carries work 3 beside
-    // the exit door; a third wall on the East side holds qxy's placeholder.
+    // the exit door; the East wall holds qxy's dragon illustration.
     drawWhiteWall(WEST_WALL_X, WEST_WALL_Z, WALL_THICKNESS, WEST_WALL_LENGTH);
     drawWhiteWall(NW_WALL_X, NW_WALL_Z, NW_WALL_LENGTH, WALL_THICKNESS);
     drawWhiteWall(EAST_WALL_X, 0.0f, WALL_THICKNESS, EAST_WALL_LENGTH);
@@ -438,7 +446,7 @@ class Room2_StudentTemplate {
                     paintingY(QXY_PAINTING), paintingWidth(QXY_PAINTING), paintingHeight(QXY_PAINTING));
 
     // Display both 3D Floor Statues: cy's on its water stone (drawn by this
-    // Room), qxy's placeholder on the engine's standard block pedestal
+    // Room), qxy's cabinet on the engine's standard block pedestal
     drawCyStatue(engine);
     if (this.eastFloorStatue != null) {
       this.eastFloorStatue.display(engine);
@@ -608,6 +616,10 @@ class Room2_StudentTemplate {
   }
 
   public Statue getActiveStatue(float visitorX, float visitorZ) {
+    // The east painting's viewing point overlaps the cabinet's HUD zone.
+    if (this.viewWork == QXY_PAINTING) {
+      return null;
+    }
     boolean nearWest = this.westFloorStatue != null && this.westFloorStatue.isVisitorNear(visitorX, visitorZ);
     boolean nearEast = this.eastFloorStatue != null && this.eastFloorStatue.isVisitorNear(visitorX, visitorZ);
     // Standing between both: show the card of the closer sculpture
@@ -726,6 +738,12 @@ class Room2_StudentTemplate {
     float halfLens = (float) Math.tan(PI / 6.0f);
     float aspect = (float) width / (float) height;
     float back = Math.max(h * 0.8f / halfLens, w * 0.75f / (halfLens * aspect));
+    if (work == QXY_PAINTING) {
+      // Keep the straight-on view between the wall and the cabinet's pedestal.
+      float clearDistance = p.getX() - this.eastFloorStatue.getX()
+                         - this.eastFloorStatue.getCollisionRadius() - 8.0f;
+      back = Math.min(back, clearDistance);
+    }
     float outX = 0.0f;
     float outZ = 0.0f;
     if (p.getWallSide().equals("WEST")) {
