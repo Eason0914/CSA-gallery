@@ -229,3 +229,9 @@ Artwork Integration (2026-12-12) | qxy's East Wall and East Pedestal
 Cabinet Detail Fix (2026-12-12) | Wrong Classification
 - Replaced the 12,545-triangle cabinet with a 33,784-triangle display mesh and a new 2340 x 2340 color atlas. The atlas transfers colors from the original model onto the simplified geometry. Its UV coordinates give the jars, cabinet trim, and labels texture coverage at close range.
 - Processing 4.5.8 passed 22 runtime checks, including native texture loading, both exhibit cards, V viewing and exit, sculpture orbit, and collision. Matching front and three-quarter views show the restored detail. Both asset files are within the 5 MB hard limit. The checker reports two advisory file-size warnings.
+
+Day 15 (2026-12-12) | Milestone: East painting card fix (merged Chris's qxy works)
+- Done: Pulled Chris's two commits (qxy's dragon illustration on the East wall, the Wrong Classification cabinet, then a sharper 33,784-triangle cabinet). Fixed the HUD in front of the dragon painting: the engine shows a sculpture card before a painting card, and the cabinet (x = 180) is only ~290 from the painting (x = 466), so standing in front of the painting showed the cabinet's card. getActiveStatue now drops the cabinet when the painting is the closer of the two (same "closer wins" rule as between the two sculptures).
+- Technical Setbacks & Fixes: Null check order: the new test starts with nearEast so a missing cabinet never calls a method on null.
+- Collaboration Notes: Chris added the works on his own branch-free commits on team-new-gallery after Eason invited him as a collaborator; Eason asked cc to fix the card overlap.
+- Verification: check_room.sh PASS (0 FAIL, 0 WARN); check_assets.py PASS (0 FAIL, 2 WARN: cabinet OBJ 4.28 MB and texture 2.53 MB, both under the 5 MB limit); screenshots: at (330, 0) and (380, 80) facing the painting the dragon card shows, at (280, 0) the cabinet card shows.

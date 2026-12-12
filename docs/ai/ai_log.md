@@ -671,3 +671,23 @@
 **Method:** baseline screenshots of 16 fixed views first; after each step, compile, render the same views, and compare pixel by pixel (noise floor measured by running the old code twice: only the time-driven water and Room 1's statue differ).
 **Accepted:** named final constants, one source for painting sizes, boxAt helper, constructor and door split into named helpers, grass-band loop, rock-position helpers, isMyRoom, unused-code removal, comment fixes, sphereDetail/textureMode set locally, faster start-up order.
 **Rejected / deferred:** speed changes that may alter pixels (branch frame as a retained shape, cheaper water), per-frame-to-time-based animation steps (would change speeds the art team approved).
+
+## Entry 38 — 2026-12-12 · Review teammate's qxy works + East card fix
+
+| Date | Agent & Model | Task Goal |
+| :--- | :--- | :--- |
+| 2026-12-12 | Claude Code (`cc`), Claude Opus 5.5 | Check Chris's pushed commits, run them locally, fix the painting/cabinet card overlap |
+
+<details><summary>Key prompts (verbatim)</summary>
+
+> 他说加进去了，你看一下,然后在我本地跑一下
+
+> 他说改好了再看看
+
+> 你来改吧
+
+</details>
+
+**Found:** both commits fast-forward cleanly onto our refactor; checks pass; the first cabinet export looked blocky (low face count), which Chris then re-exported; standing in front of the dragon painting showed the cabinet card (engine gives sculptures priority).
+**Accepted:** "closer wins" rule in getActiveStatue for the cabinet vs the East painting, matching the existing rule between the two sculptures.
+**Rejected:** moving the cabinet farther from the painting (changes the art team's layout).

@@ -622,6 +622,13 @@ class Room2_StudentTemplate {
     }
     boolean nearWest = this.westFloorStatue != null && this.westFloorStatue.isVisitorNear(visitorX, visitorZ);
     boolean nearEast = this.eastFloorStatue != null && this.eastFloorStatue.isVisitorNear(visitorX, visitorZ);
+    // The engine shows a sculpture's card before a painting's. qxy's cabinet
+    // stands only about 290 units from the dragon painting, so in front of the
+    // painting both are "near": then the cabinet keeps its card only if it is
+    // the closer of the two, so the painting's card can show.
+    boolean paintingCloser = nearEast && this.eastPainting != null && this.eastPainting.isVisitorNear(visitorX, visitorZ)
+        && this.eastPainting.distanceToVisitor(visitorX, visitorZ) < this.eastFloorStatue.distanceToVisitor(visitorX, visitorZ);
+    nearEast = nearEast && !paintingCloser;
     // Standing between both: show the card of the closer sculpture
     if (nearWest && (!nearEast || this.westFloorStatue.distanceToVisitor(visitorX, visitorZ)
                                   <= this.eastFloorStatue.distanceToVisitor(visitorX, visitorZ))) {
