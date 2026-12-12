@@ -727,3 +727,9 @@
 > 这是两个雕塑的预览图，替换掉现在讲解上这个小人的图片
 
 **Accepted:** copy the art team's pictures into the existing preview image object (public getter, no teacher-file change). **Rejected:** adding a setter to Statue.pde (teacher class).
+
+## Entry 42 — 2026-12-12 · Seam on cy's stone
+
+> CY的雕塑，这个石头平面和侧边中间有个缝，没有连接好，补一下
+
+**Accepted:** a lid built from the rim's own corners (no gap possible). **Rejected:** making the water bigger (ripples would poke through the stone's side).

@@ -250,3 +250,7 @@ Day 15 Follow-up 2 (2026-12-12) | Milestone: HUD text fits its boxes
 Day 15 Follow-up 3 (2026-12-12) | Milestone: Sculpture preview pictures on the HUD cards
 - Done: The HUD card showed the engine's stand-in drawing (a small figure on a pedestal) for both sculptures. The art team sent preview pictures (cy's fish, qxy's cabinet); they were fitted onto 640 x 480 (4:3, the card's thumbnail shape) with each picture's own background color, saved as data/new_gallery/cy_sculpture_preview.jpg and wrong_classification_preview.jpg (0.02 / 0.04 MB). usePreviewPicture copies them into the image object returned by Statue.getPreviewImage(), so the teacher's Statue and GalleryEngine stay unchanged; a missing file leaves the engine's drawing.
 - Verification: check_room.sh PASS; check_assets.py PASS (2 WARN, qxy cabinet sizes); card screenshots for both sculptures.
+
+Day 15 Follow-up 4 (2026-12-12) | Milestone: Seam on cy's water stone closed
+- Done: The stone was an open tube and its water surface is 1.5% smaller than the rim (so the moving ripples never poke through the side), leaving a thin dark gap between water and rim where the hollow inside showed. buildCyStone now adds a stone lid: its outer edge uses the rim's own corners, and it dips 1.5 units toward the middle, just under the water, so it is hidden everywhere except in the gap it closes.
+- Verification: check_room.sh PASS; before/after screenshots from 3 sides (zoomed 2x on the rim): the dark line is gone.

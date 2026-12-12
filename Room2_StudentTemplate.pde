@@ -3238,8 +3238,28 @@ class Room2_StudentTemplate {
         addStoneVertex(s, j, k + 1, levels, segs);
       }
     }
+    // Stone lid: closes the top so there is no gap between the rim and the
+    // water (the water is a little smaller than the rim). Its outer edge uses
+    // the rim's own corners, and it dips 1.5 units toward the middle, just
+    // under the water surface, so the water still covers it.
+    s.normal(0, -1, 0);
+    s.tint(color(255));
+    for (int k = 0; k < segs; k++) {
+      addStoneLidVertex(s, k, 1.0f, levels, segs);
+      addStoneLidVertex(s, k, 0.0f, levels, segs);
+      addStoneLidVertex(s, k + 1, 0.0f, levels, segs);
+      addStoneLidVertex(s, k + 1, 1.0f, levels, segs);
+    }
     s.endShape();
     return s;
+  }
+
+  // A corner of the lid: `out` = 1 on the rim, 0 in the middle
+  private void addStoneLidVertex(PShape s, int k, float out, int levels, int segs) {
+    float x = stoneX(levels, k, levels, segs) * out;
+    float z = stoneZ(levels, k, levels, segs) * out;
+    float y = this.cyStoneTop + 1.5f * (1.0f - out);
+    s.vertex(x, y, z, (float) k / segs, 0.02f);
   }
 
   // A ring of taller tufts leaning out from the stone's foot.
