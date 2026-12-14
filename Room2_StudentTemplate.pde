@@ -780,14 +780,21 @@ class Room2_StudentTemplate {
   }
 
   // === STUDENT TODO 4 (AP CSA Unit 2: Selection if / else if / else) ===
+  // A painting counts only from the side it hangs on (not from behind its
+  // white wall), and while [V] shows a painting its card stays on screen even
+  // though the camera stands a little farther back than the 250-unit zone.
   public Painting getActivePainting(float visitorX, float visitorZ) {
-    if (this.westPainting != null && this.westPainting.isVisitorNear(visitorX, visitorZ)) {
+    boolean inFrontOfWestWall = visitorX > WEST_WALL_X + WALL_THICKNESS * 0.5f;
+    boolean inFrontOfEastWall = visitorX < EAST_WALL_X - WALL_THICKNESS * 0.5f;
+    if (viewingPainting()) {
+      return paintingFor(this.viewWork);
+    } else if (this.westPainting != null && inFrontOfWestWall && this.westPainting.isVisitorNear(visitorX, visitorZ)) {
       return this.westPainting;
-    } else if (this.eastPainting != null && this.eastPainting.isVisitorNear(visitorX, visitorZ)) {
+    } else if (this.eastPainting != null && inFrontOfEastWall && this.eastPainting.isVisitorNear(visitorX, visitorZ)) {
       return this.eastPainting;
     } else if (this.northLeftPainting != null && this.northLeftPainting.isVisitorNear(visitorX, visitorZ)) {
       return this.northLeftPainting;
-    } else if (this.westSouthPainting != null && this.westSouthPainting.isVisitorNear(visitorX, visitorZ)) {
+    } else if (this.westSouthPainting != null && inFrontOfWestWall && this.westSouthPainting.isVisitorNear(visitorX, visitorZ)) {
       return this.westSouthPainting;
     } else {
       return null;
@@ -795,8 +802,9 @@ class Room2_StudentTemplate {
   }
 
   public Statue getActiveStatue(float visitorX, float visitorZ) {
-    // The east painting's viewing point overlaps the cabinet's HUD zone.
-    if (this.viewWork == QXY_PAINTING) {
+    // While [V] shows a painting, its card wins over any sculpture nearby
+    // (work II's and the dragon's viewing points are inside a sculpture's zone)
+    if (viewingPainting()) {
       return null;
     }
     boolean nearWest = this.westFloorStatue != null && this.westFloorStatue.isVisitorNear(visitorX, visitorZ);
@@ -881,6 +889,11 @@ class Room2_StudentTemplate {
   }
 
   // ---- One-key viewing ([V]) -------------------------------------------------
+  // Is [V] showing one of the four paintings right now?
+  private boolean viewingPainting() {
+    return this.viewWork >= WORK_I && this.viewWork <= QXY_PAINTING;
+  }
+
   // display() runs after the engine has placed the camera, so changes made here
   // show from the next frame on (1/60 s later, not visible).
   private void updateViewing(GalleryEngine engine) {
@@ -1081,9 +1094,10 @@ class Room2_StudentTemplate {
   // (West wall for works 1-2, North-West wall for work 3, East wall). Used for
   // smooth fades (short, flat grass under the works) instead of hard boxes.
   private float screenDistance(float x, float z) {
-    float west = dist(0.0f, 0.0f, Math.max(0.0f, x + 466.0f), Math.max(0.0f, Math.abs(z - 15.0f) - 375.0f));
-    float east = dist(0.0f, 0.0f, Math.max(0.0f, 466.0f - x), Math.max(0.0f, Math.abs(z) - 200.0f));
-    float northWest = dist(0.0f, 0.0f, Math.max(0.0f, Math.abs(x + 265.0f) - 150.0f), Math.max(0.0f, z + 566.0f));
+    // (uses the wall constants, so it follows the walls if they change again)
+    float west = dist(0.0f, 0.0f, Math.max(0.0f, x + 466.0f), Math.max(0.0f, Math.abs(z - WEST_WALL_Z) - WEST_WALL_LENGTH * 0.5f));
+    float east = dist(0.0f, 0.0f, Math.max(0.0f, 466.0f - x), Math.max(0.0f, Math.abs(z) - EAST_WALL_LENGTH * 0.5f));
+    float northWest = dist(0.0f, 0.0f, Math.max(0.0f, Math.abs(x - NW_WALL_X) - NW_WALL_LENGTH * 0.5f), Math.max(0.0f, z + 566.0f));
     return Math.min(west, Math.min(east, northWest));
   }
 
@@ -2011,7 +2025,7 @@ class Room2_StudentTemplate {
   // them and in canMoveTo, so the solid spot is always where the rock is.
   private float rockX(int k) {
     if (k == 0) {
-      return -466.0f;
+      return -436.0f;   // at the foot of the West wall, clear of it (was half inside it)
     } else if (k == 1) {
       return 476.0f;
     } else {
@@ -2310,9 +2324,10 @@ class Room2_StudentTemplate {
   }
 
   // The meadow inside the room always; the grass beyond the East and West
-  // edges only in our own room with the open landscape on
+  // edges only in our own room (or seen through a portal) with the open
+  // landscape on
   private void drawAllGrass() {
-    boolean outside = this.showDistantLandscape && isMyRoom();
+    boolean outside = this.showDistantLandscape && (isMyRoom() || this.portalRenderMode);
     for (int band = 0; band < 4; band++) {
       drawGrassInWind(grassBand(band), band);
       if (outside) {

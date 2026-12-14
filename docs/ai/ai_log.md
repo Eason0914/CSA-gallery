@@ -778,3 +778,12 @@
 > （附老师的 10 个答辩问题）……写一个讲解给我
 
 **Accepted:** merged after 2 fixes (Room2 compiles with the teacher's engine; per-team data budget). Cleanup without visible change (one scenery method, simpler sky rule, removed duplicate door workarounds). Wrote docs/defense_qa.md. **Flagged, not changed:** Room 3 rubric gaps (their team's code); pushing the PR branch was not allowed from here, so the merge is local until Eason pushes.
+
+## Entry 48 — 2026-12-14 · agy rubric review of e55f546 -> bug fixes
+
+> push，我要让 agy 再 review 一遍代码，对照 rubric 给我们评个分，再跟我答辩。帮我写一个 prompt
+> /Users/eason/.gemini/antigravity/brain/9fef0ecc-.../code_review_report.md
+
+- **Agents**: Claude Code (Claude Opus 5.5) wrote the review prompt (outside the repo); Antigravity agy wrote the read-only report (91/100); Claude Code fixed the bugs.
+- **Accepted:** [V] card fix (viewingPainting), cards only in front of their wall, West rock off the wall, screenDistance from the wall constants, outer grass in portal view, qxy texture recompressed, stale docs.
+- **Rejected / deferred:** console "missing" lines (teacher engine bug, would need a teacher-file edit); smaller land/mountain textures and water grid (look change after freeze, fps fine); fewer roomLight.display calls (works, low value); room title (art team); teacher files changed by PR #1 (teacher decides the submission format). Room 3 issues passed on to their team, not changed.

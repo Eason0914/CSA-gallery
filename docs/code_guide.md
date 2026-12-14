@@ -116,7 +116,7 @@ public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
 3. **构造器的工作**：给所有实例变量赋初值，`new` 出 4 幅画、2 座雕塑、1 个灯，并且把天空/山/草这些形状**提前建好**（每帧再建会很慢）。
 
 老师的类里也有同样的例子（可以一起讲）：
-- `Statue` 有 11 参数和 9 参数两个构造器，9 参数的用 `this(...)` 补上默认底座 `"BLOCK"` 和转速 `30.0f`。我们的 cy 雕塑用 11 参数版，qxy 占位用 9 参数版。
+- `Statue` 有 11 参数和 9 参数两个构造器，9 参数的用 `this(...)` 补上默认底座 `"BLOCK"` 和转速 `30.0f`。我们的两座雕塑（cy 和 qxy）都用 11 参数版，底座都是 `"BLOCK"`。
 - `GalleryLight` 有 3 个构造器：无参数、3 参数（预设名）、11 参数（自定义 RGB）。我们用的是 11 参数版。
 
 > 可能的考题："`this.roomTitle = ...` 里的 this 是什么？" → 指当前这个对象，`this.roomTitle` 是实例变量，用来和同名的参数/局部变量区分。
@@ -191,9 +191,13 @@ private float hash01(int i, int j) {
 **`getActivePainting`**（老师要求的写法）：
 
 ```java
-if (this.westPainting != null && this.westPainting.isVisitorNear(visitorX, visitorZ)) {
+boolean inFrontOfWestWall = visitorX > WEST_WALL_X + WALL_THICKNESS * 0.5f;   // x > -466
+boolean inFrontOfEastWall = visitorX < EAST_WALL_X - WALL_THICKNESS * 0.5f;   // x < 466
+if (viewingPainting()) {                       // 正在按 [V] 看一幅画
+  return paintingFor(this.viewWork);
+} else if (this.westPainting != null && inFrontOfWestWall && this.westPainting.isVisitorNear(visitorX, visitorZ)) {
   return this.westPainting;
-} else if (this.eastPainting != null && this.eastPainting.isVisitorNear(visitorX, visitorZ)) {
+} else if (this.eastPainting != null && inFrontOfEastWall && this.eastPainting.isVisitorNear(visitorX, visitorZ)) {
   return this.eastPainting;
 } else if (...northLeftPainting...) {
   ...
@@ -203,9 +207,10 @@ if (this.westPainting != null && this.westPainting.isVisitorNear(visitorX, visit
 ```
 
 说出一二三：
-1. 从上往下检查，**第一个成立的分支执行后就结束**，后面的不看；所以写在前面的画优先；
+1. 从上往下检查，**第一个成立的分支执行后就结束**，后面的不看；所以写在前面的画优先。第一支是 [V] 观赏：看哪幅就显示哪幅的卡（观赏时镜头站得比 250 稍远，作品 II 的观赏点还落在雕塑的范围里，不这样写会弹错卡）；
 2. `this.westPainting != null && ...`：先检查不是 null 再调用方法。`&&` 是**短路求值**：左边是 false 就不算右边，所以不会出现 NullPointerException；
-3. 都不成立走 `else`，返回 `null` 表示"附近没有画"。
+3. `inFrontOfWestWall`：人要站在墙的正面才算，站在墙背后的草地上不弹卡（2026-12-14 修）；
+4. 都不成立走 `else`，返回 `null` 表示"附近没有画"。`getActiveStatue` 开头也一样：正在看画时返回 `null`，让画的卡显示。
 
 **`updateTimeOfDay`**：按灯光预设名选晚霞程度，用 `"DRAMATIC_CHIAROSCURO".equals(preset)` 比较字符串。
 
