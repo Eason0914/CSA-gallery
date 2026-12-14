@@ -119,6 +119,7 @@ class Room2_StudentTemplate {
   private PShape outerGrass2;
   private PShape outerGrass3;
   private boolean showDistantLandscape = true;
+  private boolean portalRenderMode = false;
 
   // cy's sculpture base (cy's sketch 2026-12-10): a rough stone, wider at the
   // top than at the foot, holding still water on top; grass at its foot.
@@ -526,6 +527,12 @@ class Room2_StudentTemplate {
     }
   }
 
+  public void displayInPortal(GalleryEngine engine) {
+    this.portalRenderMode = true;
+    display(engine);
+    this.portalRenderMode = false;
+  }
+
   // === STUDENT TODO 3 (AP CSA Unit 2: Loops & Unit 3: Method Calls) ===
   public void display(GalleryEngine engine) {
     // 0. One-key viewing: reads the [V] key and steers the camera (next frame)
@@ -603,6 +610,21 @@ class Room2_StudentTemplate {
   // it stays in both the 2-room and the joined gallery.
   public void drawNorthClosedWall(GalleryEngine engine) {
     // Nothing: the freestanding door is part of display()
+  }
+
+  // Draws Room 2's exact weathered white door frame & threshold at targetZ
+  // (used on Room 3's South wall so both sides share the identical white door).
+  public void displayDoorFrameAt(GalleryEngine engine, float targetZ) {
+    pushMatrix();
+    pushStyle();
+    translate(0.0f, 0.0f, targetZ - DOOR_Z);
+    noStroke();
+    drawDoorFrame();
+    emissive(0, 0, 0);
+    drawDoorFrameWear();
+    popStyle();
+    popMatrix();
+    engine.restoreRoomLighting();
   }
 
   // The exit is a freestanding door: just a frame and the door itself
@@ -810,7 +832,7 @@ class Room2_StudentTemplate {
   public boolean canMoveTo(float nextX, float nextZ) {
     boolean insideEastWestWalls = (nextX > -445.0f && nextX < 445.0f);
     boolean insideNorthSouthWalls = (nextZ > -545.0f && nextZ < 545.0f);
-    boolean inSouthDoorwayRecess = (nextX > -80.0f && nextX < 80.0f && nextZ >= 545.0f && nextZ < 585.0f);
+    boolean inSouthDoorwayRecess = (nextX > -80.0f && nextX < 80.0f && nextZ >= 545.0f && nextZ < 625.0f);
     // North recess, so a visitor can reach z <= -562 (isEnteringNorthDoor) if
     // the teacher joins a Room 3 here. Kept to |x| < 50: inside our door frame.
     boolean inNorthDoorwayRecess = (nextX > -50.0f && nextX < 50.0f && nextZ <= -545.0f && nextZ > -585.0f);
@@ -828,7 +850,8 @@ class Room2_StudentTemplate {
     // The door leaf and the broken bricks at its foot. Someone already
     // standing in them (the door swung onto them, or they arrived from
     // Room 3 right there) may walk out, so nobody can get stuck.
-    boolean hitsDoor = blockedByDoor(nextX, nextZ) && !blockedByDoor(this.visitorLastX, this.visitorLastZ);
+    boolean arrivingFromNorth = (this.visitorLastZ < -555.0f && nextZ < -515.0f && Math.abs(nextX) < 85.0f);
+    boolean hitsDoor = blockedByDoor(nextX, nextZ) && !blockedByDoor(this.visitorLastX, this.visitorLastZ) && !arrivingFromNorth;
     boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 90.0f, 40.0f);
     boolean hitsStatue = (this.westFloorStatue != null && this.westFloorStatue.collidesWithVisitor(nextX, nextZ))
                       || (this.eastFloorStatue != null && this.eastFloorStatue.collidesWithVisitor(nextX, nextZ));
@@ -882,8 +905,20 @@ class Room2_StudentTemplate {
     boolean wasAway = now - this.lastViewMillis > 250 || jumped;
     this.lastViewMillis = now;
 
-    if (!myRoom || wasAway) {
+    if (!myRoom) {
       this.viewWork = VIEW_NONE;
+      this.lastViewHint = "";
+      return;
+    }
+    if (wasAway) {
+      this.viewWork = VIEW_NONE;
+      this.lastViewHint = "";
+      // Arriving from a wide standard doorway ([-80, +80]) in Room 3: keep
+      // the visitor centered inside our narrower freestanding door frame
+      // ([-56, +56]) so they never land on the brick rubble beside the posts.
+      if (engine.camZ < -515.0f && Math.abs(engine.camX) > 42.0f && Math.abs(engine.camX) < 85.0f) {
+        engine.camX = constrain(engine.camX, -42.0f, 42.0f);
+      }
       return;
     }
     Statue nearStatue = getActiveStatue(engine.camX, engine.camZ);
@@ -1434,8 +1469,8 @@ class Room2_StudentTemplate {
       shader(this.toonShader);
       this.toonShader.set("uMode", 0);
     }
-    // Hill grass only in our own room (outside our walls)
-    boolean myRoom = isMyRoom();
+    // Hill grass in our own room or when rendered inside a doorway portal
+    boolean myRoom = isMyRoom() || this.portalRenderMode;
     if (north && myRoom) {
       shape(this.hillGrassNorth);
     }
@@ -2375,6 +2410,7 @@ class Room2_StudentTemplate {
   // Comic-style scenery. Order matters: sky, sun, land and objects first; the
   // soft cloud cards last (they do not write depth, see drawCloudCards).
   private void drawSceneryComic(GalleryEngine engine) {
+    boolean myRoom = isMyRoom() || this.portalRenderMode;
     boolean north = this.showDistantLandscape && wantNorthHalf();
     boolean south = this.showDistantLandscape && wantSouthHalf();
     float t = this.sunsetAmount;
@@ -2389,29 +2425,35 @@ class Room2_StudentTemplate {
     this.toonShader.set("uLightTint", lerp(1.12f, 1.02f, t), lerp(1.10f, 0.98f, t), lerp(1.0f, 0.94f, t));
     this.toonShader.set("uShadowTint", lerp(0.66f, 0.62f, t), lerp(0.70f, 0.62f, t), lerp(0.88f, 0.74f, t));
 
-    // Sky: day colors from the shape, sunset gradient from the shader. It is
-    // pure background, so it writes no depth: anything drawn later (even
-    // mountain tips beyond the dome's radius) paints over it.
-    shader(this.toonShader);
-    this.toonShader.set("uMode", 2);
-    hint(DISABLE_DEPTH_MASK);
-    if (north) {
-      shape(this.skyNorth);
+    // Sky: draw both halves inside our own room. When seen as a neighbour from
+    // the South (e.g. indoor Room 1 looking North through the doorway), keep
+    // skyNorth so the doorway does not show a black void above our hills. When
+    // seen from the North (e.g. an open-air Room 3 looking South), skip
+    // skySouth / peaks / clouds so we never overwrite the neighbour's sky.
+    if (myRoom || (north && !south)) {
+      shader(this.toonShader);
+      this.toonShader.set("uMode", 2);
+      hint(DISABLE_DEPTH_MASK);
+      if (north) {
+        shape(this.skyNorth);
+      }
+      if (south && myRoom) {
+        shape(this.skySouth);
+      }
+      hint(ENABLE_DEPTH_MASK);
+      resetShader();
     }
-    if (south) {
-      shape(this.skySouth);
-    }
-    hint(ENABLE_DEPTH_MASK);
-    resetShader();
 
     // Sun right after the sky so its glow blends with the sky (only in our
-    // own room: seen from a neighbour, nothing outside our walls but the far
-    // sky and mountains is drawn)
+    // own room: seen from a neighbour, nothing outside our walls but the low
+    // rolling hills is drawn)
     noLights();
-    if (south && isMyRoom()) {
+    if (south && myRoom) {
       drawSun();
     }
-    drawMountainRanges(north, south, true);
+    if (myRoom) {
+      drawMountainRanges(north, south, true);
+    }
     drawMeadowGround(true);
     drawLand(north, south, true);
     this.roomLight.display(engine);
@@ -2430,7 +2472,9 @@ class Room2_StudentTemplate {
     shape(this.meadowProps);
     resetShader();
 
-    drawCloudCards(north, south, true);
+    if (myRoom) {
+      drawCloudCards(north, south, true);
+    }
     this.roomLight.display(engine);
   }
 
@@ -2438,21 +2482,26 @@ class Room2_StudentTemplate {
   // rocks shaded by Processing's normal lights. No sunset colors,
   // but nothing breaks.
   private void drawSceneryPlain(GalleryEngine engine) {
+    boolean myRoom = isMyRoom() || this.portalRenderMode;
     boolean north = this.showDistantLandscape && wantNorthHalf();
     boolean south = this.showDistantLandscape && wantSouthHalf();
     noLights();
-    hint(DISABLE_DEPTH_MASK);
-    if (north) {
-      shape(this.skyNorth);
+    if (myRoom || (north && !south)) {
+      hint(DISABLE_DEPTH_MASK);
+      if (north) {
+        shape(this.skyNorth);
+      }
+      if (south && myRoom) {
+        shape(this.skySouth);
+      }
+      hint(ENABLE_DEPTH_MASK);
     }
-    if (south) {
-      shape(this.skySouth);
-    }
-    hint(ENABLE_DEPTH_MASK);
-    if (south && isMyRoom()) {
+    if (south && myRoom) {
       drawSun();
     }
-    drawMountainRanges(north, south, false);
+    if (myRoom) {
+      drawMountainRanges(north, south, false);
+    }
     drawLand(north, south, false);
     noLights();
     drawMeadowGround(false);
@@ -2461,7 +2510,9 @@ class Room2_StudentTemplate {
     this.roomLight.display(engine);
     shape(this.meadowProps);
 
-    drawCloudCards(north, south, false);
+    if (myRoom) {
+      drawCloudCards(north, south, false);
+    }
     this.roomLight.display(engine);
   }
 

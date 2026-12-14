@@ -194,7 +194,7 @@ class Room1_Mythology {
   public boolean canMoveTo(float nextX, float nextZ) {
     boolean insideEastWestWalls = (nextX > -445.0f && nextX < 445.0f);
     boolean insideNorthSouthWalls = (nextZ > -545.0f && nextZ < 545.0f);
-    boolean inNorthDoorwayRecess = (nextX > -80.0f && nextX < 80.0f && nextZ <= -545.0f && nextZ > -585.0f);
+    boolean inNorthDoorwayRecess = (nextX > -80.0f && nextX < 80.0f && nextZ <= -545.0f && nextZ > -625.0f);
 
     boolean insideRoomOrDoor = (insideEastWestWalls && insideNorthSouthWalls) || inNorthDoorwayRecess;
 
