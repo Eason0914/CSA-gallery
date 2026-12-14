@@ -177,6 +177,7 @@ void draw() {
   } else if (currentRoomId == 3) {
     room3.display(engine);
     room2.displayDoorFrameAt(engine, 600.0f);
+    engine.restoreRoomLighting();
 
     if (engine.camZ <= 600.0f) {
       engine.beginPortalMasks();

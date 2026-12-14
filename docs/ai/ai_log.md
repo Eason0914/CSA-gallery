@@ -771,3 +771,10 @@
 > 背景的小山坡上的草的颜色怎么又变成一格一格的马赛克了？过渡要柔和
 
 **Accepted:** replaced the hard-edged grid colour pick in landColor with two smooth noises (lerpColor between 4 field colours).
+
+## Entry 47 — 2026-12-14 · Review + merge PR #1, cleanup, defense Q&A
+
+> 检查最新的 PR，加上了我们组的另一个房间，做了一个任意门的效果，没问题的话就合并。最后精简一次代码，弄得简单一些。
+> （附老师的 10 个答辩问题）……写一个讲解给我
+
+**Accepted:** merged after 2 fixes (Room2 compiles with the teacher's engine; per-team data budget). Cleanup without visible change (one scenery method, simpler sky rule, removed duplicate door workarounds). Wrote docs/defense_qa.md. **Flagged, not changed:** Room 3 rubric gaps (their team's code); pushing the PR branch was not allowed from here, so the merge is local until Eason pushes.

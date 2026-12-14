@@ -543,11 +543,7 @@ class Room2_StudentTemplate {
       this.roomLight.display(engine);
     }
     updateTimeOfDay();
-    if (this.shaderReady) {
-      drawSceneryComic(engine);
-    } else {
-      drawSceneryPlain(engine);
-    }
+    drawScenery(engine, this.shaderReady);
 
     // TODO 3A (AP CSA Unit 2: for-loop): 28 stepping stones around the oval
     // ring path that circles the two sculptures (one stone every 360/28 degrees)
@@ -624,7 +620,8 @@ class Room2_StudentTemplate {
     drawDoorFrameWear();
     popStyle();
     popMatrix();
-    engine.restoreRoomLighting();
+    // (no light changes here, so this file still compiles with the teacher's
+    // original GalleryEngine, which has no restoreRoomLighting())
   }
 
   // The exit is a freestanding door: just a frame and the door itself
@@ -850,8 +847,7 @@ class Room2_StudentTemplate {
     // The door leaf and the broken bricks at its foot. Someone already
     // standing in them (the door swung onto them, or they arrived from
     // Room 3 right there) may walk out, so nobody can get stuck.
-    boolean arrivingFromNorth = (this.visitorLastZ < -555.0f && nextZ < -515.0f && Math.abs(nextX) < 85.0f);
-    boolean hitsDoor = blockedByDoor(nextX, nextZ) && !blockedByDoor(this.visitorLastX, this.visitorLastZ) && !arrivingFromNorth;
+    boolean hitsDoor = blockedByDoor(nextX, nextZ) && !blockedByDoor(this.visitorLastX, this.visitorLastZ);
     boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 90.0f, 40.0f);
     boolean hitsStatue = (this.westFloorStatue != null && this.westFloorStatue.collidesWithVisitor(nextX, nextZ))
                       || (this.eastFloorStatue != null && this.eastFloorStatue.collidesWithVisitor(nextX, nextZ));
@@ -905,20 +901,9 @@ class Room2_StudentTemplate {
     boolean wasAway = now - this.lastViewMillis > 250 || jumped;
     this.lastViewMillis = now;
 
-    if (!myRoom) {
+    if (!myRoom || wasAway) {
       this.viewWork = VIEW_NONE;
       this.lastViewHint = "";
-      return;
-    }
-    if (wasAway) {
-      this.viewWork = VIEW_NONE;
-      this.lastViewHint = "";
-      // Arriving from a wide standard doorway ([-80, +80]) in Room 3: keep
-      // the visitor centered inside our narrower freestanding door frame
-      // ([-56, +56]) so they never land on the brick rubble beside the posts.
-      if (engine.camZ < -515.0f && Math.abs(engine.camX) > 42.0f && Math.abs(engine.camX) < 85.0f) {
-        engine.camX = constrain(engine.camX, -42.0f, 42.0f);
-      }
       return;
     }
     Statue nearStatue = getActiveStatue(engine.camX, engine.camZ);
@@ -2407,14 +2392,88 @@ class Room2_StudentTemplate {
     return Math.abs(offsetX) < 1.0f && offsetZ > -1.0f;
   }
 
-  // Comic-style scenery. Order matters: sky, sun, land and objects first; the
-  // soft cloud cards last (they do not write depth, see drawCloudCards).
-  private void drawSceneryComic(GalleryEngine engine) {
+  // The open landscape. With the shader files (useShader): comic shading and
+  // sunset colors. Without them: painted parts and clouds unlit, rocks lit by
+  // Processing's normal lights, no sunset colors, but nothing breaks.
+  // Order matters: sky, sun, land and objects first; the soft cloud cards
+  // last (they do not write depth, see drawCloudCards).
+  private void drawScenery(GalleryEngine engine, boolean useShader) {
     boolean myRoom = isMyRoom() || this.portalRenderMode;
     boolean north = this.showDistantLandscape && wantNorthHalf();
     boolean south = this.showDistantLandscape && wantSouthHalf();
-    float t = this.sunsetAmount;
+    if (useShader) {
+      setShaderSun();
+    }
 
+    // Sky. In our own room: both halves. Seen as a neighbour from the South
+    // (Room 1 looking North): only the North half, so the doorway does not
+    // show black above our hills. Seen from the North (Room 3): no sky at
+    // all, so we never paint over Room 3's own sky.
+    boolean northSky = north && (myRoom || !south);
+    boolean southSky = south && myRoom;
+    if (useShader) {
+      shader(this.toonShader);
+      this.toonShader.set("uMode", 2);
+    } else {
+      noLights();
+    }
+    hint(DISABLE_DEPTH_MASK);   // pure background: anything later paints over it
+    if (northSky) {
+      shape(this.skyNorth);
+    }
+    if (southSky) {
+      shape(this.skySouth);
+    }
+    hint(ENABLE_DEPTH_MASK);
+    if (useShader) {
+      resetShader();
+    }
+
+    // Sun, far mountains and clouds only in our own room; the land always
+    noLights();
+    if (south && myRoom) {
+      drawSun();
+    }
+    if (myRoom) {
+      drawMountainRanges(north, south, useShader);
+    }
+    drawMeadowGround(useShader);
+    drawLand(north, south, useShader);
+
+    // Grass: painted colors (with the shader: only the sunset tint applies)
+    if (useShader) {
+      this.roomLight.display(engine);
+      shader(this.toonShader);
+      this.toonShader.set("uMode", 0);
+    } else {
+      noLights();
+    }
+    drawAllGrass();
+
+    // Meadow rocks: lit (with the shader: comic shading, no outline)
+    if (useShader) {
+      this.toonShader.set("uMode", 1);
+      this.toonShader.set("uLitBias", 0.0f);
+      this.toonShader.set("uUpWeight", 0.1f);
+      this.toonShader.set("uInkWidth", 0.0f);
+    } else {
+      this.roomLight.display(engine);
+    }
+    shape(this.meadowProps);
+    if (useShader) {
+      resetShader();
+    }
+
+    if (myRoom) {
+      drawCloudCards(north, south, useShader);
+    }
+    this.roomLight.display(engine);
+  }
+
+  // The toon shader's sun direction and light colors, sliding from day to
+  // sunset with sunsetAmount
+  private void setShaderSun() {
+    float t = this.sunsetAmount;
     float sx = lerp(-0.46f, -0.70f, t);
     float sy = lerp(-0.53f, -0.14f, t);
     float sz = lerp(0.71f, 0.70f, t);
@@ -2424,96 +2483,6 @@ class Room2_StudentTemplate {
     // (light stays nearly neutral at sunset so the rocks stay gray, not orange)
     this.toonShader.set("uLightTint", lerp(1.12f, 1.02f, t), lerp(1.10f, 0.98f, t), lerp(1.0f, 0.94f, t));
     this.toonShader.set("uShadowTint", lerp(0.66f, 0.62f, t), lerp(0.70f, 0.62f, t), lerp(0.88f, 0.74f, t));
-
-    // Sky: draw both halves inside our own room. When seen as a neighbour from
-    // the South (e.g. indoor Room 1 looking North through the doorway), keep
-    // skyNorth so the doorway does not show a black void above our hills. When
-    // seen from the North (e.g. an open-air Room 3 looking South), skip
-    // skySouth / peaks / clouds so we never overwrite the neighbour's sky.
-    if (myRoom || (north && !south)) {
-      shader(this.toonShader);
-      this.toonShader.set("uMode", 2);
-      hint(DISABLE_DEPTH_MASK);
-      if (north) {
-        shape(this.skyNorth);
-      }
-      if (south && myRoom) {
-        shape(this.skySouth);
-      }
-      hint(ENABLE_DEPTH_MASK);
-      resetShader();
-    }
-
-    // Sun right after the sky so its glow blends with the sky (only in our
-    // own room: seen from a neighbour, nothing outside our walls but the low
-    // rolling hills is drawn)
-    noLights();
-    if (south && myRoom) {
-      drawSun();
-    }
-    if (myRoom) {
-      drawMountainRanges(north, south, true);
-    }
-    drawMeadowGround(true);
-    drawLand(north, south, true);
-    this.roomLight.display(engine);
-
-    // Painted surfaces: keep their vertex colors (only the sunset tint applies)
-    shader(this.toonShader);
-    this.toonShader.set("uMode", 0);
-    drawAllGrass();
-
-    // Meadow rocks: comic shading, no outline. (No trees, houses or windmill:
-    // the art team wants only open meadow and hills behind the room.)
-    this.toonShader.set("uMode", 1);
-    this.toonShader.set("uLitBias", 0.0f);
-    this.toonShader.set("uUpWeight", 0.1f);
-    this.toonShader.set("uInkWidth", 0.0f);
-    shape(this.meadowProps);
-    resetShader();
-
-    if (myRoom) {
-      drawCloudCards(north, south, true);
-    }
-    this.roomLight.display(engine);
-  }
-
-  // Fallback without the shader files: painted parts and clouds unlit,
-  // rocks shaded by Processing's normal lights. No sunset colors,
-  // but nothing breaks.
-  private void drawSceneryPlain(GalleryEngine engine) {
-    boolean myRoom = isMyRoom() || this.portalRenderMode;
-    boolean north = this.showDistantLandscape && wantNorthHalf();
-    boolean south = this.showDistantLandscape && wantSouthHalf();
-    noLights();
-    if (myRoom || (north && !south)) {
-      hint(DISABLE_DEPTH_MASK);
-      if (north) {
-        shape(this.skyNorth);
-      }
-      if (south && myRoom) {
-        shape(this.skySouth);
-      }
-      hint(ENABLE_DEPTH_MASK);
-    }
-    if (south && myRoom) {
-      drawSun();
-    }
-    if (myRoom) {
-      drawMountainRanges(north, south, false);
-    }
-    drawLand(north, south, false);
-    noLights();
-    drawMeadowGround(false);
-    drawAllGrass();
-
-    this.roomLight.display(engine);
-    shape(this.meadowProps);
-
-    if (myRoom) {
-      drawCloudCards(north, south, false);
-    }
-    this.roomLight.display(engine);
   }
 
   // A box of size w x h x d centred at (x, y, z). Same as pushMatrix /

@@ -149,7 +149,7 @@ public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
 - **工具数学**：`hash01`（固定的"伪随机数"，同样输入永远同样输出，所以每次打开草长得一样）、`smooth01`（0 到 1 的平滑过渡）、`valueNoise`（柔和的起伏）。
 - **天空与远景**：`buildSkyDome`、`buildDistantLand`、`landHeight`（地面高度公式）、`landColor`、`paintMountainRange`、`buildCloudAtlas`、`buildCloudCards`、`drawSun`。
 - **草地**：`buildGrassField`、`addTuft`（一丛草）、`addBlade`（一片叶子）、`buildHillGrass`、`addHillTuft`、`drawGrassInWind`（风吹）。
-- **时间**：`updateTimeOfDay`（按 L 的预设算 `sunsetAmount`）、`drawSceneryComic` / `drawSceneryPlain`（有着色器 / 没着色器两种画法）。
+- **时间**：`updateTimeOfDay`（按 L 的预设算 `sunsetAmount`）、`drawScenery(engine, useShader)`（一个方法，`useShader` 决定有着色器还是没着色器的画法）。
 - **墙和画框**：`drawWhiteWall`、`drawBranchFrame`（作品 I 的树枝框）、`drawMuseumFrame`（作品 II）、`drawAcrylicFrame`（作品 III）、`drawArtworkImage`。
 - **cy 的雕塑**：`drawCyStatue`、`buildCyStone`（石头）、`paintStoneTexture`（花岗岩纹理）、`drawStoneWater`、`waterRipple`（水波）。
 - **门**：`paintDoorWear`（掉漆）、`buildDoorIvy`（藤蔓）、`buildDoorRubble`（碎砖）。
@@ -281,7 +281,7 @@ for (int gx = 0; gx < 143; gx++) {
 ```
 外层 143 次 × 内层 171 次 = **24,453 个格子**，每个格子可能放一丛草（踏脚石、底座上、门槛上的格子用 `if` 跳过）。
 
-**例 3b：四组随风摆的草（`drawSceneryComic` 里）**
+**例 3b：四组随风摆的草（`drawAllGrass` 里）**
 ```java
 for (int band = 0; band < 4; band++) {
   drawGrassInWind(grassBand(band), band);

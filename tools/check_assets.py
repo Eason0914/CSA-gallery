@@ -14,7 +14,8 @@ Thresholds (WARN = fix if you can, FAIL = must fix before commit):
   .obj : faces > 45,000 WARN, > 50,000 FAIL; size > 2.5 MB WARN, > 5 MB FAIL;
          negative (relative) or out-of-range indices FAIL;
          non-triangle faces / no normals (vn) / no UVs (vt) while textured: WARN
-  Total team-added footprint: > 15 MB WARN, > 20 MB FAIL
+  Total footprint per team subfolder of data/ (e.g. data/new_gallery/;
+  files directly in data/ count as shared): > 15 MB WARN, > 20 MB FAIL
 
 Exit code: 0 = no FAIL, 1 = at least one FAIL, 2 = usage / git error.
 """
@@ -282,11 +283,15 @@ def main():
     if not files:
         print("  No team-added assets found in %s — nothing to check yet." % scope)
     total = 0
+    team_totals = {}
     for path in files:
         if not os.path.isfile(path):
             continue  # deleted in working tree
         size = os.path.getsize(path)
         total += size
+        parts = os.path.normpath(os.path.relpath(path, os.getcwd())).split(os.sep)
+        team = parts[1] + "/" if len(parts) > 2 and parts[0] == "data" else "(shared data/ root)"
+        team_totals[team] = team_totals.get(team, 0) + size
         ext = os.path.splitext(path)[1].lower()
         rel = os.path.relpath(path, os.getcwd())
         print("  %s" % (path if rel.startswith("..") else rel))
@@ -298,14 +303,23 @@ def main():
             report.ok("material file (checked together with its .obj)")
         elif ext in (".glsl", ".vert", ".frag"):
             report.ok("GLSL shader file (text, loaded with loadShader)")
+        elif ext == ".json":
+            report.ok("JSON text (exhibit data, loaded with loadJSONObject)")
+        elif ext in (".otf", ".ttf"):
+            report.ok("font file %.2f MB" % (size / MB))
+        elif ext == ".txt":
+            report.ok("text file (e.g. a font licence)")
         else:
             report.warn("unexpected file type '%s' in exhibition assets" % ext)
 
     print("  Total %s: %.2f MB" % (scope, total / MB))
-    if total > TOTAL_FAIL_BYTES:
-        report.fail("total over %d MB budget" % (TOTAL_FAIL_BYTES / MB))
-    elif total > TOTAL_WARN_BYTES:
-        report.warn("total over %d MB recommended budget" % (TOTAL_WARN_BYTES / MB))
+    # The budget is per team (AGENTS.md 3.4.7: files in the team's subfolder)
+    for team in sorted(team_totals):
+        print("  %s %.2f MB" % (team, team_totals[team] / MB))
+        if team_totals[team] > TOTAL_FAIL_BYTES:
+            report.fail("%s over %d MB budget" % (team, TOTAL_FAIL_BYTES / MB))
+        elif team_totals[team] > TOTAL_WARN_BYTES:
+            report.warn("%s over %d MB recommended budget" % (team, TOTAL_WARN_BYTES / MB))
     print("  -> %s (%d FAIL, %d WARN)" % ("FAIL" if report.fails else "PASS", report.fails, report.warns))
     sys.exit(1 if report.fails else 0)
 
