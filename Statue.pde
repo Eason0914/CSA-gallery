@@ -33,6 +33,10 @@ class Statue {
   private float modelHalfHeight = 50.0f;
   private PImage plaqueImage;
   private PImage previewImage;
+  private PImage exhibitPlacard;
+  private PImage floorPreview;
+  private float placardX;
+  private float placardZ;
 
   // --- [AP CSA UNIT 3: Class Creation] Constructor 1: Full Statue Constructor ---
   public Statue(
@@ -83,6 +87,39 @@ class Statue {
     this(engine, title, sculptor, yearAndMedium, modelOrStyle, x, z, "BLOCK", 30.0f, formAndContent, historicalContext);
   }
 
+  public Statue(GalleryEngine engine, ExhibitInfo info, float x, float z, float rotatingSpeed) {
+    this(engine, info.getTitle(), info.getArtist(), info.getMedium(),
+         info.getAsset().isEmpty() ? "EMPTY_EXHIBIT" : info.getAsset(),
+         x, z, "BLOCK", rotatingSpeed, info.getForm(), info.getContext());
+    floorPreview = engine.loadExhibitImage(info.getPreview());
+    String status = "待布展";
+    if (objModel != null || isProceduralStyle()) status = "地面立体作品";
+    else if (floorPreview != null) status = "服装四视图 · 3D 模型待补";
+    else if (!info.getAsset().isEmpty()) status = "3D 模型待补";
+
+    if (floorPreview != null) previewImage = floorPreview;
+    else if (objModel == null && !isProceduralStyle()) previewImage = null;
+    exhibitPlacard = info.makePlacard(engine, status);
+    plaqueImage = null;
+    placardX = x + (x < 0 ? -96 : 96);
+    placardZ = z - 124;
+  }
+
+  private boolean isProceduralStyle() {
+    return "VENUS_MARBLE".equalsIgnoreCase(modelOrStyle)
+        || "MEDICI_BUST".equalsIgnoreCase(modelOrStyle)
+        || "PORPHYRY_URN".equalsIgnoreCase(modelOrStyle)
+        || "URN".equalsIgnoreCase(modelOrStyle);
+  }
+
+  public boolean shouldDrawProceduralModel() {
+    return exhibitPlacard == null || isProceduralStyle();
+  }
+
+  public boolean usesCourtyardPedestal() {
+    return exhibitPlacard != null;
+  }
+
   // --- [AP CSA UNIT 1] Using Math.sqrt and Math.pow ---
   // Calculates the horizontal 2D floor distance between the visitor and this statue pedestal.
   public float distanceToVisitor(float visitorX, float visitorZ) {
@@ -99,18 +136,55 @@ class Statue {
   // --- [AP CSA UNIT 2] Boolean Return: Pedestal Collision Check ---
   // Returns true if (nextX, nextZ) is too close to the statue pedestal!
   public boolean collidesWithVisitor(float nextX, float nextZ) {
-    return distanceToVisitor(nextX, nextZ) < this.collisionRadius;
+    boolean hitsPedestal = distanceToVisitor(nextX, nextZ) < collisionRadius;
+    float dx = nextX - placardX;
+    float dz = nextZ - placardZ;
+    boolean hitsPlacard = exhibitPlacard != null && dx * dx + dz * dz < 55 * 55;
+    return hitsPedestal || hitsPlacard;
   }
 
   // --- [AP CSA UNIT 1] String Formatting for Curator HUD ---
   public String getFormattedHeader() {
-    return "[3D STATUE] " + this.title.toUpperCase() + "  |  " + this.sculptor + " (" + this.yearAndMedium + ")";
+    String credit = (sculptor == null || sculptor.isEmpty()) ? yearAndMedium : sculptor + " (" + yearAndMedium + ")";
+    return "[3D STATUE] " + title.toUpperCase() + "  |  " + credit;
   }
 
   // --- [AP CSA UNIT 3] Display Statue & Pedestal in 3D ---
   public void display(GalleryEngine engine) {
     if (engine == null) return;
     engine.drawStatueOnPedestal(this);
+    if (exhibitPlacard != null) displayExhibit(engine);
+  }
+
+  private void displayExhibit(GalleryEngine engine) {
+    pushStyle();
+    noStroke();
+    fill(57, 65, 53);
+    pushMatrix();
+    translate(placardX, 126, placardZ);
+    box(42, 8, 32);
+    translate(0, -31, 0);
+    box(8, 56, 8);
+    translate(0, -72, 0);
+    box(96, 96, 5);
+    popMatrix();
+    engine.drawTexturedQuad(exhibitPlacard, placardX, 23, placardZ + 3.2f, 92, 92, 0);
+    engine.drawTexturedQuad(exhibitPlacard, placardX, 23, placardZ - 3.2f, 92, 92, PI);
+
+    if (objModel == null && floorPreview != null && !isProceduralStyle()) {
+      float scale = min(130.0f / floorPreview.width, 110.0f / floorPreview.height);
+      float w = floorPreview.width * scale;
+      float h = floorPreview.height * scale;
+      float y = 43 - (h + 8) / 2;
+      pushMatrix();
+      translate(x, y, z);
+      fill(62, 75, 58);
+      box(w + 8, h + 8, 7);
+      popMatrix();
+      engine.drawTexturedQuad(floorPreview, x, y, z + 4, w, h, 0);
+      engine.drawTexturedQuad(floorPreview, x, y, z - 4, w, h, PI);
+    }
+    popStyle();
   }
 
   // Package helper called by GalleryEngine when normalizing an OBJ mesh

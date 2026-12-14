@@ -41,7 +41,8 @@ class GalleryEngine {
 
   public GalleryEngine(PApplet app) {
     this.app = app;
-    this.uiFont = app.createFont("SansSerif", 18, true);
+    File chineseFont = new File(app.dataPath("NotoSansCJK-SC-Gallery.otf"));
+    this.uiFont = app.createFont(chineseFont.isFile() ? chineseFont.getName() : "SansSerif", 24, true);
     app.textFont(this.uiFont);
     app.textureMode(NORMAL);
   }
@@ -49,7 +50,7 @@ class GalleryEngine {
   // --------------------------------------------------------------------------
   // 1. CAMERA & MOVEMENT CONTROLLER
   // --------------------------------------------------------------------------
-  public void updateCamera(int currentRoomId, Room1_Mythology room1, Room2_StudentTemplate room2) {
+  public void updateCamera(int currentRoomId, Room1_Mythology room1, Room2_StudentTemplate room2, Room3_UnwrittenAtlas room3) {
     float turnSpeed = 0.032f;
     if (turnLeft)  yaw -= turnSpeed;
     if (turnRight) yaw += turnSpeed;
@@ -76,6 +77,9 @@ class GalleryEngine {
     } else if (currentRoomId == 2) {
       if (room2.canMoveTo(nextX, camZ)) camX = nextX;
       if (room2.canMoveTo(camX, nextZ)) camZ = nextZ;
+    } else if (currentRoomId == 3) {
+      if (room3.canMoveTo(nextX, camZ)) camX = nextX;
+      if (room3.canMoveTo(camX, nextZ)) camZ = nextZ;
     }
 
     if (toastTimer > 0) {
@@ -106,7 +110,11 @@ class GalleryEngine {
   }
 
   public void begin3DScene() {
-    background(24, 22, 20);
+    begin3DScene(color(24, 22, 20));
+  }
+
+  public void begin3DScene(int bgColor) {
+    background(bgColor);
     perspective(PI / 3.0f, (float) width / (float) height, 5.0f, 4500.0f);
 
     float lookX = camX + cos(yaw) * cos(pitch) * 100.0f;
@@ -118,10 +126,125 @@ class GalleryEngine {
   }
 
   public void applyRoomLight(GalleryLight light) {
+    applyRoomLight(light, true);
+  }
+
+  public void applyRoomLight(GalleryLight light, boolean ceilingFixture) {
     if (light == null) return;
     this.activeRoomLight = light;
     enableActiveRoomOpenGLLights();
-    drawCeilingLightFixture(light);
+    if (ceilingFixture) drawCeilingLightFixture(light);
+  }
+
+  public void restoreRoomLighting() {
+    enableActiveRoomOpenGLLights();
+  }
+
+  // --------------------------------------------------------------------------
+  // STENCIL PORTAL ("Anywhere Door") RENDERING HELPERS
+  // 1. beginPortalMasks()
+  // 2. writePortalMask(id, x1, x2, y1, y2, portalZ)  -- for each doorway
+  // 3. finishPortalMasksAndClearDepth()
+  // 4. usePortal(id) ... draw neighbor full world ...
+  // 5. endPortals()
+  // --------------------------------------------------------------------------
+  public void beginPortalMasks() {
+    app.flush();
+    hint(DISABLE_DEPTH_MASK);
+    PGL pgl = app.beginPGL();
+    pgl.enable(PGL.STENCIL_TEST);
+    pgl.stencilMask(0xFF);
+    pgl.clearStencil(0);
+    pgl.clear(PGL.STENCIL_BUFFER_BIT);
+    pgl.colorMask(false, false, false, false);
+    app.endPGL();
+  }
+
+  public void writePortalMask(int portalId, float x1, float x2, float y1, float y2, float portalZ, float depthDir) {
+    app.flush();
+    PGL pgl = app.beginPGL();
+    pgl.stencilMask(0xFF);
+    pgl.stencilFunc(PGL.ALWAYS, portalId, 0xFF);
+    pgl.stencilOp(PGL.KEEP, PGL.KEEP, PGL.REPLACE);
+    pgl.colorMask(false, false, false, false);
+    app.endPGL();
+
+    // When the camera is within 12 units of the portal plane inside the opening,
+    // use a shallow 5-sided recessed portal tunnel behind portalZ so the near
+    // clip plane (near = 5) never clips the stencil mask during crossing!
+    boolean nearPortal = Math.abs(camZ - portalZ) <= 12.0f && camX > x1 && camX < x2;
+    if (nearPortal) {
+      drawPortalTunnel(x1, x2, y1, y2, portalZ, portalZ + depthDir * 14.0f, color(0));
+    } else {
+      drawPortalQuad(x1, x2, y1, y2, portalZ, color(0));
+    }
+    app.flush();
+  }
+
+  private void drawPortalTunnel(float x1, float x2, float y1, float y2, float zFront, float zBack, int c) {
+    pushStyle();
+    noLights();
+    noStroke();
+    fill(c);
+    beginShape(QUADS);
+    // Back cap (at least 14 units past zFront -> never near-clipped)
+    vertex(x1, y1, zBack); vertex(x2, y1, zBack); vertex(x2, y2, zBack); vertex(x1, y2, zBack);
+    // Left wall
+    vertex(x1, y1, zFront); vertex(x1, y1, zBack); vertex(x1, y2, zBack); vertex(x1, y2, zFront);
+    // Right wall
+    vertex(x2, y1, zFront); vertex(x2, y1, zBack); vertex(x2, y2, zBack); vertex(x2, y2, zFront);
+    // Top wall
+    vertex(x1, y1, zFront); vertex(x2, y1, zFront); vertex(x2, y1, zBack); vertex(x1, y1, zBack);
+    // Bottom wall
+    vertex(x1, y2, zFront); vertex(x2, y2, zFront); vertex(x2, y2, zBack); vertex(x1, y2, zBack);
+    endShape();
+    popStyle();
+  }
+
+  public void finishPortalMasksAndClearDepth() {
+    app.flush();
+    hint(ENABLE_DEPTH_MASK);
+    PGL pgl = app.beginPGL();
+    pgl.stencilMask(0x00);
+    pgl.colorMask(true, true, true, true);
+    pgl.depthMask(true);
+    pgl.clear(PGL.DEPTH_BUFFER_BIT);
+    app.endPGL();
+  }
+
+  public void usePortal(int portalId) {
+    app.flush();
+    PGL pgl = app.beginPGL();
+    pgl.enable(PGL.STENCIL_TEST);
+    pgl.stencilMask(0x00);
+    pgl.stencilFunc(PGL.EQUAL, portalId, 0xFF);
+    pgl.stencilOp(PGL.KEEP, PGL.KEEP, PGL.KEEP);
+    pgl.colorMask(true, true, true, true);
+    app.endPGL();
+  }
+
+  public void endPortals() {
+    app.flush();
+    PGL pgl = app.beginPGL();
+    pgl.stencilMask(0xFF);
+    pgl.disable(PGL.STENCIL_TEST);
+    pgl.colorMask(true, true, true, true);
+    app.endPGL();
+    hint(ENABLE_DEPTH_MASK);
+  }
+
+  private void drawPortalQuad(float x1, float x2, float y1, float y2, float portalZ, int c) {
+    pushStyle();
+    noLights();
+    noStroke();
+    fill(c);
+    beginShape(QUADS);
+    vertex(x1, y1, portalZ);
+    vertex(x2, y1, portalZ);
+    vertex(x2, y2, portalZ);
+    vertex(x1, y2, portalZ);
+    endShape();
+    popStyle();
   }
 
   private void enableActiveRoomOpenGLLights() {
@@ -588,14 +711,18 @@ class GalleryEngine {
       }
     } else {
       // Classic BLOCK Pedestal
-      fill(86, 90, 96);
+      boolean courtyardPedestal = statue.usesCourtyardPedestal();
+      if (!courtyardPedestal) fill(86, 90, 96);
+      else fill(38, 55, 56);
       pushMatrix(); translate(0, floorY - 7, 0); box(80, 14, 80); popMatrix();
-      fill(108, 112, 118);
+      if (!courtyardPedestal) fill(108, 112, 118);
+      else fill(65, 84, 81);
       pushMatrix(); translate(0, floorY - pedHeight * 0.5f, 0); box(68, pedHeight - 14, 68); popMatrix();
     }
 
     // Gilded bronze top plate on pedestal
-    fill(204, 168, 78);
+    if (!statue.usesCourtyardPedestal()) fill(204, 168, 78);
+    else fill(182, 139, 91);
     pushMatrix();
     translate(0, pedTopY - 2.5f, 0);
     box(78, 5, 78);
@@ -623,7 +750,7 @@ class GalleryEngine {
       fill(238, 232, 220); // Carrara marble sheen
       shape(statue.getObjModel());
       popMatrix();
-    } else {
+    } else if (statue.shouldDrawProceduralModel()) {
       // Render built-in multi-part 3D Renaissance sculpture
       pushMatrix();
       translate(0, pedTopY - 5.0f, 0);
@@ -809,6 +936,12 @@ class GalleryEngine {
   // --------------------------------------------------------------------------
   // 5. SAFE IMAGE LOADING & PROCEDURAL SAMPLE GENERATOR
   // --------------------------------------------------------------------------
+  public PImage loadExhibitImage(String filename) {
+    if (filename.isEmpty()) return null;
+    File file = new File(app.dataPath(filename));
+    return file.isFile() ? loadSafeArtworkImage(file, filename) : null;
+  }
+
   public PImage loadOrCreateArtwork(String imageFileName, String title) {
     File f = new File(app.dataPath(imageFileName));
     if (f.exists()) {
@@ -1040,7 +1173,12 @@ class GalleryEngine {
     pg.textFont(this.uiFont);
     pg.textAlign(CENTER, CENTER);
     pg.fill(244, 224, 172);
-    pg.textSize(16);
+    float fontSize = 16.0f;
+    pg.textSize(fontSize);
+    while (fontSize > 9.0f && pg.textWidth(signText) > 436.0f) {
+      fontSize -= 0.5f;
+      pg.textSize(fontSize);
+    }
     pg.text(signText, 230, 34);
     pg.endDraw();
     return pg.get();
@@ -1066,33 +1204,53 @@ class GalleryEngine {
     noLights();
     textFont(this.uiFont);
 
-    // 1. Top-Left Room Banner
-    noStroke();
-    fill(20, 18, 16, 225);
-    rect(20, 18, 720, 82, 8);
-    stroke(198, 164, 82, 180);
-    strokeWeight(1.5f);
-    noFill();
-    rect(20, 18, 720, 82, 8);
-
-    fill(238, 214, 154);
-    textAlign(LEFT, TOP);
-    textSize(17);
-    text(roomTitle, 34, 25);
-    fill(192, 186, 174);
-    textSize(13);
-    text(curatorNames + "   |   Room #" + currentRoomId + " (Walk through Archway or press 1 / 2)", 34, 49);
-
-    String lightSummary = (currentLight != null) ? currentLight.getFormattedSummary() : "Default Warm Light";
-    fill(228, 198, 128);
-    textSize(12);
-    text("Room Light: " + lightSummary + "   (Press [L] Preset, [ / ] Intensity)", 34, 72);
+    if (currentRoomId == 3) {
+      String lightSummary = (currentLight != null) ? currentLight.getFormattedSummary() : "Courtyard Dusk";
+      noStroke();
+      fill(17, 31, 33, 230);
+      rect(22, 18, 520, 82, 6);
+      fill(216, 174, 118);
+      rect(22, 18, 3, 82);
+      textAlign(LEFT, TOP);
+      textSize(18);
+      fill(247, 231, 202);
+      text(roomTitle, 38, 24);
+      textSize(12);
+      fill(193, 207, 190);
+      text(curatorNames + "   |   Room #3 (1 / 2 / 3)", 38, 50);
+      textSize(11);
+      fill(228, 198, 128);
+      text("Room Light: " + lightSummary + "   (Press [L] Preset, [ / ] Intensity)", 38, 74);
+    } else {
+      // 1. Top-Left Room Banner
+      noStroke();
+      fill(20, 18, 16, 225);
+      rect(20, 18, 720, 82, 8);
+      stroke(198, 164, 82, 180);
+      strokeWeight(1.5f);
+      noFill();
+      rect(20, 18, 720, 82, 8);
+  
+      fill(238, 214, 154);
+      textAlign(LEFT, TOP);
+      textSize(17);
+      text(roomTitle, 34, 25);
+      fill(192, 186, 174);
+      textSize(13);
+      text(curatorNames + "   |   Room #" + currentRoomId + " (Walk through Archway or press 1 / 2 / 3)", 34, 49);
+  
+      String lightSummary = (currentLight != null) ? currentLight.getFormattedSummary() : "Default Warm Light";
+      fill(228, 198, 128);
+      textSize(12);
+      text("Room Light: " + lightSummary + "   (Press [L] Preset, [ / ] Intensity)", 34, 72);
+  
+    }
 
     // 2. Top-Right Local Room Minimap (Shows Paintings, Statues & Doorways!)
     drawRoomMinimap(currentRoomId, s1, s2);
 
     // 3. Doorway Transition Toast Banner
-    if (toastTimer > 0) {
+    if (toastTimer > 0 && !toastMessage.isEmpty()) {
       noStroke();
       fill(28, 24, 20, 235);
       rect(width * 0.5f - 230, 96, 460, 42, 8);
@@ -1109,10 +1267,10 @@ class GalleryEngine {
     if (activeDoorway != null) {
       noStroke();
       fill(32, 36, 42, 230);
-      rect(width * 0.5f - 250, height - 295, 500, 44, 8);
+      rect(width * 0.5f - 280, height - 295, 560, 44, 8);
       stroke(204, 168, 76);
       noFill();
-      rect(width * 0.5f - 250, height - 295, 500, 44, 8);
+      rect(width * 0.5f - 280, height - 295, 560, 44, 8);
       fill(244, 226, 176);
       textAlign(CENTER, CENTER);
       textSize(14);
@@ -1121,7 +1279,8 @@ class GalleryEngine {
     }
 
     // 5. Active Statue OR Active Painting AP 2D Art FFCC Placard
-    if (activeStatue != null) {
+    if (activeStatue != null && (activePainting == null
+        || activeStatue.distanceToVisitor(camX, camZ) < activePainting.distanceToVisitor(camX, camZ))) {
       drawExhibitCard(
         activeStatue.getPreviewImage(),
         activeStatue.getFormattedHeader(),
@@ -1147,7 +1306,7 @@ class GalleryEngine {
       fill(206, 198, 184);
       textAlign(CENTER, CENTER);
       textSize(12);
-      text("Move: [W][A][S][D]/Arrows  |  Look: Drag Mouse or [Q]/[E]  |  Light: [L] Preset, [ / ] Dim/Bright  |  Plaque: [I]  |  Rooms: [1]/[2]",
+      text("Move: [W][A][S][D]/Arrows  |  Look: Drag Mouse or [Q]/[E]  |  Light: [L] Preset, [ / ] Dim/Bright  |  Plaque: [I]  |  Rooms: [1]/[2]/[3]",
            width * 0.5f, height - 17);
     }
 
@@ -1170,7 +1329,10 @@ class GalleryEngine {
       rect(cardX, cardY, cardW, cardH, 10);
 
       if (thumb != null) {
-        image(thumb, cardX + 18, cardY + 18, 160, 120);
+        float thumbScale = min(160.0f / thumb.width, 120.0f / thumb.height);
+        float tw = thumb.width * thumbScale;
+        float th = thumb.height * thumbScale;
+        image(thumb, cardX + 18 + (160 - tw) / 2, cardY + 18 + (120 - th) / 2, tw, th);
       }
 
       fill(242, 218, 156);
@@ -1188,7 +1350,7 @@ class GalleryEngine {
 
       fill(164, 156, 142);
       textSize(11);
-      text("Distance: " + nf(distVal, 0, 0) + " units  |  Press [I] to hide/show plaque", cardX + 18, cardY + 152);
+      text(round(distVal) + " units  ·  [I] Hide card", cardX + 18, cardY + 152);
     } else {
       noStroke();
       fill(18, 16, 14, 215);
@@ -1217,15 +1379,36 @@ class GalleryEngine {
     // North & South Doorway Slots on Minimap
     noStroke();
     fill(92, 168, 122);
-    rect(mapX + mapW * 0.5f - 16, mapY - 3, 32, 6);
-    rect(mapX + mapW * 0.5f - 16, mapY + mapH - 3, 32, 6);
+    if (currentRoomId == 1) {
+      rect(mapX + mapW * 0.5f - 16, mapY - 3, 32, 6);
+    } else if (currentRoomId == 2) {
+      rect(mapX + mapW * 0.5f - 16, mapY - 3, 32, 6);
+      rect(mapX + mapW * 0.5f - 16, mapY + mapH - 3, 32, 6);
+    } else {
+      rect(mapX + mapW * 0.5f - 16, mapY + mapH - 3, 32, 6);
+    }
 
     // 4 Wall Painting Markers (Gold)
     fill(232, 188, 78);
-    rect(mapX - 3, mapY + mapH * 0.5f - 12, 6, 24);
-    rect(mapX + mapW - 3, mapY + mapH * 0.5f - 12, 6, 24);
-    rect(mapX + 20, mapY - 2, 22, 5);
-    rect(mapX + mapW - 42, mapY - 2, 22, 5);
+    if (currentRoomId == 2) {
+      // Room 2 (team-new-gallery): 2 on West wall, 1 on East wall, 1 on North-West wall
+      rect(mapX - 3, mapY + mapH * 0.30f - 10, 6, 20);
+      rect(mapX - 3, mapY + mapH * 0.72f - 10, 6, 20);
+      rect(mapX + mapW - 3, mapY + mapH * 0.5f - 12, 6, 24);
+      rect(mapX + 20, mapY - 2, 22, 5);
+    } else if (currentRoomId == 3) {
+      // Room 3 (The Unwritten Atlas): West, East, North-West, South-East
+      rect(mapX - 3, mapY + mapH * 0.5f - 12, 6, 24);
+      rect(mapX + mapW - 3, mapY + mapH * 0.5f - 12, 6, 24);
+      rect(mapX + 20, mapY - 2, 22, 5);
+      rect(mapX + mapW - 42, mapY + mapH - 2, 22, 5);
+    } else {
+      // Room 1 (Teacher reference): West, East, North-West, North-East
+      rect(mapX - 3, mapY + mapH * 0.5f - 12, 6, 24);
+      rect(mapX + mapW - 3, mapY + mapH * 0.5f - 12, 6, 24);
+      rect(mapX + 20, mapY - 2, 22, 5);
+      rect(mapX + mapW - 42, mapY - 2, 22, 5);
+    }
 
     // 2 Floor Statue Pedestal Markers (Cyan Circles)
     stroke(255);
