@@ -222,8 +222,14 @@ void draw() {
     }
   }
 
-  // The large card replaces the engine's small one for that work
-  if (introCard != null) {
+  // At a doorway the engine's prompt sits where the large card would be:
+  // then the engine's own small card shows instead
+  if (activeDoorway != null) {
+    introCard = null;
+  }
+  // The large card replaces the engine's small one for that work. When [I]
+  // has hidden it, the engine's folded bar shows ("Press [I] ...").
+  if (introCard != null && introCardShown) {
     activePainting = null;
     activeStatue = null;
   }

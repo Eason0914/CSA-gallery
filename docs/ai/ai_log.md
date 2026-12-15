@@ -826,3 +826,11 @@
 > 这个介绍卡片太大了，有点挡视野
 
 - **Accepted:** card 680 px wide, 12 px text, more see-through, both rooms.
+
+## Entry 54 — 2026-12-15 · agy review -> fixes
+
+> \Users\eason\.gemini\antigravity\brain\14988f96-...\code_review_report.md 改完push
+
+- **Agents**: Antigravity agy wrote the read-only review (Room 2 90/100); Claude Code (Claude Opus 5.5) fixed and pushed.
+- **Accepted:** West painting yields to its card; 2-piece far hill grass; lighter water mesh; stands outside the [V] orbit with matching collision; work I label gap; large card hides at doorways and the engine bar returns after [I]; stale doc numbers.
+- **Rejected / explained:** 5.3 FPS came from several Processing windows at once (alone 51-53 FPS); smaller textures (look change); .mtl paths (teacher engine); Room 3 structure (other team).

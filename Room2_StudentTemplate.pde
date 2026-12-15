@@ -49,7 +49,7 @@ class Room2_StudentTemplate {
   private final float INTRO_W = 160.0f;         // wall label width (bilingual: English
                                                 // left, Chinese right; height from the text)
   private final float STAND_X = -165.0f;        // slanted stand for cy's sculpture
-  private final float STAND_Z = 220.0f;        // collision edge 185 > orbit 175
+  private final float STAND_Z = 235.0f;        // slanted plate reaches z >= 176 > orbit 175
   private final float EAST_WALL_X = 479.0f;     // East wall: qxy's work
   private final float EAST_WALL_Z = -80.0f;     // runs z = -360..+200 (longer to the
   private final float EAST_WALL_LENGTH = 560.0f; // North for qxy's label)
@@ -836,7 +836,7 @@ class Room2_StudentTemplate {
                     paintingY(QXY_PAINTING), paintingWidth(QXY_PAINTING), paintingHeight(QXY_PAINTING));
 
     // cy's intro labels, to the right of each of her works (her request)
-    drawWallIntro(engine, this.introWorkI, this.westSouthPainting, 207.0f, paintingY(WORK_I) + 20.0f);
+    drawWallIntro(engine, this.introWorkI, this.westSouthPainting, 213.0f, paintingY(WORK_I) + 20.0f);
     drawWallIntro(engine, this.introWorkII, this.westPainting, 285.0f, paintingY(WORK_II) + 20.0f);
     drawWallIntro(engine, this.introWorkIII, this.northLeftPainting, 186.0f, paintingY(WORK_III) + 20.0f);
     drawWallIntro(engine, this.introQxyPainting, this.eastPainting, -262.0f, paintingY(QXY_PAINTING) + 20.0f);
@@ -1070,6 +1070,12 @@ class Room2_StudentTemplate {
     boolean paintingCloser = nearEast && this.eastPainting != null && this.eastPainting.isVisitorNear(visitorX, visitorZ)
         && this.eastPainting.distanceToVisitor(visitorX, visitorZ) < this.eastFloorStatue.distanceToVisitor(visitorX, visitorZ);
     nearEast = nearEast && !paintingCloser;
+    // Same on the West side: work II (THE OVERGROWN) is about 314 units from
+    // cy's sculpture (agy review 2026-12-15: the teacher's engine showed the
+    // sculpture's card while the visitor stood in front of work II)
+    boolean westPaintingCloser = nearWest && this.westPainting != null && this.westPainting.isVisitorNear(visitorX, visitorZ)
+        && this.westPainting.distanceToVisitor(visitorX, visitorZ) < this.westFloorStatue.distanceToVisitor(visitorX, visitorZ);
+    nearWest = nearWest && !westPaintingCloser;
     // Standing between both: show the card of the closer sculpture
     if (nearWest && (!nearEast || this.westFloorStatue.distanceToVisitor(visitorX, visitorZ)
                                   <= this.eastFloorStatue.distanceToVisitor(visitorX, visitorZ))) {
@@ -1110,8 +1116,8 @@ class Room2_StudentTemplate {
     // standing in them (the door swung onto them, or they arrived from
     // Room 3 right there) may walk out, so nobody can get stuck.
     boolean hitsDoor = blockedByDoor(nextX, nextZ) && !blockedByDoor(this.visitorLastX, this.visitorLastZ);
-    boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 120.0f, 40.0f)
-                     || insideBox(nextX, nextZ, -STAND_X, STAND_Z, 120.0f, 40.0f);
+    boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 120.0f, 90.0f)
+                     || insideBox(nextX, nextZ, -STAND_X, STAND_Z, 120.0f, 90.0f);
     boolean hitsStatue = (this.westFloorStatue != null && this.westFloorStatue.collidesWithVisitor(nextX, nextZ))
                       || (this.eastFloorStatue != null && this.eastFloorStatue.collidesWithVisitor(nextX, nextZ));
 
@@ -1696,7 +1702,7 @@ class Room2_StudentTemplate {
       float leanZ = (float) Math.sin(out) * lean;
       float bx = x + (float) Math.cos(out) * width * 0.4f;
       float bz = z + (float) Math.sin(out) * width * 0.4f;
-      addBlade(s, bx, bz, baseY, height, width, out + HALF_PI, leanX, leanZ, rootC, midC, tipC);
+      addBladeParts(s, bx, bz, baseY, height, width, out + HALF_PI, leanX, leanZ, rootC, midC, tipC, 2);
     }
   }
 
@@ -2572,11 +2578,19 @@ class Room2_StudentTemplate {
   // top (lean grows with t * t) and narrows toward the tip.
   private void addBlade(PShape s, float bx, float bz, float baseY, float height, float width, float faceAngle,
                         float leanX, float leanZ, int rootC, int midC, int tipC) {
+    addBladeParts(s, bx, bz, baseY, height, width, faceAngle, leanX, leanZ, rootC, midC, tipC, 4);
+  }
+
+  // The same blade in `parts` pieces: 4 for the grass around the visitor,
+  // 2 for the far hills (2026-12-15, agy review: the hill grass alone was
+  // 1.46 million vertices; at that distance the bend of 4 pieces is not seen)
+  private void addBladeParts(PShape s, float bx, float bz, float baseY, float height, float width, float faceAngle,
+                             float leanX, float leanZ, int rootC, int midC, int tipC, int parts) {
     float px = (float) Math.cos(faceAngle) * width * 0.5f;
     float pz = (float) Math.sin(faceAngle) * width * 0.5f;
-    for (int k = 0; k < 4; k++) {
-      float t0 = k / 4.0f;
-      float t1 = (k + 1) / 4.0f;
+    for (int k = 0; k < parts; k++) {
+      float t0 = (float) k / parts;
+      float t1 = (float) (k + 1) / parts;
       float w0 = 1.0f - 0.75f * (float) Math.pow(t0, 1.5);
       float w1 = 1.0f - 0.75f * (float) Math.pow(t1, 1.5);
       float x0 = bx + leanX * t0 * t0;
@@ -3771,7 +3785,7 @@ class Room2_StudentTemplate {
     return sum;
   }
 
-  // The water on top of the stone: a round mesh (22 rings x 56 steps) that
+  // The water on top of the stone: a round mesh (16 rings x 44 steps) that
   // moves with the ripples. Colors are worked out here (unlit): dark water
   // that reflects the sky on one side, bright glints on ripple slopes that
   // face the light, dark troughs on the other side.
@@ -3779,8 +3793,8 @@ class Room2_StudentTemplate {
     noLights();
     noStroke();
     beginShape(QUADS);
-    for (int j = 0; j < 22; j++) {
-      for (int k = 0; k < 56; k++) {
+    for (int j = 0; j < 16; j++) {
+      for (int k = 0; k < 44; k++) {
         addWaterVertex(j, k, time);
         addWaterVertex(j + 1, k, time);
         addWaterVertex(j + 1, k + 1, time);
@@ -3804,8 +3818,8 @@ class Room2_StudentTemplate {
   }
 
   private void addWaterVertex(int j, int k, float time) {
-    float angle = TWO_PI * k / 56;
-    float edge = 0.985f * stoneOutline(angle) * stoneTaper(1.0f) * j / 22.0f;
+    float angle = TWO_PI * k / 44;
+    float edge = 0.985f * stoneOutline(angle) * stoneTaper(1.0f) * j / 16.0f;
     float x = edge * 58.0f * (float) Math.cos(angle);
     float z = edge * 46.0f * (float) Math.sin(angle);
     float h = waterRipple(x, z, time);

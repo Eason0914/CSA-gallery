@@ -34,7 +34,7 @@
 
 ```java
 private final float STATUE_X = 180.0f;   // cy 的雕塑在 -180，qxy 的在 +180
-private final float DOOR_Z = -593.0f;    // 出口门的位置
+private final float DOOR_Z = -560.0f;    // 出口门的位置
 private final int RING_STONES = 28;      // 环形小路上的踏脚石数量
 private final int WORK_I = 1;            // 作品编号：WORK_I .. QXY_PAINTING、CY_STATUE、QXY_STATUE
 ```
@@ -112,7 +112,7 @@ public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
 
 说出一二三：
 1. **重载**：两个构造器名字相同，参数不同（1 个参数 vs 2 个参数），Java 按调用时给的参数决定用哪个；
-2. **`this(...)` 链式调用**：1 参数版本不重复写代码，直接把默认亮度 0.95 交给 2 参数版本；`this(...)` 必须写在构造器第一行；
+2. **`this(...)` 链式调用**：1 参数版本不重复写代码，直接把默认亮度 1.15 交给 2 参数版本；`this(...)` 必须写在构造器第一行；
 3. **构造器的工作**：给所有实例变量赋初值，`new` 出 4 幅画、2 座雕塑、1 个灯，并且把天空/山/草这些形状**提前建好**（每帧再建会很慢）。
 
 老师的类里也有同样的例子（可以一起讲）：
@@ -226,7 +226,7 @@ if (viewingPainting()) {                       // 正在按 [V] 看一幅画
 ```java
 boolean insideEastWestWalls = (nextX > -445.0f && nextX < 445.0f);
 boolean insideNorthSouthWalls = (nextZ > -545.0f && nextZ < 545.0f);
-boolean inSouthDoorwayRecess = (nextX > -80.0f && nextX < 80.0f && nextZ >= 545.0f && nextZ < 585.0f);
+boolean inSouthDoorwayRecess = (nextX > -80.0f && nextX < 80.0f && nextZ >= 545.0f && nextZ < 625.0f);
 boolean onMeadowEdge = Math.abs(nextX) >= 445.0f && Math.abs(nextX) < 640.0f
                     && nextX * nextX + nextZ * nextZ < 680.0f * 680.0f;
 
@@ -239,7 +239,8 @@ boolean hitsRock = dist(nextX, nextZ, rockX(0), rockZ(0)) < 34.0f
 boolean hitsStatue = (westFloorStatue != null && westFloorStatue.collidesWithVisitor(nextX, nextZ))
                   || (eastFloorStatue != null && eastFloorStatue.collidesWithVisitor(nextX, nextZ));
 
-boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 90.0f, 40.0f);   // 雕塑介绍的斜面展台
+boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 120.0f, 90.0f)
+                 || insideBox(nextX, nextZ, -STAND_X, STAND_Z, 120.0f, 90.0f);   // 雕塑介绍的斜面展台
 return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsStand && !hitsStatue;
 ```
 
@@ -280,11 +281,11 @@ xPos = 180, 260, 340, 420 → **执行 4 次**（考试常问"循环执行几次
 
 **例 3：嵌套循环铺草（`buildGrassField`）**
 ```java
-for (int gx = 0; gx < 143; gx++) {
-  for (int gz = 0; gz < 171; gz++) { ... addTuft(...) ... }
+for (int gx = 0; gx < 100; gx++) {
+  for (int gz = 0; gz < 120; gz++) { ... addTuft(...) ... }
 }
 ```
-外层 143 次 × 内层 171 次 = **24,453 个格子**，每个格子可能放一丛草（踏脚石、底座上、门槛上的格子用 `if` 跳过）。
+外层 100 次 × 内层 120 次 = **12,000 个格子**（每格 10 单位，每丛 3 片细草叶），每个格子可能放一丛草（踏脚石、底座上、门槛上的格子用 `if` 跳过）。
 
 **例 3b：四组随风摆的草（`drawAllGrass` 里）**
 ```java
@@ -398,6 +399,6 @@ return 1.4f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
 8. `getNorthRightPainting()` 这种方法叫什么？（accessor / getter）
 9. 为什么天空和草在构造器里建、不在 `display` 里建？（构造器只运行一次；display 每秒运行 50-60 次，每次重建会非常慢）
 10. `viewWork` 为什么用 int 而不是存一个 Painting？（规则要求正好 4 个 Painting 字段；用编号 + if/else if 找到对应作品）
-11. `private final float DOOR_Z = -593.0f;` 里的 `final` 是什么意思？为什么要这样写？（赋值后不能改；门的位置在三处用到，只写一次）
+11. `private final float DOOR_Z = -560.0f;` 里的 `final` 是什么意思？为什么要这样写？（赋值后不能改；门的位置在三处用到，只写一次）
 12. 为什么把画的宽度写成 `paintingWidth(work)` 方法，而不是在三个地方各写一次数字？（只改一处，画框尺寸和画永远一致）
 13. `drawWrapped` 里 `rest.indexOf(" ")` 返回 -1 是什么意思？（剩下的字符串里已经没有空格，只剩最后一个词）
