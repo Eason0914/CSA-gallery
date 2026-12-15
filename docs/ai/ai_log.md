@@ -787,3 +787,11 @@
 - **Agents**: Claude Code (Claude Opus 5.5) wrote the review prompt (outside the repo); Antigravity agy wrote the read-only report (91/100); Claude Code fixed the bugs.
 - **Accepted:** [V] card fix (viewingPainting), cards only in front of their wall, West rock off the wall, screenDistance from the wall constants, outer grass in portal view, qxy texture recompressed, stale docs.
 - **Rejected / deferred:** console "missing" lines (teacher engine bug, would need a teacher-file edit); smaller land/mountain textures and water grid (look change after freeze, fps fine); fewer roomLight.display calls (works, low value); room title (art team); teacher files changed by PR #1 (teacher decides the submission format). Room 3 issues passed on to their team, not changed.
+
+## Entry 49 — 2026-12-15 · Final room title
+
+> 我的展厅叫nature
+> 改并 push
+
+- **Agents**: Claude (Claude Duet task, cloud session) made the change and pushed on Eason's "改并 push".
+- **Accepted:** roomTitle = "nature"; design_contract.md updated. Team name new Gallery() left as is.

@@ -167,7 +167,7 @@ class Room2_StudentTemplate {
     // Kept short so the teacher's HUD boxes never cut it off (measured with
     // the engine's font): the Room 1 doorway prompt fits a title of about 26
     // characters, the top-left box about 55 for the curator line.
-    this.roomTitle = "Team new Gallery()";
+    this.roomTitle = "nature";
     this.curatorNames = "Curated by: Cao Yi, Qian Yixi, Wang Yixuan, Yan Zexuan";
 
     // Overloaded 11-argument custom RGB GalleryLight: warm sunny daylight.

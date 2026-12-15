@@ -7,7 +7,7 @@
 - **Git Branch**: `team-new-gallery`
 - **Asset Subfolder**: `data/new_gallery/`
 - **Room Class Name**: `Room2_StudentTemplate` *(keep starter contract name unless teacher requests rename)*
-- **Room Title**: `Team new Gallery()` *(placeholder in the code; awaiting the art team's final title, ASCII only, at most ~26 characters so it fits the HUD banner)*
+- **Room Title**: `nature` *(final title from Eason, 2026-12-15; ASCII only, at most ~26 characters so it fits the HUD banner)*
 - **Curator Names**: `Curated by: Cao Yi, Qian Yixi, Wang Yixuan, Yan Zexuan` (roles dropped so the line fits the HUD box) (cy = Cao Yi, qxy = Qian Yixi, Eason = Wang Yixuan, Chris = Yan Zexuan; confirmed 2026-12-12)
 - **Art-Side Final Decision Maker**: `<TBD>`
 - **Curatorial Theme** *(direction agreed 2026-12-02, details may shift)*: a semi-open **meadow gallery** with no surrounding walls. Story arc: human overdevelopment takes over nature -> over time plants swallow what humans built -> a mysterious process -> symbiosis and balance.
