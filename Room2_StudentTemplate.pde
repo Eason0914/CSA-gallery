@@ -458,66 +458,66 @@ class Room2_StudentTemplate {
   private PImage makeIntroCard(PFont regular, PFont bold, PFont chinese, String artist, boolean headed,
                                String title, String titleZh,
                                String date, String medium, String meaning, String mediumZh, String meaningZh) {
-    int w = 900;
-    float colW = 404.0f;
+    int w = 680;                       // 2026-12-15: smaller, it hid too much of the view
+    float colW = 301.0f;
     PGraphics t = createGraphics(w, 760);
     t.beginDraw();
     t.clear();
     t.textAlign(LEFT, TOP);
     t.fill(204, 168, 76);
-    t.textFont(regular, 13);
-    t.text(artist + "  \u00b7  " + date, 30, 18);
+    t.textFont(regular, 11);
+    t.text(artist + "  \u00b7  " + date, 22, 12);
     t.fill(244, 236, 220);
-    t.textFont(bold, 26);
-    t.text(title, 30, 38);
+    t.textFont(bold, 19);
+    t.text(title, 22, 27);
     float titleW = t.textWidth(title);
-    t.textFont(chinese, 24);
-    t.text(titleZh, 30 + titleW + 16, 39);
+    t.textFont(chinese, 18);
+    t.text(titleZh, 22 + titleW + 12, 28);
     t.fill(204, 168, 76, 160);
-    t.rect(30, 80, w - 60, 1);
+    t.rect(22, 56, w - 44, 1);
     // English column
-    float x = 30.0f;
-    float y = 92.0f;
+    float x = 22.0f;
+    float y = 64.0f;
     if (headed) {
       t.fill(222, 194, 128);
-      t.textFont(bold, 14);
-      y = drawWrapped(t, "Medium & Reference", x, 94, colW, 20.0f);
+      t.textFont(bold, 12);
+      y = drawWrapped(t, "Medium & Reference", x, 66, colW, 16.0f);
     }
     t.fill(232, 226, 214);
-    t.textFont(regular, 14);
-    y = drawWrapped(t, medium, x, y + 2, colW, 20.0f);
+    t.textFont(regular, 12);
+    y = drawWrapped(t, medium, x, y + 1, colW, 16.0f);
     if (headed) {
       t.fill(222, 194, 128);
-      t.textFont(bold, 14);
-      y = drawWrapped(t, "Structure & Meaning", x, y + 10, colW, 20.0f);
+      t.textFont(bold, 12);
+      y = drawWrapped(t, "Structure & Meaning", x, y + 6, colW, 16.0f);
     }
     t.fill(232, 226, 214);
-    t.textFont(regular, 14);
-    float endEnglish = drawWrapped(t, meaning, x, y + 2, colW, 20.0f);
+    t.textFont(regular, 12);
+    float endEnglish = drawWrapped(t, meaning, x, y + 1, colW, 16.0f);
     // Chinese column
-    x = w - 30.0f - colW;
-    t.textFont(chinese, 14);
-    y = 92.0f;
+    x = w - 22.0f - colW;
+    t.textFont(chinese, 12);
+    y = 64.0f;
     if (headed) {
       t.fill(222, 194, 128);
-      y = drawWrappedChars(t, "\u5a92\u4ecb\u4e0e\u53c2\u8003", x, 94, colW, 21.0f);
+      y = drawWrappedChars(t, "\u5a92\u4ecb\u4e0e\u53c2\u8003", x, 66, colW, 17.0f);
     }
     t.fill(232, 226, 214);
-    y = drawWrappedChars(t, mediumZh, x, y + 2, colW, 21.0f);
+    y = drawWrappedChars(t, mediumZh, x, y + 1, colW, 17.0f);
     if (headed) {
       t.fill(222, 194, 128);
-      y = drawWrappedChars(t, "\u7ed3\u6784\u4e0e\u7acb\u610f", x, y + 9, colW, 21.0f);
+      y = drawWrappedChars(t, "\u7ed3\u6784\u4e0e\u7acb\u610f", x, y + 6, colW, 17.0f);
     }
     t.fill(232, 226, 214);
-    float endChinese = drawWrappedChars(t, meaningZh, x, y + 2, colW, 21.0f);
+    float endChinese = drawWrappedChars(t, meaningZh, x, y + 1, colW, 17.0f);
     t.endDraw();
 
-    int h = (int) Math.max(endEnglish, endChinese) + 38;
+    int h = (int) Math.max(endEnglish, endChinese) + 28;
     PGraphics g = createGraphics(w, h);
     g.beginDraw();
     g.clear();
     g.noStroke();
-    g.fill(24, 22, 20, 236);
+    g.fill(24, 22, 20, 218);
     g.rect(0, 0, w, h, 10);
     g.fill(204, 168, 76);
     g.rect(0, 10, 4, h - 20);
@@ -527,12 +527,12 @@ class Room2_StudentTemplate {
     g.noStroke();
     g.image(t, 0, 0);
     g.stroke(204, 168, 76, 90);
-    g.line(w * 0.5f, 94, w * 0.5f, h - 40);
+    g.line(w * 0.5f, 66, w * 0.5f, h - 30);
     g.noStroke();
     g.fill(170, 160, 140);
-    g.textFont(regular, 12);
+    g.textFont(regular, 10);
     g.textAlign(LEFT, TOP);
-    g.text("[V] view the work    [I] hide this card", 30, h - 26);
+    g.text("[V] view the work    [I] hide this card", 22, h - 20);
     g.endDraw();
     return g.get();
   }

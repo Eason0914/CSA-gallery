@@ -820,3 +820,9 @@
 - **Agent**: Claude Code (Claude Opus 5.5).
 - **Accepted:** qxy's two works get bilingual boards (East wall lengthened North; mirrored stand for the cabinet) and large cards; Room 3 02 bilingual. 01 and the 12/10 date were already in place.
 - **Flagged:** one sentence of the Wrong Classification Chinese text has no English counterpart.
+
+## Entry 53 — 2026-12-15 · Smaller intro card
+
+> 这个介绍卡片太大了，有点挡视野
+
+- **Accepted:** card 680 px wide, 12 px text, more see-through, both rooms.
