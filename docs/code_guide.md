@@ -89,12 +89,12 @@ private final int WORK_I = 1;            // 作品编号：WORK_I .. QXY_PAINTIN
 
 ```java
 public Room2_StudentTemplate(GalleryEngine engine) {
-  this(engine, 0.95f);          // 调用另一个构造器
+  this(engine, 1.15f);          // 调用另一个构造器
 }
 
 public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
   this.roomTitle = "...";
-  this.roomLight = new GalleryLight("Sunny Meadow Daylight", 166, 168, 160, ..., sunIntensity);
+  this.roomLight = new GalleryLight("Courtyard Dusk", 112, 114, 118, ..., sunIntensity);   // 和 Room 3 一样的傍晚光
   this.westPainting = new Painting(engine, "THE OVERGROWN", ...
       -466.0f, paintingY(WORK_II), -139.0f,
       paintingWidth(WORK_II), paintingHeight(WORK_II), ...);
@@ -388,7 +388,7 @@ return 1.4f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
 
 ## 10. 快速自测（13 题）
 
-1. 我们的类有几个构造器？它们是什么关系？（2 个；重载，1 参数版用 `this(engine, 0.95f)` 调用 2 参数版）
+1. 我们的类有几个构造器？它们是什么关系？（2 个；重载，1 参数版用 `this(engine, 1.15f)` 调用 2 参数版）
 2. 为什么 `sunsetAmount` 是实例变量而不是 `display` 里的局部变量？（要跨帧记住，慢慢变化）
 3. `getActivePainting` 在附近没有画时返回什么？（`null`）
 4. `for (int xPos = 180; xPos <= 420; xPos += 80)` 执行几次？（4 次）

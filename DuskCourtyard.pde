@@ -2,6 +2,13 @@ class DuskCourtyard {
   private final PImage exhibitionTitle;
   private final PShape sky;
   private final PShape foliage;
+  // Room 2's meadow (art team 2026-12-15: one style for both rooms): painted
+  // ground and fine grass in 4 wind bands, instead of the stone paving
+  private final PShape meadowGround;
+  private final PShape grass0;
+  private final PShape grass1;
+  private final PShape grass2;
+  private final PShape grass3;
 
   DuskCourtyard(GalleryEngine engine) {
     PGraphics panel = createGraphics(1000, 260);
@@ -23,6 +30,11 @@ class DuskCourtyard {
     exhibitionTitle = panel.get();
     sky = buildSky();
     foliage = buildFoliage();
+    meadowGround = buildMeadowGround();
+    grass0 = buildGrass(0);
+    grass1 = buildGrass(1);
+    grass2 = buildGrass(2);
+    grass3 = buildGrass(3);
   }
 
   private PShape buildSky() {
@@ -93,7 +105,7 @@ class DuskCourtyard {
     noStroke();
     drawDistantRidge(engine, forceDistantRidge);
     drawStonework();
-    drawPaving();
+    drawMeadow(engine);
     drawPerimeterGarden();
     engine.drawTexturedQuad(exhibitionTitle, 0, -48, -576, 218, 56.68f, 0);
     drawAmberDetails();
@@ -172,15 +184,216 @@ class DuskCourtyard {
     stone(0, -48, -582, 224, 62, 8);
   }
 
-  private void drawPaving() {
-    for (int row = 0; row < 12; row++) {
-      for (int col = 0; col < 10; col++) {
-        int shade = (row * 37 + col * 13) % 18;
-        if (col >= 4 && col <= 5) fill(121 + shade, 131 + shade, 117 + shade);
-        else fill(87 + shade, 105 + shade, 100 + shade);
-        stone(col * 98 - 441, 131, row * 100 - 550, 95, 3, 97);
+  // ---- Meadow (same grass, colors and evening grade as Room 2) -------------
+  // Unlit like Room 2's grass: its colors are painted in, so it looks the same
+  // in both rooms whatever the lights do.
+  private void drawMeadow(GalleryEngine engine) {
+    noLights();
+    shape(meadowGround);
+    drawGrassInWind(grass0, 0);
+    drawGrassInWind(grass1, 1);
+    drawGrassInWind(grass2, 2);
+    drawGrassInWind(grass3, 3);
+    engine.restoreRoomLighting();
+    // Stepping stones down the middle, North to South (like Room 2's gate path)
+    fill(152, 148, 138);
+    for (int z = -520; z <= 560; z += 72) {
+      pushMatrix();
+      translate((hash01(z, 3) - 0.5f) * 10, 128.2f, z);
+      rotateY(0.25f * (hash01(z, 7) - 0.5f));
+      box(44 + 8 * hash01(z, 9), 3, 34);
+      popMatrix();
+    }
+  }
+
+  // Wind: shear one band of grass a little, more at the tips (as in Room 2)
+  private void drawGrassInWind(PShape grass, int band) {
+    float sway = 0.06f * sin(frameCount * 0.04f - band * QUARTER_PI);
+    pushMatrix();
+    translate(0, 129.5f, 0);
+    applyMatrix(1, sway, 0, 0,
+                0, 1, 0, 0,
+                0, sway * 0.5f, 1, 0,
+                0, 0, 0, 1);
+    translate(0, -129.5f, 0);
+    shape(grass);
+    popMatrix();
+  }
+
+  private PShape buildMeadowGround() {
+    PShape g = createShape();
+    g.beginShape(QUADS);
+    g.noStroke();
+    for (int x = -500; x < 500; x += 10) {
+      for (int z = -600; z < 600; z += 10) {
+        groundVertex(g, x, z);
+        groundVertex(g, x + 10, z);
+        groundVertex(g, x + 10, z + 10);
+        groundVertex(g, x, z + 10);
       }
     }
+    g.endShape();
+    return g;
+  }
+
+  private void groundVertex(PShape g, float x, float z) {
+    g.fill(groundPaint(x, z));
+    g.vertex(x, 129.5f, z);
+  }
+
+  // Tufts of 3 long thin blades on a jittered 10-unit grid, with a few
+  // wildflowers; none on the stones, plinths, sign stands or garden beds
+  private PShape buildGrass(int band) {
+    PShape s = createShape();
+    s.beginShape(QUADS);
+    s.noStroke();
+    for (int gx = 0; gx < 97; gx++) {
+      for (int gz = 0; gz < 117; gz++) {
+        float x = -480 + gx * 10 + (hash01(gx, gz) - 0.5f) * 9;
+        float z = -580 + gz * 10 + (hash01(gz + 71, gx + 13) - 0.5f) * 9;
+        boolean onPath = abs(x) < 26;
+        boolean onPlinth = abs(abs(x) - 165) < 46 && abs(z) < 46;
+        boolean onSign = abs(abs(x) - 261) < 30 && abs(z + 124) < 26;
+        boolean inBed = abs(x) > 448 && abs(z) > 352;
+        boolean inDoor = abs(x) < 110 && z < -560;
+        if (windBand(x, z) == band && !onPath && !onPlinth && !onSign && !inBed && !inDoor) {
+          addTuft(s, x, z, gx, gz);
+        }
+      }
+    }
+    s.endShape();
+    return s;
+  }
+
+  private int windBand(float x, float z) {
+    int stripe = floor((x + z + 2400) / 160.0f) % 6;
+    return stripe > 3 ? 6 - stripe : stripe;
+  }
+
+  private void addTuft(PShape s, float x, float z, int gx, int gz) {
+    // short beside the path and in front of the walls (sign plates, labels)
+    float nearPath = 1 - smooth01(26, 70, abs(x));
+    float nearWall = 1 - smooth01(20, 90, min(445 - abs(x), 545 - abs(z)));
+    float shortness = max(nearPath, nearWall);
+    float growth = valueNoise(x / 45 + 17, z / 45 + 17, 98);
+    int rootC = groundPaint(x, z);
+    float patch = valueNoise(x / 30 + 23, z / 30 + 23, 100);
+    int tipC = evening(lerpColor(scaleColor(meadowColor(x, z), 1.12f + 0.08f * patch),
+                                 color(204, 198, 128), 0.12f + 0.25f * meadowDry(x, z)));
+    int midC = lerpColor(rootC, tipC, 0.45f);
+    float comb = 0.8f + 1.2f * valueNoise(x / 200 + 19, z / 200 + 19, 99);
+    float tallest = 0;
+    for (int b = 0; b < 3; b++) {
+      float h1 = hash01(gx * 13 + b, gz * 17 + 3);
+      float h2 = hash01(gz * 11 + b * 5, gx * 19 + 7);
+      float h3 = hash01(gx * 23 + b * 9, gz * 29 + 11);
+      float height = lerp((16 + 16 * h1) * (0.8f + 0.4f * growth), 6 + 8 * h1, shortness);
+      tallest = max(tallest, height);
+      float out = TWO_PI * h2 + 0.8f;
+      float lean = height * (0.2f + 0.3f * h1);
+      float leanX = cos(out) * lean * 0.7f + cos(comb) * lean * 0.3f;
+      float leanZ = sin(out) * lean * 0.7f + sin(comb) * lean * 0.3f;
+      addBlade(s, x + (h1 - 0.5f) * 5, z + (h3 - 0.5f) * 5, height, 1.1f + 0.8f * h2,
+               TWO_PI * h3, leanX, leanZ, rootC, midC, tipC);
+    }
+    if (hash01(gx * 37 + 3, gz * 41 + 5) < 0.05f) {
+      float kind = hash01(gx * 43, gz * 47);
+      int petal = kind < 0.65f ? color(250, 248, 238) : kind < 0.95f ? color(246, 222, 112) : color(238, 188, 206);
+      float y = 128.8f - tallest * 0.8f;
+      s.fill(evening(petal));
+      s.vertex(x, y - 1.5f, z);
+      s.vertex(x + 1.5f, y, z);
+      s.vertex(x, y + 1.5f, z);
+      s.vertex(x - 1.5f, y, z);
+      s.vertex(x, y - 1.5f, z);
+      s.vertex(x, y, z + 1.5f);
+      s.vertex(x, y + 1.5f, z);
+      s.vertex(x, y, z - 1.5f);
+    }
+  }
+
+  // A thin blade of 4 segments, bending more toward the top, narrowing to the tip
+  private void addBlade(PShape s, float bx, float bz, float height, float width, float face,
+                        float leanX, float leanZ, int rootC, int midC, int tipC) {
+    float px = cos(face) * width * 0.5f;
+    float pz = sin(face) * width * 0.5f;
+    for (int k = 0; k < 4; k++) {
+      float t0 = k / 4.0f;
+      float t1 = (k + 1) / 4.0f;
+      float w0 = 1 - 0.75f * pow(t0, 1.5f);
+      float w1 = 1 - 0.75f * pow(t1, 1.5f);
+      s.fill(bladeColor(t0, rootC, midC, tipC));
+      s.vertex(bx + leanX * t0 * t0 - px * w0, 128.8f - height * t0, bz + leanZ * t0 * t0 - pz * w0);
+      s.vertex(bx + leanX * t0 * t0 + px * w0, 128.8f - height * t0, bz + leanZ * t0 * t0 + pz * w0);
+      s.fill(bladeColor(t1, rootC, midC, tipC));
+      s.vertex(bx + leanX * t1 * t1 + px * w1, 128.8f - height * t1, bz + leanZ * t1 * t1 + pz * w1);
+      s.vertex(bx + leanX * t1 * t1 - px * w1, 128.8f - height * t1, bz + leanZ * t1 * t1 - pz * w1);
+    }
+  }
+
+  private int bladeColor(float t, int rootC, int midC, int tipC) {
+    return t < 0.5f ? lerpColor(rootC, midC, t / 0.5f) : lerpColor(midC, tipC, (t - 0.5f) / 0.5f);
+  }
+
+  // Room 2's meadow colors: big soft patches of muted olive greens and straw
+  private int meadowColor(float x, float z) {
+    float big = valueNoise(x / 220 + 3, z / 220 + 3, 91);
+    float sunny = valueNoise(x / 120 + 5, z / 120 + 5, 92);
+    int c = lerpColor(color(84, 108, 44), color(112, 134, 54), big);
+    c = lerpColor(c, color(146, 150, 74), smooth01(0.3f, 1, sunny) * 0.5f);
+    return lerpColor(c, color(160, 150, 92), meadowDry(x, z) * 0.45f);
+  }
+
+  private float meadowDry(float x, float z) {
+    return smooth01(0.45f, 1, valueNoise(x / 160 + 7, z / 160 + 7, 93));
+  }
+
+  // Ground: meadow color in the grass's shade with long brush strokes
+  private int groundPaint(float x, float z) {
+    float along = (x * 0.8f + z * 0.6f) / 14;
+    float across = (-x * 0.6f + z * 0.8f) / 3.5f;
+    float f = 0.92f + 0.16f * valueNoise(along, across, 96);
+    if (valueNoise(x / 7, z / 7, 97) > 0.7f) f *= 0.9f;
+    return evening(scaleColor(meadowColor(x, z), 0.82f * f));
+  }
+
+  // Room 2's evening grade (its shader at the default 0.4 sunset amount):
+  // a little dimmer, a little less colorful, slightly warm
+  private int evening(int c) {
+    float r = red(c) / 255.0f;
+    float g = green(c) / 255.0f;
+    float b = blue(c) / 255.0f;
+    float lum = r * 0.30f + g * 0.59f + b * 0.11f;
+    float dr = lerp(r, lum, 0.3f) * 0.86f + 0.02f;
+    float dg = lerp(g, lum, 0.3f) * 0.72f;
+    float db = lerp(b, lum, 0.3f) * 0.68f + 0.03f;
+    return color(lerp(r, dr, 0.4f) * 255, lerp(g, dg, 0.4f) * 255, lerp(b, db, 0.4f) * 255);
+  }
+
+  private int scaleColor(int c, float f) {
+    return color(red(c) * f, green(c) * f, blue(c) * f);
+  }
+
+  private float hash01(int i, int j) {
+    double v = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+    return (float) (v - Math.floor(v));
+  }
+
+  private float smooth01(float edge0, float edge1, float v) {
+    float t = constrain((v - edge0) / (edge1 - edge0), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+
+  private float valueNoise(float x, float y, int seed) {
+    int xi = floor(x);
+    int yi = floor(y);
+    float ux = (x - xi) * (x - xi) * (3 - 2 * (x - xi));
+    float uy = (y - yi) * (y - yi) * (3 - 2 * (y - yi));
+    float a = hash01(xi + seed * 131, yi + seed * 17);
+    float b = hash01(xi + 1 + seed * 131, yi + seed * 17);
+    float c = hash01(xi + seed * 131, yi + 1 + seed * 17);
+    float d = hash01(xi + 1 + seed * 131, yi + 1 + seed * 17);
+    return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
   }
 
   private void drawPerimeterGarden() {
@@ -228,16 +441,6 @@ class DuskCourtyard {
   }
 
   private void drawAmberDetails() {
-    pushMatrix();
-    translate(0, 128.3f, 0);
-    rotateX(HALF_PI);
-    noFill();
-    strokeWeight(2);
-    stroke(193, 155, 107);
-    ellipse(0, 0, 770, 697);
-    strokeWeight(1);
-    ellipse(0, 0, 785, 712);
-    popMatrix();
     noStroke();
 
     // Small bronze lamps mark the four ends of the garden beds.

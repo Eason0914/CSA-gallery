@@ -156,6 +156,11 @@ class Statue {
     if (exhibitPlacard != null) displayExhibit(engine);
   }
 
+  // The sign stand only (for rooms that draw the sculpture themselves)
+  public void displayPlacard(GalleryEngine engine) {
+    if (exhibitPlacard != null) displayExhibit(engine);
+  }
+
   private void displayExhibit(GalleryEngine engine) {
     pushStyle();
     noStroke();

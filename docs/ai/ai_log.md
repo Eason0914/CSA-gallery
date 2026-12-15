@@ -795,3 +795,11 @@
 
 - **Agents**: Claude (Claude Duet task, cloud session) made the change and pushed on Eason's "改并 push".
 - **Accepted:** roomTitle = "nature"; design_contract.md updated. Team name new Gallery() left as is.
+
+## Entry 50 — 2026-12-15 · One style for Rooms 2 and 3
+
+> 草退回细的版本（p2）。保留room3的天空&光线，保留room2的草地；两个房间合并成一种风格。room3衣服的那个雕塑直接放地上，大一点，然后效果就像我这个照片里一样，然后调整他雕塑人脸的方向和衣服的正面是同一个方向
+> (Answers: both rooms change; keep Room 2's hills/mountains/clouds tinted to dusk; bilingual texts come later.)
+
+- **Accepted:** thin 12-02 grass in Room 2; Room 3's dusk sky colors, North sun and light in Room 2; Room 2's ground and grass in Room 3 (copied into DuskCourtyard, graded to match); garment life-size on the grass; both Room 3 sculptures still and facing South.
+- **Deferred:** bilingual boards + enlarged on-screen intro (waiting for the texts).

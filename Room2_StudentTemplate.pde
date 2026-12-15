@@ -159,7 +159,7 @@ class Room2_StudentTemplate {
   // === STUDENT TODO 2 (AP CSA Unit 3: Constructor & Overloading) ===
   // Overloaded 1-parameter constructor (required by teacher integration) chains via this(...)
   public Room2_StudentTemplate(GalleryEngine engine) {
-    this(engine, 0.95f);
+    this(engine, 1.15f);
   }
 
   // Full 2-parameter constructor: custom sunlight intensity (0.20f to 1.40f)
@@ -170,13 +170,15 @@ class Room2_StudentTemplate {
     this.roomTitle = "nature";
     this.curatorNames = "Curated by: Cao Yi, Qian Yixi, Wang Yixuan, Yan Zexuan";
 
-    // Overloaded 11-argument custom RGB GalleryLight: warm sunny daylight.
-    // The "sun" sits high at y = -1500 so the engine's light-fixture box is
-    // hidden far above the meadow (visitors can only look up about 56 degrees).
+    // Overloaded 11-argument custom RGB GalleryLight: the same soft evening
+    // light as Room 3 (its NATURAL_DAYLIGHT colors, art team 2026-12-15).
+    // The light sits high at y = -1500 so the engine's light-fixture box is
+    // hidden far above the meadow (visitors can only look up about 56 degrees);
+    // the stronger spot color makes up for the light being that far away.
     this.roomLight = new GalleryLight(
-      "Sunny Meadow Daylight",
-      166, 168, 160,
-      196, 186, 156,
+      "Courtyard Dusk",
+      112, 114, 118,
+      150, 148, 142,
       0.0f, -1500.0f, 0.0f,
       sunIntensity
     );
@@ -295,7 +297,7 @@ class Room2_StudentTemplate {
     // shape building happens here).
     buildScenery();
     loadShaders(engine);
-    this.sunsetAmount = 0.0f;
+    this.sunsetAmount = 0.4f;
     buildMeadow();
     this.cyStone = buildCyStone();
     this.cyStoneGrass = buildCyStoneGrass();
@@ -1195,7 +1197,7 @@ class Room2_StudentTemplate {
 
   // Land color: meadow near the room, soft patchwork fields in the valley,
   // olive grassy hills (soft darker and lighter patches), lit by the sun
-  // according to the slope, then a blue-gray haze that grows with distance
+  // according to the slope, then a warm gray evening haze that grows with distance
   // (aerial perspective: farther hills look paler, which reads as depth).
   private int landColor(float x, float z, float h, float r) {
     int c = groundColor(x, z);
@@ -1220,7 +1222,7 @@ class Room2_StudentTemplate {
     c = scaleColor(c, landLight(x, z));
 
     float haze = (float) Math.pow(smooth01(700.0f, 2050.0f, r), 1.2) * 0.5f;
-    return lerpColor(c, color(176, 192, 200), haze);
+    return lerpColor(c, color(192, 168, 150), haze);   // warm evening haze (dusk sky)
   }
 
   // Sunlight on the land from its slope: 1 on flat ground, brighter on slopes
@@ -1274,19 +1276,21 @@ class Room2_StudentTemplate {
     return -0.3f + (HALF_PI + 0.3f) * (float) Math.pow(t, 1.6);
   }
 
+  // The same dusk sky as Room 3 (art team 2026-12-15: one style for both
+  // rooms): peach at the horizon, gray-blue higher up, deep blue overhead.
+  // Same colors and the same rule as Room 3's DuskCourtyard sky, so the sky
+  // matches when a visitor looks from one room into the other.
   private int skyColorAt(float elevation) {
-    int haze = color(178, 206, 226);
-    int horizon = color(196, 226, 244);
-    int middle = color(104, 172, 236);
-    int zenith = color(44, 118, 212);
-    if (elevation <= 0.0f) {
-      return haze;
-    } else if (elevation < 0.1f) {
-      return lerpColor(haze, horizon, elevation / 0.1f);
-    } else if (elevation < 0.55f) {
-      return lerpColor(horizon, middle, (elevation - 0.1f) / 0.45f);
+    float up = (float) Math.sin(elevation);
+    int horizon = color(234, 170, 127);
+    int blue = color(101, 126, 151);
+    int zenith = color(35, 60, 84);
+    if (up < 0.0f) {
+      return lerpColor(horizon, color(76, 89, 101), constrain(-up * 3.0f, 0.0f, 1.0f));
+    } else if (up < 0.25f) {
+      return lerpColor(horizon, blue, up * 4.0f);
     } else {
-      return lerpColor(middle, zenith, (elevation - 0.55f) / (HALF_PI - 0.55f));
+      return lerpColor(blue, zenith, (up - 0.25f) / 0.75f);
     }
   }
 
@@ -1587,7 +1591,7 @@ class Room2_StudentTemplate {
     float unitsPerPx = (bottomY - topY) / h;
     float sunAx = (float) Math.cos(PI * 0.68f);
     float sunAz = (float) Math.sin(PI * 0.68f);
-    int haze = color(182, 198, 200);
+    int haze = color(198, 172, 152);   // warm evening haze (dusk sky)
     int layers = 3;
 
     PImage img = createImage(w, h, ARGB);
@@ -1980,11 +1984,13 @@ class Room2_StudentTemplate {
     }
   }
 
-  // Sun: moves from high in the South-West (day) down toward the horizon and
-  // turns orange as the sunset amount rises.
+  // Sun: low in the North, in the same direction as Room 3's sun (175, -770,
+  // -2750 in Room 3 = -3910 in our room), with the same warm disc and halos,
+  // so both rooms share one evening sun. It sinks a little lower and turns
+  // more orange with the sunset amount ([L]).
   private void drawSun() {
-    float a = PI * (0.68f + 0.07f * this.sunsetAmount);
-    float e = radians(32.0f - 24.0f * this.sunsetAmount);
+    float a = (float) Math.atan2(-3910.0f, 175.0f);
+    float e = radians(20.0f - 8.0f * this.sunsetAmount);   // just above our snowy peaks
     float d = 2050.0f;
     noStroke();
     // Drawn right after the sky without writing depth, so the mountains and
@@ -1994,10 +2000,12 @@ class Room2_StudentTemplate {
     sphereDetail(10);   // set our own detail (another room may have changed it)
     pushMatrix();
     translate(d * (float) (Math.cos(e) * Math.cos(a)), 130.0f - d * (float) Math.sin(e), d * (float) (Math.cos(e) * Math.sin(a)));
-    fill(lerpColor(color(255, 250, 226), color(255, 172, 96), this.sunsetAmount));
-    sphere(60);
-    fill(lerpColor(color(255, 246, 210), color(255, 150, 90), this.sunsetAmount), 70);
-    sphere(105 + 40 * this.sunsetAmount);
+    fill(lerpColor(color(255, 224, 171), color(255, 172, 96), this.sunsetAmount));
+    sphere(80);
+    fill(lerpColor(color(255, 203, 151), color(255, 150, 90), this.sunsetAmount), 42);
+    sphere(105);
+    fill(247, 184, 131, 32);
+    sphere(132);
     popMatrix();
     hint(ENABLE_DEPTH_MASK);
   }
@@ -2147,26 +2155,26 @@ class Room2_StudentTemplate {
     }
   }
 
-  // ---- Meadow grass (art team reference: short, low-saturation, cosy) ------
-  // Dense, short, wide blades on a jittered 7-unit grid (about 24,000 tufts).
-  // The look comes from three rules:
+  // ---- Meadow grass (art team 2026-12-15: back to the fine 12-02 grass) ----
+  // Tufts of 3 long, thin blades on a jittered 10-unit grid (about 12,000
+  // tufts), with small wildflowers here and there. The colors follow 3 rules:
   //   1. Each blade's root color IS the ground color under it (groundPaint),
   //      so grass and ground melt together.
   //   2. Color comes from big soft patches (meadowColor + meadowLight), shared
   //      by neighbouring tufts, not from random per-tuft shading.
-  //   3. Blades only get a little lighter and warmer toward the tip.
+  //   3. Blades get lighter and warmer toward the tip.
   // Only tufts in the given wind band are added to this shape.
   private PShape buildGrassField(int band) {
     PShape s = createShape();
     s.beginShape(QUADS);
     s.noStroke();
-    // cy's stone is turned by cyTurn; work out its cos/sin once, not 24,453 times
+    // cy's stone is turned by cyTurn; work out its cos/sin once, not 12,000 times
     float turnCos = (float) Math.cos(this.cyTurn);
     float turnSin = (float) Math.sin(this.cyTurn);
-    for (int gx = 0; gx < 143; gx++) {
-      for (int gz = 0; gz < 171; gz++) {
-        float x = constrain(-497.0f + gx * 7.0f + (hash01(gx, gz) - 0.5f) * 6.0f, -498.0f, 498.0f);
-        float z = constrain(-597.0f + gz * 7.0f + (hash01(gz + 71, gx + 13) - 0.5f) * 6.0f, -598.0f, 598.0f);
+    for (int gx = 0; gx < 100; gx++) {
+      for (int gz = 0; gz < 120; gz++) {
+        float x = constrain(-495.0f + gx * 10.0f + (hash01(gx, gz) - 0.5f) * 9.0f, -498.0f, 498.0f);
+        float z = constrain(-595.0f + gz * 10.0f + (hash01(gz + 71, gx + 13) - 0.5f) * 9.0f, -598.0f, 598.0f);
         // Only this wind band's spots (cheap test first: 3 of 4 spots stop here)
         if (windBand(x, z) == band) {
           boolean onStone = onSteppingStone(x, z);
@@ -2224,21 +2232,24 @@ class Room2_StudentTemplate {
     return (1.0f - smooth01(560.0f, 820.0f, Math.abs(x))) * (1.0f - smooth01(600.0f, 880.0f, Math.abs(z)));
   }
 
-  // One tuft: 2-3 short, wide, blunt blades fanning out a little and combed
-  // toward the local wind direction.
+  // One tuft: 3 long thin blades leaning out in different directions,
+  // combed a little toward the local wind direction.
   private void addTuft(PShape s, float x, float z, int gx, int gz) {
     // How much this spot belongs to the wild edge band (0..1, smooth): near the
-    // room edge, but fading out toward the screens and the two gates.
+    // room edge, but fading out toward the walls and the two gates.
     float edge = Math.max(smooth01(425.0f, 465.0f, Math.abs(x)), smooth01(525.0f, 565.0f, Math.abs(z)));
     float tallness = edge * smooth01(40.0f, 140.0f, screenDistance(x, z)) * smooth01(110.0f, 170.0f, Math.abs(x));
-    float onPath = 1.0f - smooth01(20.0f, 40.0f, pathDistance(x, z));
+    // Short beside the stepping stones and in front of the walls (labels)
+    float onPath = 1.0f - smooth01(20.0f, 50.0f, pathDistance(x, z));
+    float nearWall = 1.0f - smooth01(20.0f, 90.0f, screenDistance(x, z));
+    float shortness = Math.max(onPath, nearWall);
     float growth = valueNoise(x / 45.0f + 17.0f, z / 45.0f + 17.0f, 98);
 
     int rootC = groundPaint(x, z);
     float light = meadowLight(x, z);
     float patch = valueNoise(x / 30.0f + 23.0f, z / 30.0f + 23.0f, 100);
-    int tipC = lerpColor(scaleColor(meadowColor(x, z), (1.0f + 0.06f * patch) * light), color(190, 180, 114),
-                         0.06f + 0.18f * meadowDry(x, z));
+    int tipC = lerpColor(scaleColor(meadowColor(x, z), (1.12f + 0.08f * patch) * light), color(204, 198, 128),
+                         0.12f + 0.25f * meadowDry(x, z));
     // Outside the room the grass takes on the color of the land it grows from
     float outside = Math.max(smooth01(500.0f, 700.0f, Math.abs(x)), smooth01(600.0f, 800.0f, Math.abs(z)));
     if (outside > 0.0f) {
@@ -2253,58 +2264,90 @@ class Room2_StudentTemplate {
     // Stand on the ground: the meadow mounds inside the room, the land outside
     float baseY = groundY(x, z) - 0.7f - meadowBump(x, z);
     float outerFade = outerGrassFade(x, z);
-    int blades = 2 + ((growth > 0.5f) ? 1 : 0);
-    float startAngle = TWO_PI * hash01(gx * 17 + 1, gz * 19 + 3);
+    float tallest = 0.0f;
 
-    for (int b = 0; b < blades; b++) {
+    for (int b = 0; b < 3; b++) {
       float h1 = hash01(gx * 13 + b, gz * 17 + 3);
       float h2 = hash01(gz * 11 + b * 5, gx * 19 + 7);
-      float shortHeight = (6.0f + 7.0f * h1) * (0.7f + 0.6f * growth) * (1.0f - 0.35f * onPath);
-      float height = lerp(shortHeight, 20.0f + 14.0f * h1, tallness) * (0.45f + 0.55f * outerFade);
-      float out = startAngle + TWO_PI * b / blades + (h2 - 0.5f) * 0.8f;
-      float lean = height * (0.3f + 0.3f * h1);
-      float leanX = (float) Math.cos(out) * lean * 0.6f + (float) Math.cos(combAngle) * lean * 0.5f;
-      float leanZ = (float) Math.sin(out) * lean * 0.6f + (float) Math.sin(combAngle) * lean * 0.5f;
-      float leanDir = (float) Math.atan2(leanZ, leanX);
-      float width = 3.0f + 1.6f * h2;
-      float bx = x + (float) Math.cos(out) * 1.2f;
-      float bz = z + (float) Math.sin(out) * 1.2f;
-      addBlade(s, bx, bz, baseY, height, width, leanDir + HALF_PI, leanX, leanZ, rootC, midC, tipC);
+      float h3 = hash01(gx * 23 + b * 9, gz * 29 + 11);
+      float normalHeight = (16.0f + 16.0f * h1) * (0.8f + 0.4f * growth);
+      float shortHeight = 6.0f + 8.0f * h1;
+      float height = lerp(normalHeight, shortHeight, shortness);
+      height = lerp(height, 42.0f + 30.0f * h1, tallness) * (0.45f + 0.55f * outerFade);
+      tallest = Math.max(tallest, height);
+      float out = TWO_PI * h2 + 0.8f;
+      float lean = height * (0.2f + 0.3f * h1);
+      float leanX = (float) Math.cos(out) * lean * 0.7f + (float) Math.cos(combAngle) * lean * 0.3f;
+      float leanZ = (float) Math.sin(out) * lean * 0.7f + (float) Math.sin(combAngle) * lean * 0.3f;
+      float width = 1.1f + 0.8f * h2;
+      float bx = x + (h1 - 0.5f) * 5.0f;
+      float bz = z + (h3 - 0.5f) * 5.0f;
+      addBlade(s, bx, bz, baseY, height, width, TWO_PI * h3, leanX, leanZ, rootC, midC, tipC);
+    }
+
+    // About 1 tuft in 20 carries a tiny white, yellow or pink wildflower
+    // (not in the tall edge grass, not outside the room)
+    float flowerPick = hash01(gx * 37 + 3, gz * 41 + 5);
+    if (flowerPick < 0.05f && tallness < 0.5f && outside < 0.01f) {
+      int petal;
+      float kind = hash01(gx * 43, gz * 47);
+      if (kind < 0.65f) {
+        petal = color(250, 248, 238);
+      } else if (kind < 0.95f) {
+        petal = color(246, 222, 112);
+      } else {
+        petal = color(238, 188, 206);
+      }
+      addFlower(s, x, baseY - tallest * 0.8f, z, 1.5f, petal);
     }
   }
 
-  // One blade: 2 segments bending more toward the top (lean grows with t * t),
-  // nearly equally wide, ending in a short blunt point (art team: no sharp tips).
-  // The blade's flat side faces the way it bends.
+  // Wildflower: two small crossed diamonds (visible from every direction).
+  private void addFlower(PShape s, float x, float y, float z, float r, int petal) {
+    s.fill(petal);
+    s.vertex(x, y - r, z);
+    s.vertex(x + r, y, z);
+    s.vertex(x, y + r, z);
+    s.vertex(x - r, y, z);
+    s.vertex(x, y - r, z);
+    s.vertex(x, y, z + r);
+    s.vertex(x, y + r, z);
+    s.vertex(x, y, z - r);
+  }
+
+  // One blade = a long thin strip of 4 segments that bends more toward the
+  // top (lean grows with t * t) and narrows toward the tip.
   private void addBlade(PShape s, float bx, float bz, float baseY, float height, float width, float faceAngle,
                         float leanX, float leanZ, int rootC, int midC, int tipC) {
     float px = (float) Math.cos(faceAngle) * width * 0.5f;
     float pz = (float) Math.sin(faceAngle) * width * 0.5f;
-    float midX = bx + leanX * 0.25f;
-    float midZ = bz + leanZ * 0.25f;
-    float midY = baseY - height * 0.55f;
-    float topX = bx + leanX;
-    float topZ = bz + leanZ;
-    float topY = baseY - height;
+    for (int k = 0; k < 4; k++) {
+      float t0 = k / 4.0f;
+      float t1 = (k + 1) / 4.0f;
+      float w0 = 1.0f - 0.75f * (float) Math.pow(t0, 1.5);
+      float w1 = 1.0f - 0.75f * (float) Math.pow(t1, 1.5);
+      float x0 = bx + leanX * t0 * t0;
+      float z0 = bz + leanZ * t0 * t0;
+      float x1 = bx + leanX * t1 * t1;
+      float z1 = bz + leanZ * t1 * t1;
+      float y0 = baseY - height * t0;
+      float y1 = baseY - height * t1;
+      s.fill(bladeColor(t0, rootC, midC, tipC));
+      s.vertex(x0 - px * w0, y0, z0 - pz * w0);
+      s.vertex(x0 + px * w0, y0, z0 + pz * w0);
+      s.fill(bladeColor(t1, rootC, midC, tipC));
+      s.vertex(x1 + px * w1, y1, z1 + pz * w1);
+      s.vertex(x1 - px * w1, y1, z1 - pz * w1);
+    }
+  }
 
-    s.fill(rootC);
-    s.vertex(bx - px, baseY, bz - pz);
-    s.vertex(bx + px, baseY, bz + pz);
-    s.fill(midC);
-    s.vertex(midX + px * 0.9f, midY, midZ + pz * 0.9f);
-    s.vertex(midX - px * 0.9f, midY, midZ - pz * 0.9f);
-
-    s.vertex(midX - px * 0.9f, midY, midZ - pz * 0.9f);
-    s.vertex(midX + px * 0.9f, midY, midZ + pz * 0.9f);
-    s.fill(tipC);
-    s.vertex(topX + px * 0.75f, topY, topZ + pz * 0.75f);
-    s.vertex(topX - px * 0.75f, topY, topZ - pz * 0.75f);
-
-    // Blunt tip: a low, wide point
-    s.vertex(topX - px * 0.75f, topY, topZ - pz * 0.75f);
-    s.vertex(topX + px * 0.75f, topY, topZ + pz * 0.75f);
-    s.vertex(topX + leanX * 0.12f, topY - height * 0.08f, topZ + leanZ * 0.12f);
-    s.vertex(topX + leanX * 0.12f, topY - height * 0.08f, topZ + leanZ * 0.12f);
+  // Smooth color along a blade: root -> middle -> light tip.
+  private int bladeColor(float t, int rootC, int midC, int tipC) {
+    if (t < 0.5f) {
+      return lerpColor(rootC, midC, t / 0.5f);
+    } else {
+      return lerpColor(midC, tipC, (t - 0.5f) / 0.5f);
+    }
   }
 
   // Wind: lean one band of grass sideways a little, more at the tips than at
@@ -2364,22 +2407,24 @@ class Room2_StudentTemplate {
   // ---- Time of day ----------------------------------------------------------
   // Pressing [L] cycles the GalleryLight presets (teacher code). We read the
   // current preset and slide the whole landscape toward its time of day:
-  // CUSTOM / NATURAL_DAYLIGHT = day, WARM_MUSEUM = golden hour,
+  // CUSTOM (our own light) / WARM_MUSEUM = evening, NATURAL_DAYLIGHT = brighter,
   // DRAMATIC_CHIAROSCURO = sunset, SOFT_CONSERVATION = late dusk.
   private void updateTimeOfDay() {
     String preset = "CUSTOM";
     if (this.roomLight != null) {
       preset = this.roomLight.getPresetStyle();
     }
+    // Our own light (CUSTOM) = Room 3's evening: a soft warm grade under the
+    // dusk sky
     float target;
     if ("DRAMATIC_CHIAROSCURO".equals(preset)) {
       target = 1.0f;
     } else if ("SOFT_CONSERVATION".equals(preset)) {
       target = 0.8f;
-    } else if ("WARM_MUSEUM".equals(preset)) {
-      target = 0.45f;
+    } else if ("NATURAL_DAYLIGHT".equals(preset)) {
+      target = 0.15f;
     } else {
-      target = 0.0f;
+      target = 0.4f;
     }
     // Ease toward the target a little every frame (a ~2 second fade)
     this.sunsetAmount = this.sunsetAmount + (target - this.sunsetAmount) * 0.03f;
@@ -2446,7 +2491,7 @@ class Room2_StudentTemplate {
 
     // Sun, far mountains and clouds only in our own room; the land always
     noLights();
-    if (south && myRoom) {
+    if (north && myRoom) {
       drawSun();
     }
     if (myRoom) {
@@ -2489,9 +2534,10 @@ class Room2_StudentTemplate {
   // sunset with sunsetAmount
   private void setShaderSun() {
     float t = this.sunsetAmount;
-    float sx = lerp(-0.46f, -0.70f, t);
-    float sy = lerp(-0.53f, -0.14f, t);
-    float sz = lerp(0.71f, 0.70f, t);
+    // toward the evening sun in the North (same direction as drawSun)
+    float sx = 0.04f;
+    float sy = lerp(-0.22f, -0.11f, t);
+    float sz = -0.97f;
     float sLen = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
     this.toonShader.set("uSun", sx / sLen, sy / sLen, sz / sLen);
     this.toonShader.set("uSunset", t);
@@ -3429,7 +3475,7 @@ class Room2_StudentTemplate {
         float lean = height * 0.35f;
         float leanX = (float) Math.cos(out) * lean;
         float leanZ = (float) Math.sin(out) * lean;
-        float width = 3.2f + 1.4f * hash01(i * 3 + b, 306);
+        float width = 1.2f + 0.8f * hash01(i * 3 + b, 306);
         addBlade(s, x + (float) Math.cos(out) * 1.5f, z + (float) Math.sin(out) * 1.5f, baseY, height, width,
                  (float) Math.atan2(leanZ, leanX) + HALF_PI, leanX, leanZ, rootC, midC, tipC);
       }

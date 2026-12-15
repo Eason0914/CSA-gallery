@@ -1,7 +1,7 @@
 // Team new Gallery() - comic / cel shading for Room 2 scenery (pixel part).
 // uMode 0 = keep the painted vertex colors (grass, ground, land)
 // uMode 1 = comic shading: hard light/shadow edge, small highlight, ink outline
-// uMode 2 = sky: daytime vertex colors blended into a sunset gradient
+// uMode 2 = sky: evening vertex colors blended into a sunset gradient
 // uSunset (0 = day, 1 = sunset) warms everything like golden hour.
 #ifdef GL_ES
 precision mediump float;
@@ -49,7 +49,9 @@ void main() {
     dusk = mix(dusk, vec3(0.42, 0.40, 0.72), smoothstep(0.3, 1.2, el));
     float glow = pow(max(dot(dir, uSun), 0.0), 8.0);
     dusk = min(dusk + glow * vec3(0.4, 0.25, 0.06), vec3(1.0));
-    col = mix(base, dusk, uSunset);
+    // The base colors are already the evening sky (as in Room 3); only a
+    // real sunset ([L]) turns it pink and violet
+    col = mix(base, dusk, smoothstep(0.45, 1.0, uSunset));
   }
 
   if (uMode == 1) {
