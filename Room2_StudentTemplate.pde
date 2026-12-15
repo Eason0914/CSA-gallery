@@ -46,12 +46,13 @@ class Room2_StudentTemplate {
                                                 // teacher North archway, |x| <= 115)
   private final float NW_WALL_LENGTH = 376.0f;
   // cy's intro labels (clear acrylic, to the right of each work)
-  private final float INTRO_W = 160.0f;         // wall label size (bilingual:
-  private final float INTRO_H = 150.0f;         // English left, Chinese right)
+  private final float INTRO_W = 160.0f;         // wall label width (bilingual: English
+                                                // left, Chinese right; height from the text)
   private final float STAND_X = -165.0f;        // slanted stand for cy's sculpture
   private final float STAND_Z = 220.0f;        // collision edge 185 > orbit 175
   private final float EAST_WALL_X = 479.0f;     // East wall: qxy's work
-  private final float EAST_WALL_LENGTH = 400.0f;
+  private final float EAST_WALL_Z = -80.0f;     // runs z = -360..+200 (longer to the
+  private final float EAST_WALL_LENGTH = 560.0f; // North for qxy's label)
 
   // Work numbers (used to look up each work's size and for [V] viewing)
   private final int VIEW_NONE = 0;
@@ -88,12 +89,16 @@ class Room2_StudentTemplate {
   private PImage introWorkII;
   private PImage introWorkIII;
   private PImage introSculpture;
+  private PImage introQxyPainting;
+  private PImage introQxyStatue;
   // The same introductions as large on-screen cards (bottom left), shown
   // by the main sketch when the visitor stands at one of cy's works
   private PImage cardWorkI;
   private PImage cardWorkII;
   private PImage cardWorkIII;
   private PImage cardSculpture;
+  private PImage cardQxyPainting;
+  private PImage cardQxyStatue;
 
   // 2 Individual Floor Statues placed at (x, z) coordinates
   private Statue westFloorStatue;   // cy's 3D work
@@ -404,24 +409,45 @@ class Room2_StudentTemplate {
         "The work presents a school of fish with a glass-like texture. Glass, as a man-made material, symbolizes humanity reshaping nature, reflecting a renewed appreciation and desire to unite with the natural world. The transparency and fragility of the glass represent humans becoming honest after contemplating nature's majesty and recognizing past mistakes, highlighting the need to cherish this fragile coexistence. Materializing the fish from the previous illustrations, it guides the audience to reconcile with nature through kindness and sincerity, achieving a cycle of coexistence.",
         "3D 数字雕塑。呈现玻璃般的通透质感，造型扁平而富有流线感。",
         "作品刻画了一群如玻璃般晶莹剔透的游鱼。玻璃作为一种人造材质，象征着人类对自然的重塑，亦折射出人类对自然世界重新燃起的珍视与相融之愿。玻璃的通透与脆弱，寓意着人类在仰望自然的宏伟、正视过往的失误后所回归的坦诚，凸显出这份脆弱的共生关系的珍贵。也与《合》与《蔓》画中的鱼群具象化，引导观者以善意与真诚与自然和解，最终达成生生不息的共生循环。");
+    // qxy's works (her bilingual documents, 2026-12-15): two paragraphs each,
+    // no headings
+    setIntro(QXY_PAINTING, regular, bold, chinese, "Rhodophaga insectivora", "\u300a\u7c89\u810a\u98df\u866b\u9f99\u300b", "2026",
+        "Rhodophaga insectivora is a fictional small dragon that feeds on insects. Through three stages of study - embryo, adult individual, and skeleton - the work presents its process from an initially curled life to the unfolding of its wings and the formation of a complete bodily structure. The pink markings are both its identifying feature and, like blood vessels, nerves, or physiological structures not yet fully determined, make it appear familiar yet impossible to truly locate.",
+        "The illustration adopts the format of a natural history plate, placing the fantastical creature within a rigorous system of observation and documentation. Yet these structures do not fully conform to the logic of real organisms. Human naming, measurement, and dissection can only ever describe part of life, never truly grasp the complexity and mystery of nature itself.",
+        "Rhodophaga insectivora是一种以昆虫为食的虚构小型飞龙。作品通过胚胎、成年个体与骨骼研究三个阶段，呈现它从最初的卷曲生命，到展开双翼、形成完整身体结构的过程。粉色纹路既是它的识别特征，也像血管、神经或尚未完全确定的生理结构，让它看起来既熟悉，又无法被真正寻找到。",
+        "画面采用自然史图鉴的方式，把幻想生物放进严谨的观察与记录系统中。但这些结构并不完全符合现实生物的分类逻辑。人类的命名、测量和解剖永远只能描述生命的一部分，无法真正理解自然本身的复杂与神秘。");
+    setIntro(QXY_STATUE, regular, bold, chinese, "Wrong Classification", "\u300a\u9519\u8bef\u7684\u5206\u7c7b\u300b", "2026",
+        "This work depicts the process by which humanity attempts to understand nature, only to fail again and again. The five specimens, preserved in formalin, simultaneously exhibit characteristics of animals, plants, minerals, organs, and machines, making it impossible to classify them within any known biological category. The text on the labels is blurred and jumbled, suggesting that human naming and classification cannot truly explain nature.",
+        "The glass cases, measuring instruments, anatomical diagrams, and cool white lighting form a seemingly rigorous research system. So-called \"research\" may simply be humanity's reduction of complex life and natural systems into specimens that can be observed, recorded, and controlled.",
+        "这件作品呈现了人类试图理解自然，却不断失败的过程。五个浸泡在福尔马林中的标本同时具有动物、植物、矿物、器官和机器的特征，无法被归入任何已知的生物类别。标签上的文字模糊、错乱，说明人类的命名和分类并不能真正解释自然。",
+        "玻璃柜、测量工具、解剖图和冷白灯光构成了一套看似严谨的研究系统。但标本仍在生长、变形，仿佛在提醒我们：自然并不服从人类建立的秩序。所谓“研究”，可能只是人类把复杂生命和自然系统简化成了可观察、可记录、可控制的标本。");
   }
 
   // One work's introduction: the clear wall plate (or the stand plate for the
   // sculpture) and the large on-screen card, both from the same texts
   private void setIntro(int work, PFont regular, PFont bold, PFont chinese, String title, String titleZh,
                         String date, String medium, String meaning, String mediumZh, String meaningZh) {
-    PImage card = makeIntroCard(regular, bold, chinese, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
+    // cy's texts have two headed parts; qxy's are two plain paragraphs
+    boolean byCy = (work != QXY_PAINTING && work != QXY_STATUE);
+    String artist = byCy ? "CAOYI" : "QIAN YIXI";
+    PImage card = makeIntroCard(regular, bold, chinese, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
     if (work == WORK_I) {
-      this.introWorkI = makeIntroLabel(regular, bold, chinese, 1280, 1200, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
+      this.introWorkI = makeIntroLabel(regular, bold, chinese, 1280, 1200, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
       this.cardWorkI = card;
     } else if (work == WORK_II) {
-      this.introWorkII = makeIntroLabel(regular, bold, chinese, 1280, 1200, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
+      this.introWorkII = makeIntroLabel(regular, bold, chinese, 1280, 1200, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
       this.cardWorkII = card;
     } else if (work == WORK_III) {
-      this.introWorkIII = makeIntroLabel(regular, bold, chinese, 1280, 1200, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
+      this.introWorkIII = makeIntroLabel(regular, bold, chinese, 1280, 1200, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
       this.cardWorkIII = card;
+    } else if (work == QXY_PAINTING) {
+      this.introQxyPainting = makeIntroLabel(regular, bold, chinese, 1280, 1200, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
+      this.cardQxyPainting = card;
+    } else if (work == QXY_STATUE) {
+      this.introQxyStatue = makeIntroLabel(regular, bold, chinese, 1200, 1120, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
+      this.cardQxyStatue = card;
     } else {
-      this.introSculpture = makeIntroLabel(regular, bold, chinese, 1200, 880, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
+      this.introSculpture = makeIntroLabel(regular, bold, chinese, 1200, 880, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
       this.cardSculpture = card;
     }
   }
@@ -429,7 +455,8 @@ class Room2_StudentTemplate {
   // The large card: dark panel with a gold edge (like the engine's own card),
   // title on top, English on the left and Chinese on the right. The text is
   // laid out first on a clear layer to find out how tall the card must be.
-  private PImage makeIntroCard(PFont regular, PFont bold, PFont chinese, String title, String titleZh,
+  private PImage makeIntroCard(PFont regular, PFont bold, PFont chinese, String artist, boolean headed,
+                               String title, String titleZh,
                                String date, String medium, String meaning, String mediumZh, String meaningZh) {
     int w = 900;
     float colW = 404.0f;
@@ -439,7 +466,7 @@ class Room2_StudentTemplate {
     t.textAlign(LEFT, TOP);
     t.fill(204, 168, 76);
     t.textFont(regular, 13);
-    t.text("CAO YI  \u00b7  " + date, 30, 18);
+    t.text(artist + "  \u00b7  " + date, 30, 18);
     t.fill(244, 236, 220);
     t.textFont(bold, 26);
     t.text(title, 30, 38);
@@ -450,27 +477,37 @@ class Room2_StudentTemplate {
     t.rect(30, 80, w - 60, 1);
     // English column
     float x = 30.0f;
-    t.fill(222, 194, 128);
-    t.textFont(bold, 14);
-    float y = drawWrapped(t, "Medium & Reference", x, 94, colW, 20.0f);
+    float y = 92.0f;
+    if (headed) {
+      t.fill(222, 194, 128);
+      t.textFont(bold, 14);
+      y = drawWrapped(t, "Medium & Reference", x, 94, colW, 20.0f);
+    }
     t.fill(232, 226, 214);
     t.textFont(regular, 14);
     y = drawWrapped(t, medium, x, y + 2, colW, 20.0f);
-    t.fill(222, 194, 128);
-    t.textFont(bold, 14);
-    y = drawWrapped(t, "Structure & Meaning", x, y + 10, colW, 20.0f);
+    if (headed) {
+      t.fill(222, 194, 128);
+      t.textFont(bold, 14);
+      y = drawWrapped(t, "Structure & Meaning", x, y + 10, colW, 20.0f);
+    }
     t.fill(232, 226, 214);
     t.textFont(regular, 14);
     float endEnglish = drawWrapped(t, meaning, x, y + 2, colW, 20.0f);
     // Chinese column
     x = w - 30.0f - colW;
-    t.fill(222, 194, 128);
     t.textFont(chinese, 14);
-    y = drawWrappedChars(t, "\u5a92\u4ecb\u4e0e\u53c2\u8003", x, 94, colW, 21.0f);
+    y = 92.0f;
+    if (headed) {
+      t.fill(222, 194, 128);
+      y = drawWrappedChars(t, "\u5a92\u4ecb\u4e0e\u53c2\u8003", x, 94, colW, 21.0f);
+    }
     t.fill(232, 226, 214);
     y = drawWrappedChars(t, mediumZh, x, y + 2, colW, 21.0f);
-    t.fill(222, 194, 128);
-    y = drawWrappedChars(t, "\u7ed3\u6784\u4e0e\u7acb\u610f", x, y + 9, colW, 21.0f);
+    if (headed) {
+      t.fill(222, 194, 128);
+      y = drawWrappedChars(t, "\u7ed3\u6784\u4e0e\u7acb\u610f", x, y + 9, colW, 21.0f);
+    }
     t.fill(232, 226, 214);
     float endChinese = drawWrappedChars(t, meaningZh, x, y + 2, colW, 21.0f);
     t.endDraw();
@@ -510,6 +547,8 @@ class Room2_StudentTemplate {
     if (st != null && (p == null || st.distanceToVisitor(visitorX, visitorZ) < p.distanceToVisitor(visitorX, visitorZ))) {
       if (st == this.westFloorStatue) {
         return this.cardSculpture;
+      } else if (st == this.eastFloorStatue) {
+        return this.cardQxyStatue;
       } else {
         return null;
       }
@@ -519,6 +558,8 @@ class Room2_StudentTemplate {
       return this.cardWorkII;
     } else if (p == this.northLeftPainting) {
       return this.cardWorkIII;
+    } else if (p == this.eastPainting) {
+      return this.cardQxyPainting;
     } else {
       return null;
     }
@@ -540,6 +581,7 @@ class Room2_StudentTemplate {
   // Chinese on the right, a thin line between them. Dark text on a
   // transparent background, so the white wall shows through the clear acrylic.
   private PImage makeIntroLabel(PFont regular, PFont bold, PFont chinese, int w, int h,
+                                String artist, boolean headed,
                                 String title, String titleZh, String date,
                                 String medium, String meaning, String mediumZh, String meaningZh) {
     PGraphics g = createGraphics(w, h);
@@ -556,13 +598,19 @@ class Room2_StudentTemplate {
     g.textFont(regular, 24);
     y = drawWrapped(g, date, x, y + 4.0f, colW, 32.0f);
     g.textFont(bold, 25);
-    y = drawWrapped(g, "CAOYI", x, y, colW, 32.0f);
-    g.textFont(bold, 23);
-    y = drawWrapped(g, "Medium & Reference:", x, y + 22.0f, colW, 31.0f);
+    y = drawWrapped(g, artist, x, y, colW, 32.0f);
+    y += 22.0f;
+    if (headed) {
+      g.textFont(bold, 23);
+      y = drawWrapped(g, "Medium & Reference:", x, y, colW, 31.0f);
+    }
     g.textFont(regular, 23);
     y = drawWrapped(g, medium, x, y, colW, 31.0f);
-    g.textFont(bold, 23);
-    y = drawWrapped(g, "Structure & Meaning:", x, y + 16.0f, colW, 31.0f);
+    y += 16.0f;
+    if (headed) {
+      g.textFont(bold, 23);
+      y = drawWrapped(g, "Structure & Meaning:", x, y, colW, 31.0f);
+    }
     g.textFont(regular, 23);
     float endEnglish = drawWrapped(g, meaning, x, y, colW, 31.0f);
     // the line between the columns
@@ -577,13 +625,19 @@ class Room2_StudentTemplate {
     y = drawWrappedChars(g, titleZh, x, y, colW, 52.0f);
     g.textFont(chinese, 24);
     y = drawWrappedChars(g, date, x, y + 4.0f, colW, 32.0f);
-    y = drawWrappedChars(g, "CAOYI", x, y, colW, 32.0f);
-    g.textFont(chinese, 24);
-    y = drawWrappedChars(g, "\u5a92\u4ecb\u4e0e\u53c2\u8003\uff1a", x, y + 22.0f, colW, 34.0f);
+    y = drawWrappedChars(g, artist, x, y, colW, 32.0f);
+    y += 22.0f;
+    if (headed) {
+      g.textFont(chinese, 24);
+      y = drawWrappedChars(g, "\u5a92\u4ecb\u4e0e\u53c2\u8003\uff1a", x, y, colW, 34.0f);
+    }
     g.textFont(chinese, 23);
     y = drawWrappedChars(g, mediumZh, x, y, colW, 34.0f);
-    g.textFont(chinese, 24);
-    y = drawWrappedChars(g, "\u7ed3\u6784\u4e0e\u7acb\u610f\uff1a", x, y + 16.0f, colW, 34.0f);
+    y += 16.0f;
+    if (headed) {
+      g.textFont(chinese, 24);
+      y = drawWrappedChars(g, "\u7ed3\u6784\u4e0e\u7acb\u610f\uff1a", x, y, colW, 34.0f);
+    }
     g.textFont(chinese, 23);
     float endChinese = drawWrappedChars(g, meaningZh, x, y, colW, 34.0f);
     g.endDraw();
@@ -768,7 +822,7 @@ class Room2_StudentTemplate {
     // the exit door; the East wall holds qxy's dragon illustration.
     drawWhiteWall(WEST_WALL_X, WEST_WALL_Z, WALL_THICKNESS, WEST_WALL_LENGTH);
     drawWhiteWall(NW_WALL_X, NW_WALL_Z, NW_WALL_LENGTH, WALL_THICKNESS);
-    drawWhiteWall(EAST_WALL_X, 0.0f, WALL_THICKNESS, EAST_WALL_LENGTH);
+    drawWhiteWall(EAST_WALL_X, EAST_WALL_Z, WALL_THICKNESS, EAST_WALL_LENGTH);
 
     // Display all 4 Paintings, each in the frame the art team asked for
     // (the engine's standard gold frame is replaced by these)
@@ -785,7 +839,9 @@ class Room2_StudentTemplate {
     drawWallIntro(engine, this.introWorkI, this.westSouthPainting, 207.0f, paintingY(WORK_I) + 20.0f);
     drawWallIntro(engine, this.introWorkII, this.westPainting, 285.0f, paintingY(WORK_II) + 20.0f);
     drawWallIntro(engine, this.introWorkIII, this.northLeftPainting, 186.0f, paintingY(WORK_III) + 20.0f);
-    drawIntroStand(engine, this.introSculpture);
+    drawWallIntro(engine, this.introQxyPainting, this.eastPainting, -262.0f, paintingY(QXY_PAINTING) + 20.0f);
+    drawIntroStand(engine, this.introSculpture, STAND_X);
+    drawIntroStand(engine, this.introQxyStatue, -STAND_X);   // mirror image, for qxy's cabinet
 
     // Display both 3D Floor Statues: cy's on its water stone (drawn by this
     // Room), qxy's cabinet on the engine's standard block pedestal
@@ -1046,7 +1102,7 @@ class Room2_StudentTemplate {
     boolean insideRoomOrDoor = (insideEastWestWalls && insideNorthSouthWalls) || inSouthDoorwayRecess
                              || inNorthDoorwayRecess || onMeadowEdge;
     boolean hitsWall = insideBox(nextX, nextZ, WEST_WALL_X, WEST_WALL_Z, WALL_THICKNESS, WEST_WALL_LENGTH)
-                    || insideBox(nextX, nextZ, EAST_WALL_X, 0.0f, WALL_THICKNESS, EAST_WALL_LENGTH);
+                    || insideBox(nextX, nextZ, EAST_WALL_X, EAST_WALL_Z, WALL_THICKNESS, EAST_WALL_LENGTH);
     boolean hitsRock = dist(nextX, nextZ, rockX(0), rockZ(0)) < 34.0f
                     || dist(nextX, nextZ, rockX(1), rockZ(1)) < 34.0f
                     || dist(nextX, nextZ, rockX(2), rockZ(2)) < 34.0f;
@@ -1054,7 +1110,8 @@ class Room2_StudentTemplate {
     // standing in them (the door swung onto them, or they arrived from
     // Room 3 right there) may walk out, so nobody can get stuck.
     boolean hitsDoor = blockedByDoor(nextX, nextZ) && !blockedByDoor(this.visitorLastX, this.visitorLastZ);
-    boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 120.0f, 40.0f);
+    boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 120.0f, 40.0f)
+                     || insideBox(nextX, nextZ, -STAND_X, STAND_Z, 120.0f, 40.0f);
     boolean hitsStatue = (this.westFloorStatue != null && this.westFloorStatue.collidesWithVisitor(nextX, nextZ))
                       || (this.eastFloorStatue != null && this.eastFloorStatue.collidesWithVisitor(nextX, nextZ));
 
@@ -1294,7 +1351,7 @@ class Room2_StudentTemplate {
   private float screenDistance(float x, float z) {
     // (uses the wall constants, so it follows the walls if they change again)
     float west = dist(0.0f, 0.0f, Math.max(0.0f, x + 466.0f), Math.max(0.0f, Math.abs(z - WEST_WALL_Z) - WEST_WALL_LENGTH * 0.5f));
-    float east = dist(0.0f, 0.0f, Math.max(0.0f, 466.0f - x), Math.max(0.0f, Math.abs(z) - EAST_WALL_LENGTH * 0.5f));
+    float east = dist(0.0f, 0.0f, Math.max(0.0f, 466.0f - x), Math.max(0.0f, Math.abs(z - EAST_WALL_Z) - EAST_WALL_LENGTH * 0.5f));
     float northWest = dist(0.0f, 0.0f, Math.max(0.0f, Math.abs(x - NW_WALL_X) - NW_WALL_LENGTH * 0.5f), Math.max(0.0f, z + 566.0f));
     return Math.min(west, Math.min(east, northWest));
   }
@@ -3304,16 +3361,18 @@ class Room2_StudentTemplate {
     translate(x, y, z);
     rotateY(turn);
     noStroke();
-    drawStandoffs(INTRO_W, INTRO_H, 0.0f);
+    // height from the image's shape (qxy's longer texts get a taller plate)
+    float h = INTRO_W * label.height / label.width;
+    drawStandoffs(INTRO_W, h, 0.0f);
     popMatrix();
 
-    engine.drawTexturedQuad(label, x + outX * 3.4f, y, z + outZ * 3.4f, INTRO_W, INTRO_H, turn);
+    engine.drawTexturedQuad(label, x + outX * 3.4f, y, z + outZ * 3.4f, INTRO_W, h, turn);
 
     pushMatrix();
     translate(x, y, z);
     rotateY(turn);
     noStroke();
-    drawAcrylicPlate(INTRO_W, INTRO_H, 4.0f);
+    drawAcrylicPlate(INTRO_W, h, 4.0f);
     popMatrix();
   }
 
@@ -3363,15 +3422,15 @@ class Room2_StudentTemplate {
   // cy's sculpture stands in the open, so its label is on a low slanted
   // stand South of it (facing visitors coming in), below eye level so it
   // does not hide the sculpture, and outside the [V] orbit (radius 175).
-  private void drawIntroStand(GalleryEngine engine, PImage label) {
+  private void drawIntroStand(GalleryEngine engine, PImage label, float standX) {
     if (label == null) {
       return;
     }
     float w = 150.0f;                   // bilingual: English left, Chinese right
-    float h = 110.0f;
+    float h = w * label.height / label.width;
     float topY = 58.0f;                 // centre of the slanted plate
     pushMatrix();
-    translate(STAND_X, 0.0f, STAND_Z);
+    translate(standX, 0.0f, STAND_Z);
     noStroke();
     fill(70, 72, 74);
     boxAt(0, 128.0f, 0, 120, 4, 36);    // base plate on the grass

@@ -232,7 +232,7 @@ boolean onMeadowEdge = Math.abs(nextX) >= 445.0f && Math.abs(nextX) < 640.0f
 
 boolean insideRoomOrDoor = (insideEastWestWalls && insideNorthSouthWalls) || inSouthDoorwayRecess || onMeadowEdge;
 boolean hitsWall = insideBox(nextX, nextZ, WEST_WALL_X, WEST_WALL_Z, WALL_THICKNESS, WEST_WALL_LENGTH)
-                || insideBox(nextX, nextZ, EAST_WALL_X, 0.0f, WALL_THICKNESS, EAST_WALL_LENGTH);
+                || insideBox(nextX, nextZ, EAST_WALL_X, EAST_WALL_Z, WALL_THICKNESS, EAST_WALL_LENGTH);
 boolean hitsRock = dist(nextX, nextZ, rockX(0), rockZ(0)) < 34.0f
                 || dist(nextX, nextZ, rockX(1), rockZ(1)) < 34.0f
                 || dist(nextX, nextZ, rockX(2), rockZ(2)) < 34.0f;

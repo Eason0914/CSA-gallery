@@ -812,3 +812,11 @@
 - **Agent**: Claude Code (Claude Opus 5.5).
 - **Accepted:** two-column bilingual acrylic labels for cy's works (wider labels, works II/III shifted), Chinese character wrap, large bilingual card bottom left for both rooms (Room 2 via getIntroCard in the main sketch; Room 3 via ExhibitInfo.getCard), Room 3 JSON texts from the PDF + Leporungula document.
 - **Open:** 02 English text, qxy Chinese texts, PDF p4 title.
+
+## Entry 52 — 2026-12-15 · Last bilingual texts
+
+> （附 Volanpisces / Rhodophaga / Wrong Classification 三个 docx）覆生复制下来忘改了，用那个Interwoven life，流日期是12/10
+
+- **Agent**: Claude Code (Claude Opus 5.5).
+- **Accepted:** qxy's two works get bilingual boards (East wall lengthened North; mirrored stand for the cabinet) and large cards; Room 3 02 bilingual. 01 and the 12/10 date were already in place.
+- **Flagged:** one sentence of the Wrong Classification Chinese text has no English counterpart.
