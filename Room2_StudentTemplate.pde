@@ -46,8 +46,8 @@ class Room2_StudentTemplate {
                                                 // teacher North archway, |x| <= 115)
   private final float NW_WALL_LENGTH = 376.0f;
   // cy's intro labels (clear acrylic, to the right of each work)
-  private final float INTRO_W = 96.0f;          // wall label size
-  private final float INTRO_H = 150.0f;
+  private final float INTRO_W = 160.0f;         // wall label size (bilingual:
+  private final float INTRO_H = 150.0f;         // English left, Chinese right)
   private final float STAND_X = -165.0f;        // slanted stand for cy's sculpture
   private final float STAND_Z = 220.0f;        // collision edge 185 > orbit 175
   private final float EAST_WALL_X = 479.0f;     // East wall: qxy's work
@@ -88,6 +88,12 @@ class Room2_StudentTemplate {
   private PImage introWorkII;
   private PImage introWorkIII;
   private PImage introSculpture;
+  // The same introductions as large on-screen cards (bottom left), shown
+  // by the main sketch when the visitor stands at one of cy's works
+  private PImage cardWorkI;
+  private PImage cardWorkII;
+  private PImage cardWorkIII;
+  private PImage cardSculpture;
 
   // 2 Individual Floor Statues placed at (x, z) coordinates
   private Statue westFloorStatue;   // cy's 3D work
@@ -208,7 +214,7 @@ class Room2_StudentTemplate {
       "2026, Digital illustration",
       "new_gallery/cy_work_2.jpg",
       "WEST",
-      -466.0f, paintingY(WORK_II), -139.0f,
+      -466.0f, paintingY(WORK_II), -129.0f,
       paintingWidth(WORK_II), paintingHeight(WORK_II),
       false,
       "FORM & CONTENT: After Constructivism. Blue-green tones and diagonal light build three layers: foreground trees, an explorer on the water, and overgrown abandoned factories behind.",
@@ -222,7 +228,7 @@ class Room2_StudentTemplate {
       "2026, Digital illustration",
       "new_gallery/cy_work_3.jpg",
       "NORTH",
-      -374.0f, paintingY(WORK_III), -566.0f,
+      -398.0f, paintingY(WORK_III), -566.0f,
       paintingWidth(WORK_III), paintingHeight(WORK_III),
       false,
       "FORM & CONTENT: After Naive Art, with flat simple forms and clear shadows: a top-down view of an underground pool ringed by fungi, ferns, moss and stones, with fish swimming below.",
@@ -370,54 +376,244 @@ class Room2_StudentTemplate {
         this.eastPainting.getArtist(), this.eastPainting.getYearAndMedium());
   }
 
-  // cy's introductions, word for word from her document (2026-12-12).
-  // Each one is drawn once into an image; display() only shows the images.
+  // cy's introductions, word for word from her bilingual document
+  // (2026-12-15: teacher asked for English and Chinese; English on the left,
+  // Chinese on the right of the same clear plate). Each one is drawn once
+  // into an image; display() only shows the images.
   private void createIntroLabels() {
-    PFont regular = createFont("SansSerif", 28, true);
-    PFont bold = new PFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 54), true);
-    this.introWorkI = makeIntroLabel(regular, bold, 768, 1200, "THE CUT", "2026/11/29",
+    PFont regular = createFont("SansSerif", 24, true);
+    PFont bold = new PFont(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 48), true);
+    PFont chinese = chineseFont();
+    setIntro(WORK_I, regular, bold, chinese, "THE CUT", "\u300a\u4f10\u300b", "2026/11/29",
         "Digital Illustration. Referring to Matisse's \"The Sorrows of the King\" and Fauvism, using high-saturation contrasting colors.",
-        "Cobalt blue and pale pink backgrounds contrast to highlight the trunk. The tree symbolizes nature, dominating the frame. Several spotlights expose the industrial logging tools hidden beneath the tree trunk, revealing industrial encroachment, which prompts reflection on excessive exploitation, guiding viewers to consider the balance between humans and nature.");
-    this.introWorkII = makeIntroLabel(regular, bold, 768, 1200, "THE OVERGROWN", "2026/12/3",
+        "Cobalt blue and pale pink backgrounds contrast to highlight the trunk. The tree symbolizes nature, dominating the frame. Several spotlights expose the industrial logging tools hidden beneath the tree trunk, revealing industrial encroachment, which prompts reflection on excessive exploitation, guiding viewers to consider the balance between humans and nature.",
+        "数字插画。借鉴亨利·马蒂斯（Matisse）的《国王的悲伤》与野兽派（Fauvism）风格，运用高饱和度的对比色彩。",
+        "钴蓝与淡粉的背景形成鲜明对比，凸显出画面主体的树干。大树象征自然，占据着画面的主导地位。数道聚光灯照亮了隐藏在树干下方的工业的伐木工具，揭示出工业文明的侵蚀与扩张，以此引发人们对过度开采的反思，引导观者重新审视人与自然之间的平衡。");
+    setIntro(WORK_II, regular, bold, chinese, "THE OVERGROWN", "\u300a\u8513\u300b", "2026/12/3",
         "Digital Illustration. Referring to Constructivism with a semi-realistic style and multi-layered spatial composition.",
-        "Using large areas of blue-green tones and diagonal light, the work creates three layers: foreground trees, midground water with an explorer, and background overgrown abandoned factories. Fading colors create a secluded realm. The explorer is awed by nature's majestic vitality. It shows nature is not passive, but uses its power accumulated over time to resist destruction and reclaim its place. The work aims to guide the audience to appreciate the qualities of nature from the perspective of the explorer, provoking the audience's awe and reflection on nature's power.");
-    this.introWorkIII = makeIntroLabel(regular, bold, 768, 1200, "THE COEXIST", "2026/12/7",
+        "Using large areas of blue-green tones and diagonal light, the work creates three layers: foreground trees, midground water with an explorer, and background overgrown abandoned factories. Fading colors create a secluded realm. The explorer is awed by nature's majestic vitality. It shows nature is not passive, but uses its power accumulated over time to resist destruction and reclaim its place. The work aims to guide the audience to appreciate the qualities of nature from the perspective of the explorer, provoking the audience's awe and reflection on nature's power.",
+        "数字插画。借鉴构成主义（Constructivism）理念，融合半写实画风与多层次的空间构图。",
+        "画面运用大面积的蓝绿色调与斜向光线，构建出三层空间：前景的林木、中景的水域与探索者，以及远景中蔓生着植物的废弃工厂。渐隐的色彩营造出一片静谧幽深的秘境感。画中的探索者正为自然界磅礴的生命力所震撼。作品意在表明自然并非被动承受，而是以岁月积淀的力量抵御破坏、重塑领地；旨在引导观者透过探索者的视角领略自然之大美，唤起人们对自然伟力的敬畏与沉思。");
+    setIntro(WORK_III, regular, bold, chinese, "THE COEXIST", "\u300a\u5408\u300b", "2026/12/7",
         "Digital Illustration. Referring to Naive Art with flattened and simplified forms, rendered with distinct shadow delineation.",
-        "A top-down view depicts an underground pool surrounded by fungi, ferns, moss, and stones, with fish swimming below, showcasing nature's vitality. The pool's edge resembles a human profile, symbolizing the balance between humans and nature. The vertical structure reflects nature's continuous cycle after human-induced changes. Nature magnanimously accepts humanity, prompting reflections on harmonious coexistence.");
-    this.introSculpture = makeIntroLabel(regular, bold, 1040, 920, "CURRENT OF COEXISTENCE", "2026/12/10",
+        "A top-down view depicts an underground pool surrounded by fungi, ferns, moss, and stones, with fish swimming below, showcasing nature's vitality. The pool's edge resembles a human profile, symbolizing the balance between humans and nature. The vertical structure reflects nature's continuous cycle after human-induced changes. Nature magnanimously accepts humanity, prompting reflections on harmonious coexistence.",
+        "数字插画。借鉴稚拙派艺术（Naive Art）风格，采用扁平化与简化的造型，辅以清晰的明暗轮廓刻画。",
+        "画面以俯瞰视角呈现了一方地下幽潭，四周环绕着菌类、蕨类、青苔与顽石，潭底鱼群游弋，展现自然的勃勃生机。水潭的边缘轮廓酷似一张人类侧脸，象征着人与自然的微妙平衡。纵向的视觉结构映照出在人类活动介入之后，自然依然生生不息的循环。自然以博大的胸怀接纳了人类，促使观者对人与自然的和谐共生展开深思。");
+    setIntro(CY_STATUE, regular, bold, chinese, "CURRENT OF COEXISTENCE", "\u300a\u6d41\u300b", "2026/12/10",
         "3D Digital Sculpture. Featuring glass-like textures with flattened and streamlined forms.",
-        "The work presents a school of fish with a glass-like texture. Glass, as a man-made material, symbolizes humanity reshaping nature, reflecting a renewed appreciation and desire to unite with the natural world. The transparency and fragility of the glass represent humans becoming honest after contemplating nature's majesty and recognizing past mistakes, highlighting the need to cherish this fragile coexistence. Materializing the fish from the previous illustrations, it guides the audience to reconcile with nature through kindness and sincerity, achieving a cycle of coexistence.");
+        "The work presents a school of fish with a glass-like texture. Glass, as a man-made material, symbolizes humanity reshaping nature, reflecting a renewed appreciation and desire to unite with the natural world. The transparency and fragility of the glass represent humans becoming honest after contemplating nature's majesty and recognizing past mistakes, highlighting the need to cherish this fragile coexistence. Materializing the fish from the previous illustrations, it guides the audience to reconcile with nature through kindness and sincerity, achieving a cycle of coexistence.",
+        "3D 数字雕塑。呈现玻璃般的通透质感，造型扁平而富有流线感。",
+        "作品刻画了一群如玻璃般晶莹剔透的游鱼。玻璃作为一种人造材质，象征着人类对自然的重塑，亦折射出人类对自然世界重新燃起的珍视与相融之愿。玻璃的通透与脆弱，寓意着人类在仰望自然的宏伟、正视过往的失误后所回归的坦诚，凸显出这份脆弱的共生关系的珍贵。也与《合》与《蔓》画中的鱼群具象化，引导观者以善意与真诚与自然和解，最终达成生生不息的共生循环。");
   }
 
-  // Lays out one label like a museum wall text: title, date, artist, then
-  // the two headed paragraphs. Dark text on a transparent background, so the
-  // white wall shows through the clear acrylic.
-  private PImage makeIntroLabel(PFont regular, PFont bold, int w, int h, String title, String date,
-                                String medium, String meaning) {
+  // One work's introduction: the clear wall plate (or the stand plate for the
+  // sculpture) and the large on-screen card, both from the same texts
+  private void setIntro(int work, PFont regular, PFont bold, PFont chinese, String title, String titleZh,
+                        String date, String medium, String meaning, String mediumZh, String meaningZh) {
+    PImage card = makeIntroCard(regular, bold, chinese, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
+    if (work == WORK_I) {
+      this.introWorkI = makeIntroLabel(regular, bold, chinese, 1280, 1200, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
+      this.cardWorkI = card;
+    } else if (work == WORK_II) {
+      this.introWorkII = makeIntroLabel(regular, bold, chinese, 1280, 1200, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
+      this.cardWorkII = card;
+    } else if (work == WORK_III) {
+      this.introWorkIII = makeIntroLabel(regular, bold, chinese, 1280, 1200, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
+      this.cardWorkIII = card;
+    } else {
+      this.introSculpture = makeIntroLabel(regular, bold, chinese, 1200, 880, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
+      this.cardSculpture = card;
+    }
+  }
+
+  // The large card: dark panel with a gold edge (like the engine's own card),
+  // title on top, English on the left and Chinese on the right. The text is
+  // laid out first on a clear layer to find out how tall the card must be.
+  private PImage makeIntroCard(PFont regular, PFont bold, PFont chinese, String title, String titleZh,
+                               String date, String medium, String meaning, String mediumZh, String meaningZh) {
+    int w = 900;
+    float colW = 404.0f;
+    PGraphics t = createGraphics(w, 760);
+    t.beginDraw();
+    t.clear();
+    t.textAlign(LEFT, TOP);
+    t.fill(204, 168, 76);
+    t.textFont(regular, 13);
+    t.text("CAO YI  \u00b7  " + date, 30, 18);
+    t.fill(244, 236, 220);
+    t.textFont(bold, 26);
+    t.text(title, 30, 38);
+    float titleW = t.textWidth(title);
+    t.textFont(chinese, 24);
+    t.text(titleZh, 30 + titleW + 16, 39);
+    t.fill(204, 168, 76, 160);
+    t.rect(30, 80, w - 60, 1);
+    // English column
+    float x = 30.0f;
+    t.fill(222, 194, 128);
+    t.textFont(bold, 14);
+    float y = drawWrapped(t, "Medium & Reference", x, 94, colW, 20.0f);
+    t.fill(232, 226, 214);
+    t.textFont(regular, 14);
+    y = drawWrapped(t, medium, x, y + 2, colW, 20.0f);
+    t.fill(222, 194, 128);
+    t.textFont(bold, 14);
+    y = drawWrapped(t, "Structure & Meaning", x, y + 10, colW, 20.0f);
+    t.fill(232, 226, 214);
+    t.textFont(regular, 14);
+    float endEnglish = drawWrapped(t, meaning, x, y + 2, colW, 20.0f);
+    // Chinese column
+    x = w - 30.0f - colW;
+    t.fill(222, 194, 128);
+    t.textFont(chinese, 14);
+    y = drawWrappedChars(t, "\u5a92\u4ecb\u4e0e\u53c2\u8003", x, 94, colW, 21.0f);
+    t.fill(232, 226, 214);
+    y = drawWrappedChars(t, mediumZh, x, y + 2, colW, 21.0f);
+    t.fill(222, 194, 128);
+    y = drawWrappedChars(t, "\u7ed3\u6784\u4e0e\u7acb\u610f", x, y + 9, colW, 21.0f);
+    t.fill(232, 226, 214);
+    float endChinese = drawWrappedChars(t, meaningZh, x, y + 2, colW, 21.0f);
+    t.endDraw();
+
+    int h = (int) Math.max(endEnglish, endChinese) + 38;
+    PGraphics g = createGraphics(w, h);
+    g.beginDraw();
+    g.clear();
+    g.noStroke();
+    g.fill(24, 22, 20, 236);
+    g.rect(0, 0, w, h, 10);
+    g.fill(204, 168, 76);
+    g.rect(0, 10, 4, h - 20);
+    g.stroke(204, 168, 76, 150);
+    g.noFill();
+    g.rect(0.5f, 0.5f, w - 1, h - 1, 10);
+    g.noStroke();
+    g.image(t, 0, 0);
+    g.stroke(204, 168, 76, 90);
+    g.line(w * 0.5f, 94, w * 0.5f, h - 40);
+    g.noStroke();
+    g.fill(170, 160, 140);
+    g.textFont(regular, 12);
+    g.textAlign(LEFT, TOP);
+    g.text("[V] view the work    [I] hide this card", 30, h - 26);
+    g.endDraw();
+    return g.get();
+  }
+
+  // The large intro card of the work the visitor stands at (the same choice
+  // as the engine's own card: the nearer of sculpture and painting), or null
+  // when that work has no bilingual card (then the engine's card shows).
+  // Only the main sketch calls this; the teacher's original main never does.
+  public PImage getIntroCard(float visitorX, float visitorZ) {
+    Statue st = getActiveStatue(visitorX, visitorZ);
+    Painting p = getActivePainting(visitorX, visitorZ);
+    if (st != null && (p == null || st.distanceToVisitor(visitorX, visitorZ) < p.distanceToVisitor(visitorX, visitorZ))) {
+      if (st == this.westFloorStatue) {
+        return this.cardSculpture;
+      } else {
+        return null;
+      }
+    } else if (p == this.westSouthPainting) {
+      return this.cardWorkI;
+    } else if (p == this.westPainting) {
+      return this.cardWorkII;
+    } else if (p == this.northLeftPainting) {
+      return this.cardWorkIII;
+    } else {
+      return null;
+    }
+  }
+
+  // A font with Chinese characters: the Noto Sans CJK file in data/ if the
+  // gallery has it, otherwise Java's "SansSerif" (which borrows Chinese
+  // characters from the computer's own fonts)
+  private PFont chineseFont() {
+    if (new File(dataPath("NotoSansCJK-SC-Gallery.otf")).exists()) {
+      return createFont("NotoSansCJK-SC-Gallery.otf", 24, true);
+    } else {
+      return createFont("SansSerif", 24, true);
+    }
+  }
+
+  // Lays out one label like a museum wall text, in two columns: English on
+  // the left (title, date, artist, the two headed paragraphs), the same in
+  // Chinese on the right, a thin line between them. Dark text on a
+  // transparent background, so the white wall shows through the clear acrylic.
+  private PImage makeIntroLabel(PFont regular, PFont bold, PFont chinese, int w, int h,
+                                String title, String titleZh, String date,
+                                String medium, String meaning, String mediumZh, String meaningZh) {
     PGraphics g = createGraphics(w, h);
     g.beginDraw();
     g.clear();
     g.fill(34, 34, 36);
     g.textAlign(LEFT, TOP);
-    float x = 56.0f;
-    float maxW = w - 112.0f;
-    float y = 56.0f;
-    g.textFont(bold, 54);
-    y = drawWrapped(g, title, x, y, maxW, 62.0f);
-    g.textFont(regular, 30);
-    y = drawWrapped(g, date, x, y + 6.0f, maxW, 38.0f);
-    g.textFont(bold, 30);
-    y = drawWrapped(g, "CAOYI", x, y, maxW, 38.0f);
-    g.textFont(bold, 27);
-    y = drawWrapped(g, "Medium & Reference:", x, y + 30.0f, maxW, 36.0f);
-    g.textFont(regular, 27);
-    y = drawWrapped(g, medium, x, y, maxW, 36.0f);
-    g.textFont(bold, 27);
-    y = drawWrapped(g, "Structure & Meaning:", x, y + 22.0f, maxW, 36.0f);
-    g.textFont(regular, 27);
-    drawWrapped(g, meaning, x, y, maxW, 36.0f);
+    float colW = w * 0.5f - 72.0f;
+    // English column
+    float x = 40.0f;
+    float y = 44.0f;
+    g.textFont(bold, 44);
+    y = drawWrapped(g, title, x, y, colW, 52.0f);
+    g.textFont(regular, 24);
+    y = drawWrapped(g, date, x, y + 4.0f, colW, 32.0f);
+    g.textFont(bold, 25);
+    y = drawWrapped(g, "CAOYI", x, y, colW, 32.0f);
+    g.textFont(bold, 23);
+    y = drawWrapped(g, "Medium & Reference:", x, y + 22.0f, colW, 31.0f);
+    g.textFont(regular, 23);
+    y = drawWrapped(g, medium, x, y, colW, 31.0f);
+    g.textFont(bold, 23);
+    y = drawWrapped(g, "Structure & Meaning:", x, y + 16.0f, colW, 31.0f);
+    g.textFont(regular, 23);
+    float endEnglish = drawWrapped(g, meaning, x, y, colW, 31.0f);
+    // the line between the columns
+    g.stroke(34, 34, 36, 90);
+    g.strokeWeight(2);
+    g.line(w * 0.5f, 44.0f, w * 0.5f, h - 44.0f);
+    g.noStroke();
+    // Chinese column
+    x = w * 0.5f + 32.0f;
+    y = 44.0f;
+    g.textFont(chinese, 44);
+    y = drawWrappedChars(g, titleZh, x, y, colW, 52.0f);
+    g.textFont(chinese, 24);
+    y = drawWrappedChars(g, date, x, y + 4.0f, colW, 32.0f);
+    y = drawWrappedChars(g, "CAOYI", x, y, colW, 32.0f);
+    g.textFont(chinese, 24);
+    y = drawWrappedChars(g, "\u5a92\u4ecb\u4e0e\u53c2\u8003\uff1a", x, y + 22.0f, colW, 34.0f);
+    g.textFont(chinese, 23);
+    y = drawWrappedChars(g, mediumZh, x, y, colW, 34.0f);
+    g.textFont(chinese, 24);
+    y = drawWrappedChars(g, "\u7ed3\u6784\u4e0e\u7acb\u610f\uff1a", x, y + 16.0f, colW, 34.0f);
+    g.textFont(chinese, 23);
+    float endChinese = drawWrappedChars(g, meaningZh, x, y, colW, 34.0f);
     g.endDraw();
+    if (Math.max(endEnglish, endChinese) > h - 20.0f) {
+      println("[Room 2] intro label for " + title + " is too long for its plate");
+    }
     return g.get();   // a plain image copy; the drawing surface can be freed
+  }
+
+  // Wrap for Chinese (no spaces between words): add one character at a time;
+  // when the line would get wider than maxW, print it and start a new one.
+  // A punctuation mark never starts a line (it stays at the end of the last).
+  private float drawWrappedChars(PGraphics g, String text, float x, float y, float maxW, float lineHeight) {
+    String line = "";
+    for (int i = 0; i < text.length(); i++) {
+      String ch = text.substring(i, i + 1);
+      boolean punctuation = "\uff0c\u3002\u3001\uff1b\uff1a\uff09\u300b\uff01\uff1f".indexOf(ch) >= 0;
+      if (line.length() > 0 && !punctuation && g.textWidth(line + ch) > maxW) {
+        g.text(line, x, y);
+        y += lineHeight;
+        line = ch;
+      } else {
+        line = line + ch;
+      }
+    }
+    if (line.length() > 0) {
+      g.text(line, x, y);
+      y += lineHeight;
+    }
+    return y;
   }
 
   // Word wrap (AP CSA Unit 2 String methods): take one word at a time with
@@ -586,9 +782,9 @@ class Room2_StudentTemplate {
                     paintingY(QXY_PAINTING), paintingWidth(QXY_PAINTING), paintingHeight(QXY_PAINTING));
 
     // cy's intro labels, to the right of each of her works (her request)
-    drawWallIntro(engine, this.introWorkI, this.westSouthPainting, 205.0f, paintingY(WORK_I) + 20.0f);
-    drawWallIntro(engine, this.introWorkII, this.westPainting, 271.0f, paintingY(WORK_II) + 20.0f);
-    drawWallIntro(engine, this.introWorkIII, this.northLeftPainting, 174.0f, paintingY(WORK_III) + 20.0f);
+    drawWallIntro(engine, this.introWorkI, this.westSouthPainting, 207.0f, paintingY(WORK_I) + 20.0f);
+    drawWallIntro(engine, this.introWorkII, this.westPainting, 285.0f, paintingY(WORK_II) + 20.0f);
+    drawWallIntro(engine, this.introWorkIII, this.northLeftPainting, 186.0f, paintingY(WORK_III) + 20.0f);
     drawIntroStand(engine, this.introSculpture);
 
     // Display both 3D Floor Statues: cy's on its water stone (drawn by this
@@ -858,7 +1054,7 @@ class Room2_StudentTemplate {
     // standing in them (the door swung onto them, or they arrived from
     // Room 3 right there) may walk out, so nobody can get stuck.
     boolean hitsDoor = blockedByDoor(nextX, nextZ) && !blockedByDoor(this.visitorLastX, this.visitorLastZ);
-    boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 90.0f, 40.0f);
+    boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 120.0f, 40.0f);
     boolean hitsStatue = (this.westFloorStatue != null && this.westFloorStatue.collidesWithVisitor(nextX, nextZ))
                       || (this.eastFloorStatue != null && this.eastFloorStatue.collidesWithVisitor(nextX, nextZ));
 
@@ -3171,18 +3367,18 @@ class Room2_StudentTemplate {
     if (label == null) {
       return;
     }
-    float w = 104.0f;
-    float h = 92.0f;
+    float w = 150.0f;                   // bilingual: English left, Chinese right
+    float h = 110.0f;
     float topY = 58.0f;                 // centre of the slanted plate
     pushMatrix();
     translate(STAND_X, 0.0f, STAND_Z);
     noStroke();
     fill(70, 72, 74);
-    boxAt(0, 128.0f, 0, 90, 4, 36);     // base plate on the grass
+    boxAt(0, 128.0f, 0, 120, 4, 36);    // base plate on the grass
     // the 2 legs stop just under the plate, so they never poke through it
     float legTop = topY + 10.0f;
-    boxAt(-38.0f, (legTop + 128.0f) * 0.5f, 0, 4, 128.0f - legTop, 4);
-    boxAt(38.0f, (legTop + 128.0f) * 0.5f, 0, 4, 128.0f - legTop, 4);
+    boxAt(-56.0f, (legTop + 128.0f) * 0.5f, 0, 4, 128.0f - legTop, 4);
+    boxAt(56.0f, (legTop + 128.0f) * 0.5f, 0, 4, 128.0f - legTop, 4);
     translate(0, topY, 0);
     rotateX(radians(58.0f));            // top edge leans away from the reader
     emissive(90, 88, 84);

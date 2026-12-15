@@ -803,3 +803,12 @@
 
 - **Accepted:** thin 12-02 grass in Room 2; Room 3's dusk sky colors, North sun and light in Room 2; Room 2's ground and grass in Room 3 (copied into DuskCourtyard, graded to match); garment life-size on the grass; both Room 3 sculptures still and facing South.
 - **Deferred:** bilingual boards + enlarged on-screen intro (waiting for the texts).
+
+## Entry 51 — 2026-12-15 · Bilingual intro boards + large intro card
+
+> 老师说要双语介绍，左边英文右边中文，加到板子上。靠近的作品的时候会有右下角这种作品的简介的放大版
+> 这里是双语介绍，亚克力板的就左边英文右边中文合在一块板上。还差啥？
+
+- **Agent**: Claude Code (Claude Opus 5.5).
+- **Accepted:** two-column bilingual acrylic labels for cy's works (wider labels, works II/III shifted), Chinese character wrap, large bilingual card bottom left for both rooms (Room 2 via getIntroCard in the main sketch; Room 3 via ExhibitInfo.getCard), Room 3 JSON texts from the PDF + Leporungula document.
+- **Open:** 02 English text, qxy Chinese texts, PDF p4 title.

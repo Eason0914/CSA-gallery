@@ -96,7 +96,7 @@ public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
   this.roomTitle = "...";
   this.roomLight = new GalleryLight("Courtyard Dusk", 112, 114, 118, ..., sunIntensity);   // 和 Room 3 一样的傍晚光
   this.westPainting = new Painting(engine, "THE OVERGROWN", ...
-      -466.0f, paintingY(WORK_II), -139.0f,
+      -466.0f, paintingY(WORK_II), -129.0f,
       paintingWidth(WORK_II), paintingHeight(WORK_II), ...);
   ...                            // 4 幅画、2 座雕塑都在构造器里 new
   createPlaques(engine);         // 画下面的铭牌
