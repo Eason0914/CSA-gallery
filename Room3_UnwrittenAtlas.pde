@@ -10,14 +10,6 @@ class Room3_UnwrittenAtlas {
   private final Statue eastFloorStatue;
   private final GalleryLight roomLight;
   private final DuskCourtyard courtyard;
-  // The texts of the 6 works (for the large on-screen intro cards)
-  private final ExhibitInfo northInfo;
-  private final ExhibitInfo eastInfo;
-  private final ExhibitInfo southInfo;
-  private final ExhibitInfo westInfo;
-  private final ExhibitInfo womanInfo;
-  private final ExhibitInfo garmentInfo;
-  private final GalleryEngine galleryEngine;
   // Which way each sculpture faces (radians, turned about the vertical axis).
   // Both face the visitors coming in from Room 2 in the South (art team
   // 2026-12-15: the woman's face looks the same way as the garment's front).
@@ -32,25 +24,18 @@ class Room3_UnwrittenAtlas {
 
     courtyard = new DuskCourtyard(engine);
 
-    galleryEngine = engine;
-    northInfo = new ExhibitInfo("01", "North Wall");
-    eastInfo = new ExhibitInfo("02", "East Wall");
-    southInfo = new ExhibitInfo("03", "South Wall");
-    westInfo = new ExhibitInfo("04", "West Wall");
-    womanInfo = new ExhibitInfo("05", "West Plinth");
-    garmentInfo = new ExhibitInfo("06", "Garment");
-    northLeftPainting = new Painting(engine, northInfo,
+    northLeftPainting = new Painting(engine, new ExhibitInfo("01", "North Wall"),
       "NORTH", -280, -30, -592, 192, 224, -1, false);
-    eastPainting = new Painting(engine, eastInfo,
+    eastPainting = new Painting(engine, new ExhibitInfo("02", "East Wall"),
       "EAST", 492, -30, 0, 415, 195, 1, false);
-    southRightPainting = new Painting(engine, southInfo,
+    southRightPainting = new Painting(engine, new ExhibitInfo("03", "South Wall"),
       "SOUTH", 258, -30, 592, 210, 216, -1, true);
-    westPainting = new Painting(engine, westInfo,
+    westPainting = new Painting(engine, new ExhibitInfo("04", "West Wall"),
       "WEST", -492, -30, 0, 415, 195, 1, false);
 
     // Still (rotating speed 0): each faces a fixed way, see drawSculpture
-    westFloorStatue = new Statue(engine, womanInfo, -165, 0, 0);
-    eastFloorStatue = new Statue(engine, garmentInfo, 165, 0, 0);
+    westFloorStatue = new Statue(engine, new ExhibitInfo("05", "West Plinth"), -165, 0, 0);
+    eastFloorStatue = new Statue(engine, new ExhibitInfo("06", "Garment"), 165, 0, 0);
   }
 
   public void drawSky(GalleryEngine engine) {
@@ -137,25 +122,6 @@ class Room3_UnwrittenAtlas {
       return eastFloorStatue;
     }
     return null;
-  }
-
-  // Large bilingual card for the work the HUD would show (the engine shows the
-  // nearer of sculpture and painting), or null if that work has no card yet
-  public PImage getIntroCard(Painting p, Statue st) {
-    ExhibitInfo info = null;
-    if (st != null && (p == null || st.distanceToVisitor(galleryEngine.camX, galleryEngine.camZ)
-                                    < p.distanceToVisitor(galleryEngine.camX, galleryEngine.camZ))) {
-      info = (st == westFloorStatue) ? womanInfo : garmentInfo;
-    } else if (p == northLeftPainting) {
-      info = northInfo;
-    } else if (p == eastPainting) {
-      info = eastInfo;
-    } else if (p == southRightPainting) {
-      info = southInfo;
-    } else if (p == westPainting) {
-      info = westInfo;
-    }
-    return info == null ? null : info.getCard(galleryEngine);
   }
 
   public boolean canMoveTo(float nextX, float nextZ) {

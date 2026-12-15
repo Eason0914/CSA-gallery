@@ -834,3 +834,9 @@
 - **Agents**: Antigravity agy wrote the read-only review (Room 2 90/100); Claude Code (Claude Opus 5.5) fixed and pushed.
 - **Accepted:** West painting yields to its card; 2-piece far hill grass; lighter water mesh; stands outside the [V] orbit with matching collision; work I label gap; large card hides at doorways and the engine bar returns after [I]; stale doc numbers.
 - **Rejected / explained:** 5.3 FPS came from several Processing windows at once (alone 51-53 FPS); smaller textures (look change); .mtl paths (teacher engine); Room 3 structure (other team).
+
+## Entry 55 — 2026-12-15 · Remove the large intro card
+
+> 不用靠近的作品的时候会有右下角这种作品的简介的放大版了，删了，看这个亚克力介绍够了
+
+- **Accepted:** large card code removed from both rooms, ExhibitInfo and the main sketch; acrylic labels kept.

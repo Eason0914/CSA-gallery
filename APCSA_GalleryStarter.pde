@@ -21,12 +21,6 @@ final float ROOM23_SPACING = 1160.0f;
 
 int currentRoomId = 2;
 
-// Large bilingual intro card (bottom left) of the work the visitor stands at,
-// from the room (null = none, then the engine's own card shows). [I] hides
-// it together with the engine's card.
-PImage introCard = null;
-boolean introCardShown = true;
-
 void settings() {
   size(1440, 900, P3D);
   smooth(4);
@@ -92,7 +86,6 @@ void draw() {
 
   Painting activePainting = null;
   Statue activeStatue = null;
-  introCard = null;
   Doorway activeDoorway = null;
   String activeRoomTitle = "";
   String activeCurators = "";
@@ -169,7 +162,6 @@ void draw() {
 
     activePainting = room2.getActivePainting(engine.camX, engine.camZ);
     activeStatue = room2.getActiveStatue(engine.camX, engine.camZ);
-    introCard = room2.getIntroCard(engine.camX, engine.camZ);
     activeRoomTitle = room2.getRoomTitle();
     activeCurators = room2.getCuratorNames();
     s1 = room2.getWestFloorStatue();
@@ -208,9 +200,6 @@ void draw() {
     if (activePainting != null && !facesExhibit(activePainting.getX(), activePainting.getZ())) {
       activePainting = null;
     }
-    if (activePainting != null || activeStatue != null) {
-      introCard = room3.getIntroCard(activePainting, activeStatue);
-    }
     activeRoomTitle = room3.getRoomTitle();
     activeCurators = room3.getCuratorNames();
     s1 = room3.getWestFloorStatue();
@@ -222,33 +211,11 @@ void draw() {
     }
   }
 
-  // At a doorway the engine's prompt sits where the large card would be:
-  // then the engine's own small card shows instead
-  if (activeDoorway != null) {
-    introCard = null;
-  }
-  // The large card replaces the engine's small one for that work. When [I]
-  // has hidden it, the engine's folded bar shows ("Press [I] ...").
-  if (introCard != null && introCardShown) {
-    activePainting = null;
-    activeStatue = null;
-  }
   engine.drawHUD(currentRoomId, activeRoomTitle, activeCurators, activePainting, activeStatue, activeDoorway, s1, s2, currentLight);
-  if (introCard != null && introCardShown) {
-    hint(DISABLE_DEPTH_TEST);
-    camera();
-    ortho();
-    noLights();
-    image(introCard, 22, height - 48 - introCard.height);
-    hint(ENABLE_DEPTH_TEST);
-  }
 }
 
 void keyPressed() {
   engine.handleKeyPressed(key, keyCode);
-  if (key == 'i' || key == 'I') {
-    introCardShown = !introCardShown;
-  }
 
   GalleryLight activeLight = (currentRoomId == 1) ? room1.getRoomLight()
                            : (currentRoomId == 2) ? room2.getRoomLight()

@@ -12,7 +12,6 @@ class ExhibitInfo {
   private final String titleZh;
   private final String descEn;
   private final String descZh;
-  private PImage card;
 
   ExhibitInfo(String slot, String fallbackTitle) {
     File file = new File(dataPath("unwritten_atlas/" + slot + ".json"));
@@ -103,105 +102,6 @@ class ExhibitInfo {
     }
     sign.endDraw();
     return sign.get();
-  }
-
-  // Large on-screen card (bottom left), same style as Room 2's: dark panel,
-  // gold edge, title on top, English left and Chinese right. Made once.
-  public PImage getCard(GalleryEngine engine) {
-    if (!isBilingual()) return null;
-    if (card != null) return card;
-    int w = 680;
-    boolean both = !descEn.isEmpty() && !descZh.isEmpty();
-    float colW = both ? 301 : 636;
-    PGraphics t = createGraphics(w, 700);
-    t.beginDraw();
-    t.clear();
-    t.textFont(engine.uiFont);
-    t.textAlign(LEFT, TOP);
-    t.fill(204, 168, 76);
-    t.textSize(11);
-    t.text(artist.isEmpty() ? medium : artist + "  \u00b7  " + medium, 22, 12);
-    t.fill(244, 236, 220);
-    t.textSize(19);
-    String head = titleEn.isEmpty() ? title : titleEn + "   \u300a" + titleZh + "\u300b";
-    t.text(head, 22, 27);
-    t.fill(204, 168, 76, 160);
-    t.noStroke();
-    t.rect(22, 56, w - 44, 1);
-    t.textSize(12);
-    float endEn = 66;
-    float endZh = 66;
-    if (!descEn.isEmpty()) {
-      t.fill(222, 194, 128);
-      t.text("Description", 22, 66);
-      t.fill(232, 226, 214);
-      t.textLeading(16);
-      endEn = 84 + textHeight(t, descEn, colW, 16);
-      t.text(descEn, 22, 84, colW, 560);
-    }
-    if (!descZh.isEmpty()) {
-      float x = both ? w - 22 - colW : 22;
-      t.fill(222, 194, 128);
-      t.text("\u7b80\u4ecb", x, 66);
-      t.fill(232, 226, 214);
-      t.textLeading(17);
-      endZh = 84 + textHeight(t, descZh, colW, 17);
-      t.text(descZh, x, 84, colW, 560);
-    }
-    t.endDraw();
-    int h = (int) max(endEn, endZh) + 28;
-    PGraphics g = createGraphics(w, h);
-    g.beginDraw();
-    g.clear();
-    g.noStroke();
-    g.fill(24, 22, 20, 218);
-    g.rect(0, 0, w, h, 10);
-    g.fill(204, 168, 76);
-    g.rect(0, 10, 4, h - 20);
-    g.noFill();
-    g.stroke(204, 168, 76, 150);
-    g.rect(0.5f, 0.5f, w - 1, h - 1, 10);
-    if (both) {
-      g.stroke(204, 168, 76, 90);
-      g.line(w * 0.5f, 66, w * 0.5f, h - 30);
-    }
-    g.noStroke();
-    g.image(t, 0, 0);
-    g.fill(170, 160, 140);
-    g.textFont(engine.uiFont);
-    g.textSize(10);
-    g.textAlign(LEFT, TOP);
-    g.text("[I] hide this card", 22, h - 20);
-    g.endDraw();
-    card = g.get();
-    return card;
-  }
-
-  // Height of a text wrapped to width w (one line = leading), measured the
-  // way Processing wraps a text box: by words, or by characters for Chinese
-  private float textHeight(PGraphics t, String text, float w, float leading) {
-    int lines = 0;
-    String[] paragraphs = split(text, '\n');
-    for (String para : paragraphs) {
-      String line = "";
-      lines++;
-      for (int i = 0; i < para.length(); i++) {
-        char c = para.charAt(i);
-        String next = line + c;
-        if (t.textWidth(next) > w) {
-          lines++;
-          if (c > 255) {
-            line = "" + c;
-          } else {
-            int cut = line.lastIndexOf(' ');
-            line = (cut >= 0 ? line.substring(cut + 1) : "") + c;
-          }
-        } else {
-          line = next;
-        }
-      }
-    }
-    return lines * leading;
   }
 
   // The original Chinese-only sign (works without bilingual text yet)

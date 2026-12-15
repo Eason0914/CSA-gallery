@@ -91,14 +91,6 @@ class Room2_StudentTemplate {
   private PImage introSculpture;
   private PImage introQxyPainting;
   private PImage introQxyStatue;
-  // The same introductions as large on-screen cards (bottom left), shown
-  // by the main sketch when the visitor stands at one of cy's works
-  private PImage cardWorkI;
-  private PImage cardWorkII;
-  private PImage cardWorkIII;
-  private PImage cardSculpture;
-  private PImage cardQxyPainting;
-  private PImage cardQxyStatue;
 
   // 2 Individual Floor Statues placed at (x, z) coordinates
   private Statue westFloorStatue;   // cy's 3D work
@@ -423,145 +415,25 @@ class Room2_StudentTemplate {
         "玻璃柜、测量工具、解剖图和冷白灯光构成了一套看似严谨的研究系统。但标本仍在生长、变形，仿佛在提醒我们：自然并不服从人类建立的秩序。所谓“研究”，可能只是人类把复杂生命和自然系统简化成了可观察、可记录、可控制的标本。");
   }
 
-  // One work's introduction: the clear wall plate (or the stand plate for the
-  // sculpture) and the large on-screen card, both from the same texts
+  // One work's introduction on its clear wall plate (or the stand plate for
+  // a sculpture)
   private void setIntro(int work, PFont regular, PFont bold, PFont chinese, String title, String titleZh,
                         String date, String medium, String meaning, String mediumZh, String meaningZh) {
     // cy's texts have two headed parts; qxy's are two plain paragraphs
     boolean byCy = (work != QXY_PAINTING && work != QXY_STATUE);
     String artist = byCy ? "CAOYI" : "QIAN YIXI";
-    PImage card = makeIntroCard(regular, bold, chinese, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
     if (work == WORK_I) {
       this.introWorkI = makeIntroLabel(regular, bold, chinese, 1280, 1200, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
-      this.cardWorkI = card;
     } else if (work == WORK_II) {
       this.introWorkII = makeIntroLabel(regular, bold, chinese, 1280, 1200, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
-      this.cardWorkII = card;
     } else if (work == WORK_III) {
       this.introWorkIII = makeIntroLabel(regular, bold, chinese, 1280, 1200, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
-      this.cardWorkIII = card;
     } else if (work == QXY_PAINTING) {
       this.introQxyPainting = makeIntroLabel(regular, bold, chinese, 1280, 1200, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
-      this.cardQxyPainting = card;
     } else if (work == QXY_STATUE) {
       this.introQxyStatue = makeIntroLabel(regular, bold, chinese, 1200, 1120, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
-      this.cardQxyStatue = card;
     } else {
       this.introSculpture = makeIntroLabel(regular, bold, chinese, 1200, 880, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
-      this.cardSculpture = card;
-    }
-  }
-
-  // The large card: dark panel with a gold edge (like the engine's own card),
-  // title on top, English on the left and Chinese on the right. The text is
-  // laid out first on a clear layer to find out how tall the card must be.
-  private PImage makeIntroCard(PFont regular, PFont bold, PFont chinese, String artist, boolean headed,
-                               String title, String titleZh,
-                               String date, String medium, String meaning, String mediumZh, String meaningZh) {
-    int w = 680;                       // 2026-12-15: smaller, it hid too much of the view
-    float colW = 301.0f;
-    PGraphics t = createGraphics(w, 760);
-    t.beginDraw();
-    t.clear();
-    t.textAlign(LEFT, TOP);
-    t.fill(204, 168, 76);
-    t.textFont(regular, 11);
-    t.text(artist + "  \u00b7  " + date, 22, 12);
-    t.fill(244, 236, 220);
-    t.textFont(bold, 19);
-    t.text(title, 22, 27);
-    float titleW = t.textWidth(title);
-    t.textFont(chinese, 18);
-    t.text(titleZh, 22 + titleW + 12, 28);
-    t.fill(204, 168, 76, 160);
-    t.rect(22, 56, w - 44, 1);
-    // English column
-    float x = 22.0f;
-    float y = 64.0f;
-    if (headed) {
-      t.fill(222, 194, 128);
-      t.textFont(bold, 12);
-      y = drawWrapped(t, "Medium & Reference", x, 66, colW, 16.0f);
-    }
-    t.fill(232, 226, 214);
-    t.textFont(regular, 12);
-    y = drawWrapped(t, medium, x, y + 1, colW, 16.0f);
-    if (headed) {
-      t.fill(222, 194, 128);
-      t.textFont(bold, 12);
-      y = drawWrapped(t, "Structure & Meaning", x, y + 6, colW, 16.0f);
-    }
-    t.fill(232, 226, 214);
-    t.textFont(regular, 12);
-    float endEnglish = drawWrapped(t, meaning, x, y + 1, colW, 16.0f);
-    // Chinese column
-    x = w - 22.0f - colW;
-    t.textFont(chinese, 12);
-    y = 64.0f;
-    if (headed) {
-      t.fill(222, 194, 128);
-      y = drawWrappedChars(t, "\u5a92\u4ecb\u4e0e\u53c2\u8003", x, 66, colW, 17.0f);
-    }
-    t.fill(232, 226, 214);
-    y = drawWrappedChars(t, mediumZh, x, y + 1, colW, 17.0f);
-    if (headed) {
-      t.fill(222, 194, 128);
-      y = drawWrappedChars(t, "\u7ed3\u6784\u4e0e\u7acb\u610f", x, y + 6, colW, 17.0f);
-    }
-    t.fill(232, 226, 214);
-    float endChinese = drawWrappedChars(t, meaningZh, x, y + 1, colW, 17.0f);
-    t.endDraw();
-
-    int h = (int) Math.max(endEnglish, endChinese) + 28;
-    PGraphics g = createGraphics(w, h);
-    g.beginDraw();
-    g.clear();
-    g.noStroke();
-    g.fill(24, 22, 20, 218);
-    g.rect(0, 0, w, h, 10);
-    g.fill(204, 168, 76);
-    g.rect(0, 10, 4, h - 20);
-    g.stroke(204, 168, 76, 150);
-    g.noFill();
-    g.rect(0.5f, 0.5f, w - 1, h - 1, 10);
-    g.noStroke();
-    g.image(t, 0, 0);
-    g.stroke(204, 168, 76, 90);
-    g.line(w * 0.5f, 66, w * 0.5f, h - 30);
-    g.noStroke();
-    g.fill(170, 160, 140);
-    g.textFont(regular, 10);
-    g.textAlign(LEFT, TOP);
-    g.text("[V] view the work    [I] hide this card", 22, h - 20);
-    g.endDraw();
-    return g.get();
-  }
-
-  // The large intro card of the work the visitor stands at (the same choice
-  // as the engine's own card: the nearer of sculpture and painting), or null
-  // when that work has no bilingual card (then the engine's card shows).
-  // Only the main sketch calls this; the teacher's original main never does.
-  public PImage getIntroCard(float visitorX, float visitorZ) {
-    Statue st = getActiveStatue(visitorX, visitorZ);
-    Painting p = getActivePainting(visitorX, visitorZ);
-    if (st != null && (p == null || st.distanceToVisitor(visitorX, visitorZ) < p.distanceToVisitor(visitorX, visitorZ))) {
-      if (st == this.westFloorStatue) {
-        return this.cardSculpture;
-      } else if (st == this.eastFloorStatue) {
-        return this.cardQxyStatue;
-      } else {
-        return null;
-      }
-    } else if (p == this.westSouthPainting) {
-      return this.cardWorkI;
-    } else if (p == this.westPainting) {
-      return this.cardWorkII;
-    } else if (p == this.northLeftPainting) {
-      return this.cardWorkIII;
-    } else if (p == this.eastPainting) {
-      return this.cardQxyPainting;
-    } else {
-      return null;
     }
   }
 
