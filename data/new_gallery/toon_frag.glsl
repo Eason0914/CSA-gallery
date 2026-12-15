@@ -1,14 +1,14 @@
-// Team new Gallery() - comic / cel shading for Room 2 scenery (pixel part).
-// uMode 0 = keep the painted vertex colors (grass, ground, land)
-// uMode 1 = comic shading: hard light/shadow edge, small highlight, ink outline
-// uMode 2 = sky: daytime vertex colors blended into a sunset gradient
-// uSunset (0 = day, 1 = sunset) warms everything like golden hour.
+// Team new Gallery() - unified twilight dusk shading for Room 2 scenery (pixel part).
+// uMode 0 = painted vertex colors (grass, ivy) with subtle dusk distance mist
+// uMode 1 = soft cel/dusk shading for meadow boulders (no orange tint)
+// uMode 2 = dusk sky dome (Unwritten Atlas twilight palette + optional [L] mood shift)
+// uSunset (0 = Courtyard Dusk default, 1 = deeper/warmer twilight via [L])
 #ifdef GL_ES
 precision mediump float;
 #endif
 
 uniform int uMode;
-uniform vec3 uSun;          // room-space direction TOWARD the sun (y points down)
+uniform vec3 uSun;          // room-space direction TOWARD the dusk sun (y points down)
 uniform float uUpWeight;    // 0 = shade by sun direction, 1 = shade by up/down
 uniform float uLitBias;     // lower = more of the surface counts as lit
 uniform vec3 uLightTint;
@@ -30,12 +30,12 @@ void main() {
   if (uMode == 1) {
     vec3 n = normalize(vNormal);
     float s = mix(dot(n, uSun), -n.y, uUpWeight);
-    float lit = smoothstep(uLitBias - 0.03, uLitBias + 0.03, s);
-    float highlight = smoothstep(0.62, 0.68, s);
+    float lit = smoothstep(uLitBias - 0.08, uLitBias + 0.08, s);
+    float highlight = smoothstep(0.65, 0.78, s);
     vec3 shadowC = base * uShadowTint;
     vec3 litC = min(base * uLightTint, vec3(1.0));
     col = mix(shadowC, litC, lit);
-    col = mix(col, min(litC * 1.12 + 0.04, vec3(1.0)), highlight * 0.7);
+    col = mix(col, min(litC * 1.08 + 0.03, vec3(1.0)), highlight * 0.45);
     if (uInkWidth > 0.0) {
       vec3 toEye = normalize(-vEyePos);
       float rim = 1.0 - abs(dot(normalize(vEyeNormal), toEye));
@@ -43,29 +43,27 @@ void main() {
       col = mix(col, base * uInk, ink);
     }
   } else if (uMode == 2) {
+    // Keep Unwritten Atlas twilight sky vertex colors; [L] gently deepens/warms dusk
     vec3 dir = normalize(vPos - vec3(0.0, 130.0, 0.0));
     float el = -dir.y;
-    vec3 dusk = mix(vec3(1.0, 0.72, 0.52), vec3(0.86, 0.62, 0.78), smoothstep(0.02, 0.3, el));
-    dusk = mix(dusk, vec3(0.42, 0.40, 0.72), smoothstep(0.3, 1.2, el));
-    float glow = pow(max(dot(dir, uSun), 0.0), 8.0);
-    dusk = min(dusk + glow * vec3(0.4, 0.25, 0.06), vec3(1.0));
-    col = mix(base, dusk, uSunset);
+    vec3 deeper = mix(vec3(0.92, 0.62, 0.46), vec3(0.32, 0.42, 0.56), smoothstep(0.0, 0.28, el));
+    deeper = mix(deeper, vec3(0.10, 0.18, 0.29), smoothstep(0.28, 1.0, el));
+    float glow = pow(max(dot(dir, uSun), 0.0), 10.0);
+    deeper = min(deeper + glow * vec3(0.18, 0.11, 0.05), vec3(1.0));
+    col = mix(base, deeper, uSunset * 0.65);
   }
 
   if (uMode == 1) {
-    // Rocks: only a little dimmer at sunset, they keep their gray
-    // (art team 2026-12-10: stones must not turn orange)
-    col = mix(col, col * vec3(0.84, 0.82, 0.84), uSunset);
+    // Rocks stay cool twilight slate-gray
+    col = mix(col, col * vec3(0.86, 0.85, 0.88), uSunset * 0.5);
   } else if (uMode != 2) {
-    // Grass and other painted (unlit) parts: dimmer, a little less colorful
-    // and only slightly warm, the same grade as the land in paint_frag.glsl,
-    // so at sunset the grass does not glow brighter than the ground it grows on
+    // Grass & ivy: subtle twilight mist on far slopes; [L] gently deepens mood
+    float far = smoothstep(700.0, 1850.0, length(vPos.xz));
+    vec3 mist = vec3(0.36, 0.42, 0.44);
+    col = mix(col, mist, far * 0.14);
     float lum = dot(col, vec3(0.30, 0.59, 0.11));
-    vec3 dusk = mix(col, vec3(lum), 0.3) * vec3(0.86, 0.72, 0.68) + vec3(0.02, 0.0, 0.03);
-    // far grass (on the hills) is painted pale by the haze: a bit darker
-    float far = smoothstep(550.0, 1400.0, length(vPos.xz));
-    dusk = dusk * mix(1.0, 0.9, far);
-    col = mix(col, dusk, uSunset);
+    vec3 deeper = mix(col, vec3(lum), 0.18) * vec3(0.84, 0.78, 0.78);
+    col = mix(col, deeper, uSunset * 0.45);
   }
   gl_FragColor = vec4(col, vColor.a);
 }

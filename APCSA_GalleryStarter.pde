@@ -80,6 +80,8 @@ void draw() {
     engine.begin3DScene(color(61, 77, 93));
     room3.drawSky(engine);
     engine.restoreRoomLighting();
+  } else if (currentRoomId == 2) {
+    engine.begin3DScene(color(61, 77, 93));
   } else {
     engine.begin3DScene();
   }

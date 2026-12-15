@@ -102,7 +102,7 @@ class Statue {
     exhibitPlacard = info.makePlacard(engine, status);
     plaqueImage = null;
     placardX = x + (x < 0 ? -96 : 96);
-    placardZ = z - 124;
+    placardZ = z + 150;
   }
 
   private boolean isProceduralStyle() {
@@ -159,30 +159,68 @@ class Statue {
   private void displayExhibit(GalleryEngine engine) {
     pushStyle();
     noStroke();
-    fill(57, 65, 53);
+
+    // Low slanted clear-acrylic label stand matching Room 2's drawIntroStand
+    float w = 96.0f;
+    float h = 104.0f;
+    float topY = 58.0f;
     pushMatrix();
-    translate(placardX, 126, placardZ);
-    box(42, 8, 32);
-    translate(0, -31, 0);
-    box(8, 56, 8);
-    translate(0, -72, 0);
-    box(96, 96, 5);
+    translate(placardX, 0.0f, placardZ);
+    fill(68, 70, 74);
+    pushMatrix(); translate(0, 128.0f, 0); box(86, 4, 34); popMatrix();
+    float legTop = topY + 10.0f;
+    pushMatrix(); translate(-34.0f, (legTop + 128.0f) * 0.5f, 0); box(4, 128.0f - legTop, 4); popMatrix();
+    pushMatrix(); translate(34.0f, (legTop + 128.0f) * 0.5f, 0); box(4, 128.0f - legTop, 4); popMatrix();
+
+    translate(0, topY, 0);
+    rotateX(radians(58.0f));
+    emissive(36, 34, 36);
+    fill(228, 224, 218);
+    pushMatrix(); translate(0, 0, -2.0f); box(w + 6.0f, h + 6.0f, 3.0f); popMatrix();
+    emissive(0, 0, 0);
+
+    // 4 metal standoffs
+    fill(192, 196, 200);
+    for (int corner = 0; corner < 4; corner++) {
+      float cx = (corner % 2 == 0) ? -(w * 0.5f - 5.0f) : (w * 0.5f - 5.0f);
+      float cy = (corner < 2) ? -(h * 0.5f - 5.0f) : (h * 0.5f - 5.0f);
+      pushMatrix(); translate(cx, cy, 1.5f); box(2.4f, 2.4f, 4.0f); popMatrix();
+    }
+
+    engine.drawTexturedQuad(exhibitPlacard, 0, 0, 2.2f, w, h, 0.0f);
+
+    // Clear acrylic front plate + pale edges + screw caps
+    noStroke();
+    emissive(50, 52, 54);
+    fill(236, 242, 242, 14);
+    pushMatrix(); translate(0, 0, 2.8f); box(w, h, 1.0f); popMatrix();
+    fill(204, 220, 222, 150);
+    pushMatrix(); translate(0, -h * 0.5f, 2.8f); box(w, 0.8f, 1.2f); popMatrix();
+    pushMatrix(); translate(0, h * 0.5f, 2.8f); box(w, 0.8f, 1.2f); popMatrix();
+    pushMatrix(); translate(-w * 0.5f, 0, 2.8f); box(0.8f, h, 1.2f); popMatrix();
+    pushMatrix(); translate(w * 0.5f, 0, 2.8f); box(0.8f, h, 1.2f); popMatrix();
+    fill(170, 174, 178);
+    for (int corner = 0; corner < 4; corner++) {
+      float cx = (corner % 2 == 0) ? -(w * 0.5f - 5.0f) : (w * 0.5f - 5.0f);
+      float cy = (corner < 2) ? -(h * 0.5f - 5.0f) : (h * 0.5f - 5.0f);
+      pushMatrix(); translate(cx, cy, 3.6f); box(3.2f, 3.2f, 0.8f); popMatrix();
+    }
+    emissive(0, 0, 0);
     popMatrix();
-    engine.drawTexturedQuad(exhibitPlacard, placardX, 23, placardZ + 3.2f, 92, 92, 0);
-    engine.drawTexturedQuad(exhibitPlacard, placardX, 23, placardZ - 3.2f, 92, 92, PI);
+    engine.restoreRoomLighting();
 
     if (objModel == null && floorPreview != null && !isProceduralStyle()) {
       float scale = min(130.0f / floorPreview.width, 110.0f / floorPreview.height);
-      float w = floorPreview.width * scale;
-      float h = floorPreview.height * scale;
-      float y = 43 - (h + 8) / 2;
+      float pw = floorPreview.width * scale;
+      float ph = floorPreview.height * scale;
+      float py = 43 - (ph + 8) / 2;
       pushMatrix();
-      translate(x, y, z);
-      fill(62, 75, 58);
-      box(w + 8, h + 8, 7);
+      translate(x, py, z);
+      fill(116, 120, 118);
+      box(pw + 8, ph + 8, 7);
       popMatrix();
-      engine.drawTexturedQuad(floorPreview, x, y, z + 4, w, h, 0);
-      engine.drawTexturedQuad(floorPreview, x, y, z - 4, w, h, PI);
+      engine.drawTexturedQuad(floorPreview, x, py, z + 4, pw, ph, 0);
+      engine.drawTexturedQuad(floorPreview, x, py, z - 4, pw, ph, PI);
     }
     popStyle();
   }

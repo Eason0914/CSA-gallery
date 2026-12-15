@@ -19,13 +19,13 @@ class Room3_UnwrittenAtlas {
     courtyard = new DuskCourtyard(engine);
 
     northLeftPainting = new Painting(engine, new ExhibitInfo("01", "North Wall"),
-      "NORTH", -280, -30, -592, 192, 224, -1, false);
+      "NORTH", -280, -30, -592, 192, 224, -1, "ACRYLIC");
     eastPainting = new Painting(engine, new ExhibitInfo("02", "East Wall"),
-      "EAST", 492, -30, 0, 415, 195, 1, false);
+      "EAST", 492, -30, 0, 415, 195, 1, "MUSEUM");
     southRightPainting = new Painting(engine, new ExhibitInfo("03", "South Wall"),
-      "SOUTH", 258, -30, 592, 210, 216, -1, true);
+      "SOUTH", 258, -30, 582, 210, 216, -1, "BRANCH");
     westPainting = new Painting(engine, new ExhibitInfo("04", "West Wall"),
-      "WEST", -492, -30, 0, 415, 195, 1, false);
+      "WEST", -492, -30, 0, 415, 195, 1, "MUSEUM");
 
     westFloorStatue = new Statue(engine, new ExhibitInfo("05", "West Plinth"), -165, 0, 12);
     eastFloorStatue = new Statue(engine, new ExhibitInfo("06", "Garment"), 165, 0, 9);

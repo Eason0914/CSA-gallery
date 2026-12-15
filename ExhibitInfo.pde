@@ -47,32 +47,38 @@ class ExhibitInfo {
   public String getContext() { return context; }
 
   public PImage makePlacard(GalleryEngine engine, String status) {
-    PGraphics sign = createGraphics(600, 600);
+    PGraphics sign = createGraphics(600, 680);
     sign.beginDraw();
-    sign.background(242, 237, 219);
+    // Transparent background so the white gallery wall (or white stand backing)
+    // shows through the clear acrylic plate, matching Room 2's acrylic labels.
+    sign.clear();
     sign.noStroke();
-    sign.fill(31, 55, 43);
-    sign.rect(0, 0, 600, 12);
+    sign.fill(78, 92, 82, 180);
+    sign.rect(28, 22, 544, 4);
     sign.textFont(engine.uiFont);
     sign.textAlign(LEFT, TOP);
+    sign.fill(74, 84, 78);
     sign.textSize(20);
     sign.textLeading(26);
-    sign.text(status, 29, 28, 542, 29);
-    sign.textSize(31);
-    sign.textLeading(37);
-    sign.text(title, 29, 62, 542, 82);
+    sign.text(status, 28, 38, 544, 30);
+    sign.fill(28, 30, 34);
+    sign.textSize(32);
+    sign.textLeading(38);
+    sign.text(title, 28, 72, 544, 84);
+    sign.fill(66, 70, 72);
     sign.textSize(19);
-    sign.textLeading(24);
+    sign.textLeading(25);
     String credit = artist.isEmpty() ? medium : artist + "  /  " + medium;
-    sign.text(credit, 29, 149, 542, 48);
-    sign.rect(29, 211, 542, 2);
-    sign.fill(43, 46, 36);
+    sign.text(credit, 28, 162, 544, 46);
+    sign.fill(88, 98, 90, 140);
+    sign.rect(28, 218, 544, 2);
+    sign.fill(34, 36, 38);
 
     String body = getForm();
     if (!getContext().isEmpty()) body += "\n\n" + getContext();
     sign.textSize(21);
-    sign.textLeading(29);
-    sign.text(body, 29, 232, 542, 344);
+    sign.textLeading(30);
+    sign.text(body, 28, 236, 544, 418);
     sign.endDraw();
     return sign.get();
   }

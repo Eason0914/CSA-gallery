@@ -106,8 +106,6 @@ class Room2_StudentTemplate {
   private PShape hillGrassSouth;
   private PShape farRangeNorth;
   private PShape farRangeSouth;
-  private PShape cloudsNorth;
-  private PShape cloudsSouth;
   private PShape meadowGround;
   private PShape meadowProps;
   private PShape grassBand0;
@@ -159,10 +157,10 @@ class Room2_StudentTemplate {
   // === STUDENT TODO 2 (AP CSA Unit 3: Constructor & Overloading) ===
   // Overloaded 1-parameter constructor (required by teacher integration) chains via this(...)
   public Room2_StudentTemplate(GalleryEngine engine) {
-    this(engine, 0.95f);
+    this(engine, 1.15f);
   }
 
-  // Full 2-parameter constructor: custom sunlight intensity (0.20f to 1.40f)
+  // Full 2-parameter constructor: custom dusk light intensity (0.20f to 1.40f)
   public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
     // Kept short so the teacher's HUD boxes never cut it off (measured with
     // the engine's font): the Room 1 doorway prompt fits a title of about 26
@@ -170,13 +168,14 @@ class Room2_StudentTemplate {
     this.roomTitle = "nature";
     this.curatorNames = "Curated by: Cao Yi, Qian Yixi, Wang Yixuan, Yan Zexuan";
 
-    // Overloaded 11-argument custom RGB GalleryLight: warm sunny daylight.
-    // The "sun" sits high at y = -1500 so the engine's light-fixture box is
-    // hidden far above the meadow (visitors can only look up about 56 degrees).
+    // Overloaded 11-argument custom RGB GalleryLight matching Room 3's
+    // "Courtyard Dusk" atmosphere (NATURAL_DAYLIGHT 112/114/118 & 118/118/116).
+    // Kept high at y = -1500 so the engine's ceiling fixture never floats in
+    // the open dusk sky (even if compiled with the unmodified teacher engine).
     this.roomLight = new GalleryLight(
-      "Sunny Meadow Daylight",
-      166, 168, 160,
-      196, 186, 156,
+      "Courtyard Dusk",
+      112, 114, 118,
+      118, 118, 116,
       0.0f, -1500.0f, 0.0f,
       sunIntensity
     );
@@ -302,7 +301,7 @@ class Room2_StudentTemplate {
     buildDoorDecor();
   }
 
-  // Sky, distant land, hill grass, far mountains and clouds (each in a North
+  // Sky, distant land, hill grass, and far dusk ridges (each in a North
   // and a South half, see wantNorthHalf / wantSouthHalf)
   private void buildScenery() {
     this.skyNorth = buildSkyDome(-1);
@@ -315,9 +314,6 @@ class Room2_StudentTemplate {
     PImage farRange = paintMountainRange();
     this.farRangeNorth = buildRangeBand(-1, farRange, 2150.0f, -1350.0f, 400.0f);
     this.farRangeSouth = buildRangeBand(1, farRange, 2150.0f, -1350.0f, 400.0f);
-    PImage cloudAtlas = buildCloudAtlas();
-    this.cloudsNorth = buildCloudCards(-1, cloudAtlas);
-    this.cloudsSouth = buildCloudCards(1, cloudAtlas);
   }
 
   // Comic shader: only used if all four files are really there (otherwise the
@@ -672,9 +668,9 @@ class Room2_StudentTemplate {
     fill(170, 166, 156);
     boxAt(0, 128.0f, DOOR_Z, 150, 4, 22);
 
-    // White frame: two posts and a head piece (self-glow like the walls)
-    emissive(104, 102, 98);
-    fill(236, 234, 226);
+    // White frame: two posts and a head piece (soft twilight self-glow like the walls)
+    emissive(72, 70, 74);
+    fill(226, 222, 216);
     for (int side = -1; side <= 1; side += 2) {
       boxAt(side * 62.0f, 8.0f, DOOR_Z, 12, 244, 12);
     }
@@ -685,14 +681,14 @@ class Room2_StudentTemplate {
   // by `swing` radians around the hinge line
   private void drawDoorLeaf(float swing) {
     // Everything on the leaf turns around the hinge line (x = 56, at the door)
-    emissive(104, 102, 98);
+    emissive(72, 70, 74);
     pushMatrix();
     translate(56.0f, 0, DOOR_Z);
     rotateY(swing);   // positive = the free edge moves South
     translate(-56.0f, 0, -DOOR_Z);
 
     // Door leaf
-    fill(238, 236, 228);
+    fill(228, 224, 218);
     boxAt(0, 14.0f, DOOR_Z, 112, 232, 4);
 
     // Six raised panels on each face (2 columns x 3 rows): a slightly darker
@@ -1101,19 +1097,16 @@ class Room2_StudentTemplate {
     return Math.min(west, Math.min(east, northWest));
   }
 
-  // ---- One shared meadow color field -----------------------------------------
+  // ---- One shared twilight meadow color field -------------------------------
   // Ground, grass and the nearby land all take their color from here, so every
-  // grass tuft grows out of ground of the same hue (no visible two-layer look).
-  // Big soft patches of muted, painted greens (art team reference photos):
-  // deep olive, olive green, sunny yellow-olive, dry straw. Kept low in
-  // saturation so the meadow reads as painted grass, not bright lawn green.
+  // grass tuft grows out of ground of the same hue under the Courtyard Dusk sky.
   private int meadowColor(float x, float z) {
-    // Wide, gentle blends (soft transitions between the color patches)
+    // Wide, gentle blends in muted dusk sage / olive / warm straw tones
     float big = valueNoise(x / 220.0f + 3.0f, z / 220.0f + 3.0f, 91);
     float sunny = valueNoise(x / 120.0f + 5.0f, z / 120.0f + 5.0f, 92);
-    int c = lerpColor(color(84, 108, 44), color(112, 134, 54), big);
-    c = lerpColor(c, color(146, 150, 74), smooth01(0.3f, 1.0f, sunny) * 0.5f);
-    return lerpColor(c, color(160, 150, 92), meadowDry(x, z) * 0.45f);
+    int c = lerpColor(color(56, 76, 52), color(78, 96, 58), big);
+    c = lerpColor(c, color(114, 116, 74), smooth01(0.3f, 1.0f, sunny) * 0.45f);
+    return lerpColor(c, color(134, 118, 86), meadowDry(x, z) * 0.4f);
   }
 
   // 0..1: how dry / straw-colored the meadow is around (x, z).
@@ -1141,20 +1134,6 @@ class Room2_StudentTemplate {
     float pedestalFlat = smooth01(55.0f, 90.0f, Math.min(dist(x, z, -STATUE_X, 0.0f), dist(x, z, STATUE_X, 0.0f)));
     float screenFlat = smooth01(10.0f, 70.0f, screenDistance(x, z));
     return 9.0f * mound * edgeFade * pathFlat * pedestalFlat * screenFlat;
-  }
-
-  // True when a compass angle points at one of the snowy peaks, so big clouds
-  // can stay out of the way and the peaks rise clear into the blue sky.
-  private boolean nearSnowPeak(float angle) {
-    return snowPeak(angle, -1.85f) > 0.0f || snowPeak(angle, -1.2f) > 0.0f
-        || snowPeak(angle, 0.35f) > 0.0f || snowPeak(angle, 2.6f) > 0.0f;
-  }
-
-  // One pointed snowy peak centred on a compass angle (radians).
-  private float snowPeak(float angle, float centre) {
-    float diff = (float) Math.atan2(Math.sin(angle - centre), Math.cos(angle - centre));
-    float t = Math.max(0.0f, 1.0f - Math.abs(diff) / 0.15f);
-    return 430.0f * (float) Math.pow(t, 1.5);
   }
 
   // Height of the land around the room (positive = up, negative = valley).
@@ -1185,10 +1164,10 @@ class Room2_StudentTemplate {
     float rowShape = (float) Math.exp(-Math.pow((r - 1450.0f) / 170.0f, 2.0));
     float frontRow = 170.0f * rowShape * (0.35f + 0.65f * ringNoise(angle, 5.0f, 64));
 
-    // Back ridges: tall and uneven along the circle, with bumps across it
+    // Back ridges: gentle rolling twilight hills that leave the peach dusk horizon open
     float ridges = 0.45f * ringNoise(angle, 3.0f, 61) + 0.25f * ringNoise(angle, 8.0f, 62)
                  + 0.3f * valueNoise(x / 300.0f + 40.0f, z / 300.0f + 40.0f, 63);
-    float backHills = (60.0f + 420.0f * ridges) * smooth01(1550.0f, 2000.0f, r);
+    float backHills = (40.0f + 220.0f * ridges) * smooth01(1550.0f, 2000.0f, r);
 
     return (undulation - valleyDrop + frontRow + backHills) * corridorSafe;
   }
@@ -1206,21 +1185,22 @@ class Room2_StudentTemplate {
     // takes its color from here, so hard edges showed as a mosaic)
     float tone = valueNoise((x + z * 0.35f) / 220.0f + 11.0f, (z - x * 0.35f) / 190.0f + 11.0f, 66);
     float warmth = valueNoise((x - z * 0.3f) / 300.0f + 23.0f, (z + x * 0.3f) / 260.0f + 23.0f, 67);
-    int greens = lerpColor(color(88, 110, 48), color(120, 138, 58), tone);
-    int golds = lerpColor(color(146, 150, 74), color(162, 152, 92), tone);
+    int greens = lerpColor(color(56, 76, 54), color(78, 96, 62), tone);
+    int golds = lerpColor(color(110, 112, 74), color(132, 118, 86), tone);
     int field = lerpColor(greens, golds, smooth01(0.3f, 0.8f, warmth));
     c = lerpColor(c, field, valley * 0.55f);
 
-    // Grassy hills: big soft patches between deep olive and sunny olive
+    // Grassy hills: soft twilight sage and muted olive-teal slopes
     float hillAmount = smooth01(30.0f, 220.0f, h);
     float hillPatch = valueNoise(x / 260.0f + 31.0f, z / 260.0f + 31.0f, 65);
-    int hillC = lerpColor(color(82, 102, 46), color(150, 150, 80), hillPatch);
+    int hillC = lerpColor(color(58, 76, 62), color(96, 102, 78), hillPatch);
     c = lerpColor(c, hillC, hillAmount * 0.85f);
 
     c = scaleColor(c, landLight(x, z));
 
-    float haze = (float) Math.pow(smooth01(700.0f, 2050.0f, r), 1.2) * 0.5f;
-    return lerpColor(c, color(176, 192, 200), haze);
+    // Fade distant hills into The Unwritten Atlas twilight slate-teal mist
+    float haze = (float) Math.pow(smooth01(700.0f, 2050.0f, r), 1.15) * 0.62f;
+    return lerpColor(c, color(116, 126, 132), haze);
   }
 
   // Sunlight on the land from its slope: 1 on flat ground, brighter on slopes
@@ -1274,19 +1254,19 @@ class Room2_StudentTemplate {
     return -0.3f + (HALF_PI + 0.3f) * (float) Math.pow(t, 1.6);
   }
 
+  // Unwritten Atlas twilight dusk sky gradient: warm peach-amber horizon rising
+  // through slate dusk blue to deep twilight indigo overhead.
   private int skyColorAt(float elevation) {
-    int haze = color(178, 206, 226);
-    int horizon = color(196, 226, 244);
-    int middle = color(104, 172, 236);
-    int zenith = color(44, 118, 212);
-    if (elevation <= 0.0f) {
-      return haze;
-    } else if (elevation < 0.1f) {
-      return lerpColor(haze, horizon, elevation / 0.1f);
-    } else if (elevation < 0.55f) {
-      return lerpColor(horizon, middle, (elevation - 0.1f) / 0.45f);
+    float el = (float) Math.sin(elevation);
+    int horizon = color(234, 170, 127);
+    int blue = color(101, 126, 151);
+    int zenith = color(35, 60, 84);
+    if (el < 0.0f) {
+      return lerpColor(horizon, color(76, 89, 101), constrain(-el * 3.0f, 0.0f, 1.0f));
+    } else if (el < 0.26f) {
+      return lerpColor(horizon, blue, el / 0.26f);
     } else {
-      return lerpColor(middle, zenith, (elevation - 0.55f) / (HALF_PI - 0.55f));
+      return lerpColor(blue, zenith, (el - 0.26f) / 0.74f);
     }
   }
 
@@ -1295,7 +1275,7 @@ class Room2_StudentTemplate {
   }
 
   private float domeY(float radius, float elevation) {
-    return 130.0f - radius * (float) Math.sin(elevation);
+    return -15.0f - radius * (float) Math.sin(elevation);
   }
 
   private float domeZ(float radius, float elevation, float angle) {
@@ -1422,8 +1402,8 @@ class Room2_StudentTemplate {
     float h = landHeight(x, z);
     int landC = landColor(x, z, h, r);
     float haze = (float) Math.pow(smooth01(700.0f, 2050.0f, r), 1.2);
-    int rootC = scaleColor(landC, 0.86f);
-    int tipC = lerpColor(scaleColor(landC, 1.12f), color(196, 186, 118), 0.16f * (1.0f - haze));
+    int rootC = scaleColor(landC, 0.84f);
+    int tipC = lerpColor(scaleColor(landC, 1.02f), color(128, 122, 94), 0.10f * (1.0f - haze));
     int midC = lerpColor(rootC, tipC, 0.45f);
     float baseY = 130.5f - h + 0.5f;
     float growth = valueNoise(x / 140.0f + 5.0f, z / 140.0f + 5.0f, 124);
@@ -1552,21 +1532,18 @@ class Room2_StudentTemplate {
     return valueNoise((float) Math.cos(angle) * k + 50.0f, (float) Math.sin(angle) * k + 50.0f, seed);
   }
 
-  // Ridge altitude (units above the meadow floor) of one layer of the range:
-  // layer 0 = tallest back ridge with the snowy peaks, 1 and 2 = lower ridges
-  // in front.
+  // Ridge altitude (units above the meadow floor) of one layer of the distant
+  // dusk mountain silhouettes, kept low so the warm peach dusk horizon glows above them.
   private float rangeHeight(float angle, int layer) {
     if (layer == 0) {
-      float ridge = 400.0f + 220.0f * ringNoise(angle, 1.0f, 51) + 110.0f * ringNoise(angle, 2.6f, 52)
-                  + 45.0f * ringNoise(angle, 7.0f, 53);
-      float peaks = snowPeak(angle, -1.85f) + snowPeak(angle, -1.2f) + snowPeak(angle, 0.35f) + snowPeak(angle, 2.6f);
-      return ridge + peaks * (1.05f + 0.2f * ringNoise(angle, 16.0f, 54));
+      return 185.0f + 95.0f * ringNoise(angle, 1.0f, 51) + 50.0f * ringNoise(angle, 2.6f, 52)
+           + 22.0f * ringNoise(angle, 7.0f, 53);
     } else if (layer == 1) {
-      return 300.0f + 180.0f * ringNoise(angle, 1.3f, 55) + 90.0f * ringNoise(angle, 3.1f, 56)
-           + 35.0f * ringNoise(angle, 8.0f, 57);
+      return 135.0f + 78.0f * ringNoise(angle, 1.3f, 55) + 40.0f * ringNoise(angle, 3.1f, 56)
+           + 16.0f * ringNoise(angle, 8.0f, 57);
     } else {
-      return 170.0f + 150.0f * ringNoise(angle, 1.6f, 58) + 70.0f * ringNoise(angle, 3.7f, 59)
-           + 30.0f * ringNoise(angle, 9.0f, 60);
+      return 85.0f + 62.0f * ringNoise(angle, 1.6f, 58) + 32.0f * ringNoise(angle, 3.7f, 59)
+           + 14.0f * ringNoise(angle, 9.0f, 60);
     }
   }
 
@@ -1577,7 +1554,8 @@ class Room2_StudentTemplate {
     return (rangeHeight(angle + delta, layer) - rangeHeight(angle - delta, layer)) / (2.0f * delta * radius);
   }
 
-  // Paint a whole range, back layer first; each nearer layer paints over it.
+  // Paint the distant dusk mountain silhouettes in The Unwritten Atlas palette:
+  // misty slate-blue far ridge, cool teal mid ridge, deep dusky green-slate near ridge.
   private PImage paintMountainRange() {
     int w = 4096;
     int h = 416;
@@ -1585,9 +1563,9 @@ class Room2_StudentTemplate {
     float bottomY = 400.0f;
     float radius = 2150.0f;
     float unitsPerPx = (bottomY - topY) / h;
-    float sunAx = (float) Math.cos(PI * 0.68f);
-    float sunAz = (float) Math.sin(PI * 0.68f);
-    int haze = color(182, 198, 200);
+    float sunAx = (float) Math.cos(-HALF_PI + 0.06f);
+    float sunAz = (float) Math.sin(-HALF_PI + 0.06f);
+    int haze = color(146, 134, 130);
     int layers = 3;
 
     PImage img = createImage(w, h, ARGB);
@@ -1598,7 +1576,7 @@ class Room2_StudentTemplate {
     }
 
     for (int layer = 0; layer < layers; layer++) {
-      float layerHaze = 0.46f - 0.1f * layer;
+      float layerHaze = 0.42f - 0.12f * layer;
       for (int x = 0; x < w; x++) {
         float a = TWO_PI * x / w;
         float ridge = rangeHeight(a, layer);
@@ -1614,38 +1592,29 @@ class Room2_StudentTemplate {
           float below = ridge - alt;
           float cover = smooth01(-unitsPerPx * 0.7f, unitsPerPx * 0.7f, below + edgeWobble);
           if (cover > 0.0f) {
-            // Ridges near the top, whole mountain masses lower down
             float slope;
             if (below < 60.0f) {
               slope = lerp(slopeTop, slopeMid, below / 60.0f);
             } else {
               slope = lerp(slopeMid, slopeLow, constrain((below - 60.0f) / 300.0f, 0.0f, 1.0f));
             }
-            float facing = -0.5f * radialDotSun - 1.6f * slope * tangentDotSun;
+            float facing = -0.35f * radialDotSun - 1.2f * slope * tangentDotSun;
             float brush = (valueNoise(x / 10.0f, below / 26.0f, 21 + layer) * 0.65f
                          + valueNoise(x / 4.0f, below / 9.0f, 31 + layer) * 0.35f) - 0.5f;
-            float v = facing + brush * 0.3f + ((below < 10.0f) ? 0.08f : 0.0f);
-            float lit = 0.7f * smooth01(-0.05f, 0.05f, v) + 0.3f * smooth01(-0.45f, 0.45f, v);
+            float v = facing + brush * 0.25f + ((below < 10.0f) ? 0.06f : 0.0f);
+            float lit = 0.65f * smooth01(-0.15f, 0.15f, v) + 0.35f * smooth01(-0.5f, 0.5f, v);
 
-            // Snow on top, bare rock below it, grassy slopes at the foot
             int c;
-            float snowLine = 640.0f + (ringNoise(a, 9.0f, 41) - 0.5f) * 160.0f;
-            float rockLine = 450.0f + (ringNoise(a, 5.0f, 42) - 0.5f) * 120.0f;
-            if (alt > snowLine) {
-              c = lerpColor(color(170, 182, 224), color(252, 252, 255), lit);
-              float crack = valueNoise(x / 2.2f, below / 40.0f, 43);
-              if (crack > 0.78f) {
-                c = lerpColor(c, color(120, 120, 156), 0.6f);
-              }
-            } else if (alt > rockLine) {
-              c = lerpColor(color(102, 104, 142), color(176, 170, 184), lit);
+            if (layer == 0) {
+              c = lerpColor(color(102, 116, 124), color(132, 134, 134), lit);
+            } else if (layer == 1) {
+              c = lerpColor(color(74, 98, 102), color(104, 116, 116), lit);
             } else {
-              c = lerpColor(color(80, 98, 62), color(150, 154, 88), lit);
+              c = lerpColor(color(58, 82, 76), color(84, 102, 86), lit);
             }
-            float fog = 0.8f * (layerHaze + 0.32f * (1.0f - smooth01(0.0f, 500.0f, alt)));
-            c = lerpColor(c, haze, constrain(fog, 0.0f, 0.85f));
+            float fog = 0.72f * (layerHaze + 0.28f * (1.0f - smooth01(0.0f, 420.0f, alt)));
+            c = lerpColor(c, haze, constrain(fog, 0.0f, 0.78f));
 
-            // Blend over whatever farther layer is already painted here
             int under = img.get(x, y);
             float underAlpha = alpha(under) / 255.0f;
             int mixed = (underAlpha > 0.0f) ? lerpColor(under, c, cover) : c;
@@ -1704,18 +1673,6 @@ class Room2_StudentTemplate {
     }
   }
 
-  // ---- Painted clouds --------------------------------------------------------
-  // Anime background clouds are PAINTINGS, not 3D balls. So at start-up we paint
-  // 8 cloud pictures into one 1024 x 1024 texture ("atlas", 2 columns x 4 rows
-  // of 512 x 256 cells) and show them on big flat cards that face the gallery.
-  // Clouds are ~1900 units away, so walking around never reveals that they are
-  // flat. Steps for each cloud picture:
-  //   1. stamp soft round "puffs" into a density image (they melt into one shape)
-  //   2. alpha = density above a threshold, with noise so the edge looks brushed
-  //   3. light = brighter where there is empty sky above, darker toward the flat
-  //      bottom, softly blended from lavender shadow to white.
-  // Cells: 0-3 towering cumulus, 4-5 wide cumulus, 6 low cloud bank, 7 small cloud.
-
   // Smooth value noise in [0, 1] (bilinear blend of hashed grid corners).
   private float valueNoise(float x, float y, int seed) {
     int xi = (int) Math.floor(x);
@@ -1731,274 +1688,24 @@ class Room2_StudentTemplate {
     return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
   }
 
-  // Layered noise (4 octaves): big wobbles plus fine brush grain.
-  private float brushNoise(float x, float y, int seed) {
-    float sum = 0.0f;
-    float amp = 0.5f;
-    float freq = 1.0f;
-    for (int o = 0; o < 4; o++) {
-      sum += amp * valueNoise(x * freq, y * freq, seed + o * 7);
-      amp *= 0.5f;
-      freq *= 2.0f;
-    }
-    return sum / 0.9375f;
-  }
-
-  // Add one soft puff into the density image (gray value 0..255 in red).
-  private void stampPuff(PImage dens, float cx, float cy, float r, float strength) {
-    int x0 = Math.max(0, (int) Math.floor(cx - r * 1.6f));
-    int x1 = Math.min(dens.width - 1, (int) Math.ceil(cx + r * 1.6f));
-    int y0 = Math.max(0, (int) Math.floor(cy - r * 1.6f));
-    int y1 = Math.min(dens.height - 1, (int) Math.ceil(cy + r * 1.6f));
-    for (int y = y0; y <= y1; y++) {
-      for (int x = x0; x <= x1; x++) {
-        float dx = (x - cx) / r;
-        float dy = (y - cy) / (r * 0.9f);
-        float d2 = dx * dx + dy * dy;
-        if (d2 < 2.56f) {
-          float add = strength * (float) Math.exp(-d2 * 0.6f);
-          float now = Math.min(255.0f, red(dens.get(x, y)) + add);
-          dens.set(x, y, color(now));
-        }
-      }
-    }
-  }
-
-  // A puff plus 2 small bumps on its upper rim ("cauliflower" outline).
-  private void stampPuffWithBumps(PImage dens, float cx, float cy, float r, int seed) {
-    stampPuff(dens, cx, cy, r, 110.0f);
-    for (int b = 0; b < 2; b++) {
-      float ang = radians(35.0f + 110.0f * hash01(seed, b));
-      float br = r * (0.32f + 0.13f * hash01(seed + 5, b));
-      stampPuff(dens, cx + r * 0.85f * (float) Math.cos(ang), cy - r * 0.85f * (float) Math.sin(ang), br, 95.0f);
-    }
-  }
-
-  // Lay out the puffs of cloud picture k inside its atlas cell.
-  private void stampCloudShape(PImage dens, int k) {
-    float ox = (k % 2) * 512.0f;
-    float oy = (k / 2) * 256.0f;
-    if (k < 4) {
-      int base = 5 + (int) (2.0f * hash01(k, 201));
-      for (int i = 0; i < base; i++) {
-        float fromMiddle = Math.abs(i - (base - 1) * 0.5f) / base;
-        float x = 95.0f + i * 322.0f / (base - 1) + (hash01(k, i + 210) - 0.5f) * 20.0f;
-        float r = (38.0f + 14.0f * hash01(k, i + 220)) * (1.0f - 0.3f * fromMiddle);
-        stampPuffWithBumps(dens, ox + x, oy + 172.0f, r, k * 50 + i);
-      }
-      for (int i = 0; i < 3; i++) {
-        float x = 170.0f + i * 85.0f + (hash01(k, i + 230) - 0.5f) * 24.0f;
-        float r = 40.0f + 12.0f * hash01(k, i + 240);
-        stampPuffWithBumps(dens, ox + x, oy + 128.0f, r, k * 50 + 20 + i);
-      }
-      if (k % 2 == 0) {
-        stampPuffWithBumps(dens, ox + 230.0f, oy + 90.0f, 44.0f, k * 50 + 30);
-        stampPuffWithBumps(dens, ox + 292.0f, oy + 94.0f, 40.0f, k * 50 + 31);
-      } else {
-        stampPuffWithBumps(dens, ox + 262.0f, oy + 92.0f, 46.0f, k * 50 + 32);
-      }
-    } else if (k < 6) {
-      for (int i = 0; i < 7; i++) {
-        float x = 70.0f + i * 62.0f + (hash01(k, i + 250) - 0.5f) * 16.0f;
-        float r = 32.0f + 10.0f * hash01(k, i + 260);
-        stampPuffWithBumps(dens, ox + x, oy + 175.0f, r, k * 50 + i);
-      }
-      for (int i = 0; i < 4; i++) {
-        float x = 130.0f + i * 84.0f + (hash01(k, i + 270) - 0.5f) * 20.0f;
-        float r = 34.0f + 10.0f * hash01(k, i + 280);
-        stampPuffWithBumps(dens, ox + x, oy + 140.0f, r, k * 50 + 20 + i);
-      }
-    } else if (k == 6) {
-      for (int i = 0; i < 10; i++) {
-        float x = 45.0f + i * 47.0f + (hash01(k, i + 290) - 0.5f) * 12.0f;
-        float r = 22.0f + 8.0f * hash01(k, i + 300);
-        stampPuff(dens, ox + x, oy + 172.0f, r, 120.0f);
-        stampPuff(dens, ox + x + 18.0f, oy + 160.0f - 10.0f * hash01(k, i + 310), r * 0.6f, 95.0f);
-      }
-    } else {
-      for (int i = 0; i < 4; i++) {
-        float x = 175.0f + i * 54.0f;
-        stampPuffWithBumps(dens, ox + x, oy + 160.0f, 28.0f + 6.0f * hash01(k, i + 320), k * 50 + i);
-      }
-      stampPuffWithBumps(dens, ox + 255.0f, oy + 134.0f, 30.0f, k * 50 + 10);
-    }
-  }
-
-  // Bottom line and vertical middle of each picture (used for flat bottoms
-  // and the top-lit / bottom-shaded gradient).
-  private float cloudBottom(int k) {
-    if (k < 4) {
-      return 205.0f;
-    } else if (k < 6) {
-      return 200.0f;
-    } else if (k == 6) {
-      return 190.0f;
-    } else {
-      return 185.0f;
-    }
-  }
-
-  private float cloudMiddle(int k) {
-    if (k < 4) {
-      return 140.0f;
-    } else if (k < 6) {
-      return 160.0f;
-    } else if (k == 6) {
-      return 172.0f;
-    } else {
-      return 155.0f;
-    }
-  }
-
-  private PImage buildCloudAtlas() {
-    int size = 1024;
-    PImage dens = createImage(size, size, RGB);
-    for (int k = 0; k < 8; k++) {
-      stampCloudShape(dens, k);
-    }
-
-    PImage atlas = createImage(size, size, ARGB);
-    int shadow = color(176, 180, 222);
-    int lit = color(255, 255, 253);
-    float threshold = 0.235f;
-    for (int y = 0; y < size; y++) {
-      int k0 = (y / 256) * 2;
-      float ly = y % 256;
-      for (int x = 0; x < size; x++) {
-        int k = k0 + x / 512;
-        float density = red(dens.get(x, y)) / 255.0f;
-        float bottom = cloudBottom(k);
-        density = density * (1.0f - smooth01(bottom - 14.0f, bottom + 2.0f, ly));
-
-        if (density < threshold - 0.12f) {
-          atlas.set(x, y, color(176, 180, 222, 0));
-        } else {
-          // Brushed edge: wobbly outline + horizontal dry-brush streaks + grain
-          float wobble = brushNoise(x / 14.0f, y / 14.0f, 1) - 0.5f;
-          float streak = valueNoise(x / 38.0f, y / 5.0f, 2) - 0.5f;
-          float grain = valueNoise(x / 3.5f, y / 3.5f, 3) - 0.5f;
-          float alpha = smooth01(threshold - 0.035f, threshold + 0.035f,
-                                 density + wobble * 0.12f + streak * 0.06f + grain * 0.03f);
-
-          // Soft lighting: empty sky above -> lit, density below -> shaded
-          float above = red(dens.get(x, Math.max(0, y - 10))) / 255.0f;
-          float below = red(dens.get(x, Math.min(size - 1, y + 10))) / 255.0f;
-          float light = 0.5f + (below - above) * 1.15f
-                      + (cloudMiddle(k) - ly) / 256.0f * 0.9f
-                      - smooth01(bottom - 40.0f, bottom, ly) * 0.35f
-                      + (brushNoise(x / 22.0f, y / 22.0f, 4) - 0.5f) * 0.35f;
-          int c = lerpColor(shadow, lit, smooth01(0.3f, 0.7f, light));
-          atlas.set(x, y, color(red(c), green(c), blue(c), alpha * 255.0f));
-        }
-      }
-    }
-    return atlas;
-  }
-
-  // Cloud cards in one half of the sky, drawn far-to-near: low bank, big
-  // cumulus (kept off the snowy peaks), small high clouds. Every card stays
-  // above y = -258 (higher than any room) and inside the sky dome.
-  private PShape buildCloudCards(int half, PImage atlas) {
-    PShape s = createShape();
-    s.beginShape(QUADS);
-    s.textureMode(NORMAL);   // texture coordinates 0..1 (not left to a global setting)
-    s.texture(atlas);
-    s.noStroke();
-
-    for (int i = 0; i < 10; i++) {
-      float a = TWO_PI * i / 10 + 0.2f;
-      boolean gap = hash01(i, 401) < 0.3f;
-      if (!gap && inHalf((float) Math.sin(a), half)) {
-        addCloudCard(s, a, radians(13.6f), 2040.0f, 800.0f, 6, i);
-      }
-    }
-    for (int i = 0; i < 12; i++) {
-      float a = TWO_PI * (i + 0.6f * hash01(i, 403)) / 12;
-      if (inHalf((float) Math.sin(a), half) && !nearSnowPeak(a)) {
-        int k = (int) (6.0f * hash01(i, 405));
-        float w = 760.0f + 240.0f * hash01(i, 407);
-        addCloudCard(s, a, radians(13.5f + 3.5f * hash01(i, 409)), 1800.0f, w, k, i + 20);
-      }
-    }
-    for (int i = 0; i < 8; i++) {
-      float a = TWO_PI * (i + 0.5f) / 8 + 0.35f;
-      if (inHalf((float) Math.sin(a), half)) {
-        float w = 300.0f + 80.0f * hash01(i, 411);
-        addCloudCard(s, a, radians(26.0f + 14.0f * hash01(i, 413)), 1650.0f, w, 7, i + 40);
-      }
-    }
-    s.endShape();
-    return s;
-  }
-
-  // One card: bottom edge at elevation e, distance d, width w (height w / 2),
-  // facing the gallery centre. Some cards are mirrored for variety.
-  private void addCloudCard(PShape s, float a, float e, float d, float w, int k, int seed) {
-    float horizontal = d * (float) Math.cos(e);
-    float cx = horizontal * (float) Math.cos(a);
-    float cz = horizontal * (float) Math.sin(a);
-    float bottomY = 130.0f - d * (float) Math.sin(e);
-    float topY = bottomY - w * 0.5f;
-    float tx = -(float) Math.sin(a) * w * 0.5f;
-    float tz = (float) Math.cos(a) * w * 0.5f;
-
-    float u0 = (k % 2) * 0.5f + 0.002f;
-    float u1 = u0 + 0.496f;
-    float v0 = (k / 2) * 0.25f + 0.002f;
-    float v1 = v0 + 0.246f;
-    if (hash01(seed, 415) < 0.5f) {
-      float swap = u0;
-      u0 = u1;
-      u1 = swap;
-    }
-    s.vertex(cx - tx, topY, cz - tz, u0, v0);
-    s.vertex(cx + tx, topY, cz + tz, u1, v0);
-    s.vertex(cx + tx, bottomY, cz + tz, u1, v1);
-    s.vertex(cx - tx, bottomY, cz - tz, u0, v1);
-  }
-
-  // Draw the cloud cards unlit. Depth writing is paused so the soft transparent
-  // edges blend over each other instead of cutting holes; depth TESTING stays
-  // on, so mountains and hills in front still hide them.
-  private void drawCloudCards(boolean north, boolean south, boolean useShader) {
-    noLights();
-    if (useShader) {
-      shader(this.paintShader);
-      this.paintShader.set("uMode", 1);
-      this.paintShader.set("uSunset", this.sunsetAmount);
-    }
-    hint(DISABLE_DEPTH_MASK);
-    if (north) {
-      shape(this.cloudsNorth);
-    }
-    if (south) {
-      shape(this.cloudsSouth);
-    }
-    hint(ENABLE_DEPTH_MASK);
-    if (useShader) {
-      resetShader();
-    }
-  }
-
-  // Sun: moves from high in the South-West (day) down toward the horizon and
-  // turns orange as the sunset amount rises.
+  // Unwritten Atlas glowing dusk sun in the North-Northeast twilight sky
+  // (exact same angular position and layered warm amber halos as Room 3).
   private void drawSun() {
-    float a = PI * (0.68f + 0.07f * this.sunsetAmount);
-    float e = radians(32.0f - 24.0f * this.sunsetAmount);
-    float d = 2050.0f;
     noStroke();
-    // Drawn right after the sky without writing depth, so the mountains and
-    // clouds drawn later always cover it. Depth TESTING stays on, so walls of
-    // a neighbour room that were drawn before it still hide it.
     hint(DISABLE_DEPTH_MASK);
-    sphereDetail(10);   // set our own detail (another room may have changed it)
+    pushStyle();
     pushMatrix();
-    translate(d * (float) (Math.cos(e) * Math.cos(a)), 130.0f - d * (float) Math.sin(e), d * (float) (Math.cos(e) * Math.sin(a)));
-    fill(lerpColor(color(255, 250, 226), color(255, 172, 96), this.sunsetAmount));
-    sphere(60);
-    fill(lerpColor(color(255, 246, 210), color(255, 150, 90), this.sunsetAmount), 70);
-    sphere(105 + 40 * this.sunsetAmount);
+    translate(136.0f, -600.0f, -2145.0f);
+    fill(247, 184, 131, 32);
+    ellipse(0, 0, 286, 286);
+    translate(0, 0, 2);
+    fill(255, 203, 151, 42);
+    ellipse(0, 0, 227, 227);
+    translate(0, 0, 2);
+    fill(255, 224, 171);
+    ellipse(0, 0, 172, 172);
     popMatrix();
+    popStyle();
     hint(ENABLE_DEPTH_MASK);
   }
 
@@ -2237,8 +1944,8 @@ class Room2_StudentTemplate {
     int rootC = groundPaint(x, z);
     float light = meadowLight(x, z);
     float patch = valueNoise(x / 30.0f + 23.0f, z / 30.0f + 23.0f, 100);
-    int tipC = lerpColor(scaleColor(meadowColor(x, z), (1.0f + 0.06f * patch) * light), color(190, 180, 114),
-                         0.06f + 0.18f * meadowDry(x, z));
+    int tipC = lerpColor(scaleColor(meadowColor(x, z), (1.0f + 0.06f * patch) * light), color(158, 146, 104),
+                         0.06f + 0.16f * meadowDry(x, z));
     // Outside the room the grass takes on the color of the land it grows from
     float outside = Math.max(smooth01(500.0f, 700.0f, Math.abs(x)), smooth01(600.0f, 800.0f, Math.abs(z)));
     if (outside > 0.0f) {
@@ -2444,9 +2151,9 @@ class Room2_StudentTemplate {
       resetShader();
     }
 
-    // Sun, far mountains and clouds only in our own room; the land always
+    // Dusk sun, far twilight ridges only in our own room (or portal); land always
     noLights();
-    if (south && myRoom) {
+    if (north && myRoom) {
       drawSun();
     }
     if (myRoom) {
@@ -2455,7 +2162,7 @@ class Room2_StudentTemplate {
     drawMeadowGround(useShader);
     drawLand(north, south, useShader);
 
-    // Grass: painted colors (with the shader: only the sunset tint applies)
+    // Grass: painted twilight colors
     if (useShader) {
       this.roomLight.display(engine);
       shader(this.toonShader);
@@ -2465,11 +2172,11 @@ class Room2_StudentTemplate {
     }
     drawAllGrass();
 
-    // Meadow rocks: lit (with the shader: comic shading, no outline)
+    // Meadow rocks: twilight slate shading (no outline, no orange tint)
     if (useShader) {
       this.toonShader.set("uMode", 1);
       this.toonShader.set("uLitBias", 0.0f);
-      this.toonShader.set("uUpWeight", 0.1f);
+      this.toonShader.set("uUpWeight", 0.15f);
       this.toonShader.set("uInkWidth", 0.0f);
     } else {
       this.roomLight.display(engine);
@@ -2479,25 +2186,22 @@ class Room2_StudentTemplate {
       resetShader();
     }
 
-    if (myRoom) {
-      drawCloudCards(north, south, useShader);
-    }
     this.roomLight.display(engine);
   }
 
-  // The toon shader's sun direction and light colors, sliding from day to
-  // sunset with sunsetAmount
+  // The toon shader's dusk sun direction (matching Room 3's northern twilight sun)
+  // and calm twilight light/shadow colors.
   private void setShaderSun() {
     float t = this.sunsetAmount;
-    float sx = lerp(-0.46f, -0.70f, t);
-    float sy = lerp(-0.53f, -0.14f, t);
-    float sz = lerp(0.71f, 0.70f, t);
+    float sx = 136.0f;
+    float sy = -600.0f;
+    float sz = -2145.0f;
     float sLen = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
     this.toonShader.set("uSun", sx / sLen, sy / sLen, sz / sLen);
     this.toonShader.set("uSunset", t);
-    // (light stays nearly neutral at sunset so the rocks stay gray, not orange)
-    this.toonShader.set("uLightTint", lerp(1.12f, 1.02f, t), lerp(1.10f, 0.98f, t), lerp(1.0f, 0.94f, t));
-    this.toonShader.set("uShadowTint", lerp(0.66f, 0.62f, t), lerp(0.70f, 0.62f, t), lerp(0.88f, 0.74f, t));
+    // Cool-neutral twilight rock shading with subtle warm dusk highlight
+    this.toonShader.set("uLightTint", lerp(0.96f, 0.90f, t), lerp(0.93f, 0.86f, t), lerp(0.92f, 0.86f, t));
+    this.toonShader.set("uShadowTint", lerp(0.60f, 0.54f, t), lerp(0.64f, 0.56f, t), lerp(0.76f, 0.68f, t));
   }
 
   // A box of size w x h x d centred at (x, y, z). Same as pushMatrix /
@@ -2544,11 +2248,11 @@ class Room2_StudentTemplate {
   // a little self-glow (emissive) keeps them reading as white, not gray.
   private void drawWhiteWall(float centerX, float centerZ, float sizeX, float sizeZ) {
     noStroke();
-    emissive(110, 108, 104);
-    fill(238, 236, 230);
+    emissive(72, 70, 74);
+    fill(228, 224, 218);
     boxAt(centerX, -60.0f, centerZ, sizeX, 380, sizeZ);
-    emissive(70, 68, 64);
-    fill(206, 202, 194);
+    emissive(48, 48, 52);
+    fill(188, 186, 182);
     boxAt(centerX, 125.0f, centerZ, sizeX + 2, 10, sizeZ + 2);
     emissive(0, 0, 0);
   }
@@ -2949,9 +2653,8 @@ class Room2_StudentTemplate {
     boxAt(0, 0, 0.3f, innerW, innerH, 0.6f);
 
     // White mat: 4 raised strips around the image (6 units deep).
-    // Some self-glow, like the walls, so it reads white under the high sun.
-    emissive(100, 98, 94);
-    fill(238, 233, 222);
+    emissive(70, 68, 70);
+    fill(228, 224, 216);
     drawFrameBorder(innerW, innerH, mat, 6.0f);
 
     // Metal outer frame (9 units deep, so it stands out past the mat)
@@ -3420,7 +3123,7 @@ class Room2_StudentTemplate {
       float x = -STATUE_X + lx * (float) Math.cos(this.cyTurn) + lz * (float) Math.sin(this.cyTurn);
       float z = -lx * (float) Math.sin(this.cyTurn) + lz * (float) Math.cos(this.cyTurn);
       int rootC = groundPaint(x, z);
-      int tipC = lerpColor(scaleColor(meadowColor(x, z), 1.05f), color(190, 180, 114), 0.1f + 0.2f * hash01(i, 305));
+      int tipC = lerpColor(scaleColor(meadowColor(x, z), 1.05f), color(158, 146, 104), 0.1f + 0.18f * hash01(i, 305));
       int midC = lerpColor(rootC, tipC, 0.45f);
       float baseY = groundY(x, z) - 0.7f - meadowBump(x, z);
       for (int b = 0; b < 3; b++) {
@@ -3514,11 +3217,11 @@ class Room2_StudentTemplate {
     float facing = slopeX * 0.5f - slopeZ * 0.85f;
 
     float skySide = smooth01(-0.6f, 0.9f, (x / 58.0f) * 0.7f + (z / 46.0f) * 0.5f);
-    int c = lerpColor(color(16, 20, 28), color(86, 104, 124), skySide);
+    int c = lerpColor(color(18, 24, 34), color(88, 106, 126), skySide);
     if (facing > 0.0f) {
-      c = lerpColor(c, color(222, 232, 240), constrain(facing * 2.2f, 0.0f, 1.0f));
+      c = lerpColor(c, color(236, 194, 158), constrain(facing * 2.1f, 0.0f, 1.0f));
     } else {
-      c = lerpColor(c, color(6, 8, 10), constrain(-facing * 1.2f, 0.0f, 1.0f));
+      c = lerpColor(c, color(10, 14, 20), constrain(-facing * 1.2f, 0.0f, 1.0f));
     }
     fill(c);
     vertex(x, this.cyStoneTop - 0.3f - h * 0.5f, z);

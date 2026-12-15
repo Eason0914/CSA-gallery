@@ -713,16 +713,16 @@ class GalleryEngine {
       // Classic BLOCK Pedestal
       boolean courtyardPedestal = statue.usesCourtyardPedestal();
       if (!courtyardPedestal) fill(86, 90, 96);
-      else fill(38, 55, 56);
+      else fill(178, 176, 170);
       pushMatrix(); translate(0, floorY - 7, 0); box(80, 14, 80); popMatrix();
       if (!courtyardPedestal) fill(108, 112, 118);
-      else fill(65, 84, 81);
+      else fill(218, 214, 206);
       pushMatrix(); translate(0, floorY - pedHeight * 0.5f, 0); box(68, pedHeight - 14, 68); popMatrix();
     }
 
     // Gilded bronze top plate on pedestal
     if (!statue.usesCourtyardPedestal()) fill(204, 168, 78);
-    else fill(182, 139, 91);
+    else fill(186, 152, 102);
     pushMatrix();
     translate(0, pedTopY - 2.5f, 0);
     box(78, 5, 78);
