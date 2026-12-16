@@ -326,3 +326,8 @@ Day 18 Follow-up 4 (2026-12-15) | Milestone: agy review (cc68ba7 + working tree)
 Day 18 Follow-up 5 (2026-12-15) | Milestone: Large intro card removed
 - Done: Eason decided the bilingual acrylic labels are enough. Removed the large on-screen card in both rooms: main sketch back to its version before the card (99a07fc), Room3_UnwrittenAtlas.pde too; Room2 lost getIntroCard, makeIntroCard and the 6 card fields; ExhibitInfo lost getCard and textHeight. Near a work the engine's own small card shows again ([I] folds it). Bilingual wall labels, the two label stands and Room 3's bilingual signs are unchanged.
 - Verification: check_room.sh PASS; check_assets.py PASS (3 WARN). Room 2 compiles with the teacher's original engine + main; 3-room run: engine card at THE CUT and at Leporungula, no errors.
+
+
+Day 19 (2026-12-16) | Milestone: Portal frustum and closed-door culling
+- Done: Added conservative 60-degree half-FOV portal view culling (isPortalInView / isPointInViewCone) in APCSA_GalleryStarter.pde and closed-door culling (isExitDoorOpen + single-frame guard lastDoorUpdateFrame + closed door leaf fallback in displayDoorFrameAt) in Room2_StudentTemplate.pde so closed or off-screen neighbour rooms skip stencil and vertex submission with zero visual change.
+- Verification: check_room.sh PASS (0 FAIL, 0 WARN); Processing 4.5.8 --build PASS; live 3-room run verified smooth opening from both sides with zero pop-in.

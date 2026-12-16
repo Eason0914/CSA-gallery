@@ -141,6 +141,7 @@ class Room2_StudentTemplate {
   private PShape doorRubble;
   private float doorOpen = 0.0f;   // 0 = shut, 1 = wide open (opens as visitors come near)
   private float doorSwing = 0.0f;  // the door's angle now (radians), for canMoveTo
+  private int lastDoorUpdateFrame = -1;
   private float visitorLastX = 0.0f;   // where the visitor was last frame, in our
   private float visitorLastZ = 0.0f;   // room's coordinates (door collision, [V])
   private PShader toonShader;
@@ -734,15 +735,29 @@ class Room2_StudentTemplate {
     // Nothing: the freestanding door is part of display()
   }
 
+  // Returns true whenever the white exit door is even slightly open
+  // (used by portal culling so a closed door skips rendering the neighbour room).
+  public boolean isExitDoorOpen() {
+    return this.doorOpen > 0.005f;
+  }
+
   // Draws Room 2's exact weathered white door frame & threshold at targetZ
   // (used on Room 3's South wall so both sides share the identical white door).
+  // Also advances the automatic door animation from Room 3's side, and when the
+  // door is completely shut draws the lightweight closed door leaf directly so
+  // the main sketch can skip rendering Room 2's portal until the door opens.
   public void displayDoorFrameAt(GalleryEngine engine, float targetZ) {
+    updateDoorSwingFromCoords(engine.camX, engine.camZ - (targetZ - DOOR_Z));
     pushMatrix();
     pushStyle();
     translate(0.0f, 0.0f, targetZ - DOOR_Z);
     noStroke();
     drawDoorFrame();
-    emissive(0, 0, 0);
+    if (!isExitDoorOpen()) {
+      drawDoorLeaf(0.0f);
+    } else {
+      emissive(0, 0, 0);
+    }
     drawDoorFrameWear();
     popStyle();
     popMatrix();
@@ -769,15 +784,16 @@ class Room2_StudentTemplate {
   // Opens or closes the door a little each frame and returns its angle
   // (in radians) for drawDoorLeaf.
   private float updateDoorSwing(GalleryEngine engine) {
-    // The door opens by itself when the visitor comes near (art team,
-    // 2026-12-10): within 230 units of the door it swings open on its
-    // right-hand hinges, South into our room (Eason, 2026-12-12: never into
-    // Room 3), and it closes again when they walk away.
-    // The visitor's position is measured in OUR room's coordinates, so it
-    // also opens for a visitor coming from Room 3: modelX/modelZ say where our
-    // (0, 0, 0) is in the visitor's room, so we subtract it.
     float visitorX = engine.camX - modelX(0, 0, 0);
     float visitorZ = engine.camZ - modelZ(0, 0, 0);
+    return updateDoorSwingFromCoords(visitorX, visitorZ);
+  }
+
+  private float updateDoorSwingFromCoords(float visitorX, float visitorZ) {
+    if (this.lastDoorUpdateFrame == frameCount) {
+      return this.doorSwing;
+    }
+    this.lastDoorUpdateFrame = frameCount;
     boolean visitorNear = dist(visitorX, visitorZ, 0.0f, DOOR_Z) < 230.0f;
     this.visitorLastX = visitorX;
     this.visitorLastZ = visitorZ;

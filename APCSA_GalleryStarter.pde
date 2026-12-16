@@ -98,8 +98,8 @@ void draw() {
     room1NorthDoor.display(engine);
     room1.drawSouthEntranceWall(engine);
 
-    // North Portal -> Room 2
-    if (engine.camZ >= -600.0f) {
+    // North Portal -> Room 2 (only render when facing North doorway)
+    if (engine.camZ >= -600.0f && isPortalInView(-90.0f, 90.0f, -600.0f)) {
       engine.beginPortalMasks();
       engine.writePortalMask(1, -90.0f, 90.0f, -110.0f, 130.0f, -600.0f, -1.0f);
       engine.finishPortalMasksAndClearDepth();
@@ -128,8 +128,9 @@ void draw() {
     room2.display(engine);
     room2SouthDoor.display(engine);
 
-    boolean drawSouthPortal = (engine.camZ <= 600.0f);
-    boolean drawNorthPortal = (engine.camZ >= -560.0f);
+    boolean drawSouthPortal = (engine.camZ <= 600.0f) && isPortalInView(-90.0f, 90.0f, 600.0f);
+    boolean drawNorthPortal = (engine.camZ >= -560.0f) && room2.isExitDoorOpen()
+                           && isPortalInView(-56.0f, 56.0f, -560.0f);
     if (drawSouthPortal || drawNorthPortal) {
       engine.beginPortalMasks();
       if (drawSouthPortal) {
@@ -179,7 +180,8 @@ void draw() {
     room2.displayDoorFrameAt(engine, 600.0f);
     engine.restoreRoomLighting();
 
-    if (engine.camZ <= 600.0f) {
+    // Only render Room 2 portal when the South white door is open and in view
+    if (engine.camZ <= 600.0f && room2.isExitDoorOpen() && isPortalInView(-56.0f, 56.0f, 600.0f)) {
       engine.beginPortalMasks();
       engine.writePortalMask(1, -56.0f, 56.0f, -104.0f, 126.0f, 600.0f, 1.0f);
       engine.finishPortalMasksAndClearDepth();
@@ -251,6 +253,25 @@ boolean facesExhibit(float x, float z) {
   float dz = z - engine.camZ;
   float forward = dx * cos(engine.yaw) + dz * sin(engine.yaw);
   return forward > 0.42f * sqrt(dx * dx + dz * dz);
+}
+
+// Conservative horizontal frustum check for a doorway portal spanning [x1, x2] at portalZ.
+// Uses cos(60 deg) = 0.50 (wider than the 42.7 deg true half-FOV) so portals never pop in.
+boolean isPortalInView(float x1, float x2, float portalZ) {
+  float fx = cos(engine.yaw);
+  float fz = sin(engine.yaw);
+  return isPointInViewCone(x1, portalZ, fx, fz)
+      || isPointInViewCone(0.0f, portalZ, fx, fz)
+      || isPointInViewCone(x2, portalZ, fx, fz);
+}
+
+boolean isPointInViewCone(float px, float pz, float fx, float fz) {
+  float dx = px - engine.camX;
+  float dz = pz - engine.camZ;
+  float distSq = dx * dx + dz * dz;
+  if (distSq < 1600.0f) return true; // within 40 units of doorway: always render
+  float dot = dx * fx + dz * fz;
+  return dot > 0.0f && (dot * dot) > 0.25f * distSq; // cos(60 deg)^2 = 0.25
 }
 
 void keyReleased() {
