@@ -21,12 +21,12 @@ final float ROOM23_SPACING = 1160.0f;
 
 int currentRoomId = 2;
 
-// Exhibition Auto-Tour ([T] to start/stop; any walk/look/room key yields to manual control)
+// Exhibition Auto-Tour ([T] to start/stop; loops Room 2 <-> Room 3 only)
 boolean autoTourActive = false;
-int tourShot = 6;              // starts at Room 2 entrance when launched in Room 2
+int tourShot = 0;              // starts at Room 2 entrance
 float tourElapsed = 0.0f;
 int tourLastMillis = 0;
-final int TOUR_SHOT_COUNT = 25;
+final int TOUR_SHOT_COUNT = 19;
 float tourTargetX = 0.0f;
 float tourTargetZ = 0.0f;
 float tourLookTargetX = 0.0f;
@@ -338,14 +338,17 @@ void startAutoTour() {
   autoTourActive = true;
   tourElapsed = 0.0f;
   tourLastMillis = millis();
-  if (currentRoomId == 1) {
-    tourShot = 0;
-  } else if (currentRoomId == 3) {
-    tourShot = 15;
+  if (currentRoomId == 3) {
+    tourShot = 9;
   } else {
-    tourShot = 6;
+    if (currentRoomId == 1) {
+      currentRoomId = 2;
+      engine.teleportVisitor(0, 460, -HALF_PI, "");
+      engine.pitch = -0.05f;
+    }
+    tourShot = 0;
   }
-  engine.showToast("Auto-Tour ON — press [T] or move to stop", 150);
+  engine.showToast("Auto-Tour ON (Rooms 2 & 3) — press [T] or move to stop", 150);
 }
 
 void stopAutoTour(String message) {
@@ -371,9 +374,15 @@ void updateAutoTour() {
     tourElapsed = 0.0f;
     evaluateTourShot(tourShot, 0.0f);
     if (currentRoomId != tourShotRoom) {
-      if (currentRoomId == 1) tourShot = 0;
-      else if (currentRoomId == 3) tourShot = 15;
-      else tourShot = 6;
+      if (currentRoomId == 3) {
+        tourShot = 9;
+      } else {
+        if (currentRoomId == 1) {
+          currentRoomId = 2;
+          engine.teleportVisitor(0, 460, -HALF_PI, "");
+        }
+        tourShot = 0;
+      }
       evaluateTourShot(tourShot, 0.0f);
     }
   }
@@ -518,87 +527,67 @@ void setGlideShot(int roomId, float duration, float t, boolean isPortal,
 
 void evaluateTourShot(int shot, float t) {
   switch (shot) {
-    // ---- ROOM 1 (Botticelli Reference) ----
-    case 0: // Room 1 entrance panorama: look slightly up at coffered ceiling & archway
-      setGlideShot(1, 3.6f, t, false, 0, 340, -120, 140, 0, -90, -250, -350, -20, 0);
-      break;
-    case 1: // Primavera (West wall, w=310, h=205, y=-15)
-      setPaintingShot(1, 4.4f, t, "WEST", -492, -15, 0, 310, 205, 340, 34);
-      break;
-    case 2: // Venus de' Medici statue orbit (West pedestal -210, -190)
-      setStatueOrbitShot(1, 4.4f, t, -210, -190, 165, 1.55f, 0.25f, 15, -20);
-      break;
-    case 3: // Palette of King Narmer orbit (East pedestal +210, -190)
-      setStatueOrbitShot(1, 4.4f, t, 210, -190, 165, 2.85f, 1.55f, 15, -18);
-      break;
-    case 4: // The Birth of Venus (East wall, w=290, h=190, y=-15)
-      setPaintingShot(1, 4.4f, t, "EAST", 492, -15, 0, 290, 190, 340, 34);
-      break;
-    case 5: // Approach & glide seamlessly through Room 1 North Archway -> Room 2
-      setGlideShot(1, 4.2f, t, true, 140, -220, 0, -645, 0, -35, -750, 0, -25, -950);
-      break;
-
     // ---- ROOM 2 (Our Team: nature) ----
-    case 6: // Room 2 meadow entrance panorama: tilt up toward sky & hills, then toward West wing
+    case 0: // Room 2 meadow entrance panorama: tilt up toward sky & hills, then toward West wing
       setGlideShot(2, 4.0f, t, false, 0, 460, -100, 355, 0, -135, -200, -380, -65, 320);
       break;
-    case 7: // Work I: THE CUT (West wall, y=-60, w=160, h=200 -> full branch frame + label!)
+    case 1: // Work I: THE CUT (West wall, y=-60, w=160, h=200 -> full branch frame + label!)
       setPaintingShot(2, 4.6f, t, "WEST", -466, -60, 365, 160, 200, 300, 28);
       break;
-    case 8: // Cy's Water Stone Sculpture: [V]-style orbit looking down into ripples & water drops!
+    case 2: // Cy's Water Stone Sculpture: [V]-style orbit looking down into ripples & water drops!
       setStatueOrbitShot(2, 5.2f, t, -180, 0, 175, 2.30f, 4.25f, 18, -12);
       break;
-    case 9: // Work II: THE OVERGROWN (West wall, y=-60, w=320, h=196 -> full wide frame!)
+    case 3: // Work II: THE OVERGROWN (West wall, y=-60, w=320, h=196 -> full wide frame!)
       setPaintingShot(2, 4.8f, t, "WEST", -466, -60, -129, 320, 196, 295, 28);
       break;
-    case 10: // Work III: THE COEXIST (North-West wall, y=-50, w=164, h=200 -> full acrylic frame!)
+    case 4: // Work III: THE COEXIST (North-West wall, y=-50, w=164, h=200 -> full acrylic frame!)
       setPaintingShot(2, 4.6f, t, "NORTH", -398, -50, -566, 164, 200, 300, 30);
       break;
-    case 11: // Qxy's Cabinet (Wrong Classification): smooth [V]-style curved orbit across front!
+    case 5: // Qxy's Cabinet (Wrong Classification): smooth [V]-style curved orbit across front!
       setStatueOrbitShot(2, 5.2f, t, 180, 0, 175, -1.95f, 1.95f, -18, 12);
       break;
-    case 12: // Qxy's Dragon (Rhodophaga insectivora, East wall, y=-50, w=290, h=132)
+    case 6: // Qxy's Dragon (Rhodophaga insectivora, East wall, y=-50, w=290, h=132)
       setPaintingShot(2, 4.6f, t, "EAST", 466, -50, 0, 290, 132, 210, 32);
       break;
-    case 13: // Smooth approach to North white door (slow glide so door swings open into dusk!)
+    case 7: // Smooth approach to North white door (slow glide so door swings open into dusk!)
       setGlideShot(2, 3.8f, t, false, 180, -210, 0, -405, 0, -65, -620, 0, -35, -800);
       break;
-    case 14: // Continuous glide straight through open white door -> Room 3!
+    case 8: // Continuous glide straight through open white door -> Room 3!
       setGlideShot(2, 2.2f, t, true, 0, -415, 0, -610, 0, -35, -850, 0, -60, -1000);
       break;
 
     // ---- ROOM 3 (The Unwritten Atlas) ----
-    case 15: // Dusk Courtyard panorama: tilt UP to showcase bronze arch, sunset sun & evening sky!
+    case 9: // Dusk Courtyard panorama: tilt UP to showcase bronze arch, sunset sun & evening sky!
       setGlideShot(3, 4.2f, t, false, 0, 490, -120, 250, 0, -165, -700, -350, -35, 30);
       break;
-    case 16: // West Painting: Leporungula (w=415, h=195, diagonal clear view South of West plinth!)
+    case 10: // West Painting: Leporungula (w=415, h=195, diagonal clear view South of West plinth!)
       setGlideShot(3, 4.6f, t, false, -210, 165, -245, 75, -492, -45, 10, -492, -18, -20);
       break;
-    case 17: // Ethereal Woman sculpture: smooth curved orbit looking gently down & up!
+    case 11: // Ethereal Woman sculpture: smooth curved orbit looking gently down & up!
       setStatueOrbitShot(3, 5.0f, t, -165, 0, 165, 1.55f, -0.85f, 18, -16);
       break;
-    case 18: // North-Left Painting: Interwoven Life (w=192, h=224, y=-30 -> full frame!)
+    case 12: // North-Left Painting: Interwoven Life (w=192, h=224, y=-30 -> full frame!)
       setPaintingShot(3, 4.6f, t, "NORTH", -280, -30, -592, 192, 224, 325, 30);
       break;
-    case 19: // Bronze Arch & Dusk Sun panorama: slow tilt UP toward glowing sunset!
+    case 13: // Bronze Arch & Dusk Sun panorama: slow tilt UP toward glowing sunset!
       setGlideShot(3, 3.8f, t, false, -90, -290, 45, -220, 0, -130, -750, 40, -185, -900);
       break;
-    case 20: // Fantasy Gown 3D garment: smooth curved orbit from hem up to shoulders!
+    case 14: // Fantasy Gown 3D garment: smooth curved orbit from hem up to shoulders!
       setStatueOrbitShot(3, 5.2f, t, 165, 0, 175, 2.35f, 4.05f, 22, -32);
       break;
-    case 21: // East Painting: Volanpisces (w=415, h=195, clear diagonal view South of East plinth!)
+    case 15: // East Painting: Volanpisces (w=415, h=195, clear diagonal view South of East plinth!)
       setGlideShot(3, 4.6f, t, false, 245, 75, 210, 175, 492, -45, -15, 492, -18, 20);
       break;
-    case 22: // South-Right Painting: Nature Reclaims (organic vine frame, w=210, h=216, y=-30!)
+    case 16: // South-Right Painting: Nature Reclaims (organic vine frame, w=210, h=216, y=-30!)
       setPaintingShot(3, 4.8f, t, "SOUTH", 258, -30, 592, 210, 216, 315, 32);
       break;
-    case 23: // Slow glide toward South white door (opens into Room 2's meadow!) & cross!
+    case 17: // Slow glide toward South white door (opens into Room 2's meadow!) & cross!
       setGlideShot(3, 4.6f, t, true, 120, 340, 0, 650, 0, -45, 750, 0, -30, 950);
       break;
 
-    // ---- RETURN GLIDE THROUGH ROOM 2 -> ROOM 1 (Loops back to Shot 0!) ----
+    // ---- RETURN GLIDE DOWN ROOM 2 CENTER AISLE (Loops straight back to Shot 0!) ----
     default:
-      setGlideShot(2, 6.2f, t, true, 0, -420, 0, 650, 0, -70, 500, 0, -20, 950);
+      setGlideShot(2, 5.4f, t, false, 0, -430, 0, 460, 0, -85, 350, 0, -110, -180);
       break;
   }
 }
