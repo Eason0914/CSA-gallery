@@ -21,6 +21,21 @@ final float ROOM23_SPACING = 1160.0f;
 
 int currentRoomId = 2;
 
+// Exhibition Auto-Tour ([T] to start/stop; any walk/look/room key yields to manual control)
+boolean autoTourActive = false;
+int tourShot = 6;              // starts at Room 2 entrance when launched in Room 2
+float tourElapsed = 0.0f;
+int tourLastMillis = 0;
+final int TOUR_SHOT_COUNT = 25;
+float tourTargetX = 0.0f;
+float tourTargetZ = 0.0f;
+float tourLookTargetX = 0.0f;
+float tourLookTargetY = -15.0f;
+float tourLookTargetZ = 0.0f;
+float tourShotDuration = 4.0f;
+int tourShotRoom = 2;
+boolean tourIsPortalShot = false;
+
 void settings() {
   size(1440, 900, P3D);
   smooth(4);
@@ -45,7 +60,7 @@ void setup() {
   room2NorthDoor = new Doorway("NORTH", 2, 3, room3.getRoomTitle(), 0.0f, 470.0f, -HALF_PI);
   room3SouthDoor = new Doorway("SOUTH", 3, 2, room2.getRoomTitle(), 0.0f, -470.0f, HALF_PI);
 
-  println("[Joined Gallery] Setup complete! Press [1], [2], [3] or walk seamlessly through the doors.");
+  println("[Joined Gallery] Setup complete! Press [1]/[2]/[3] to switch rooms, [T] for Auto-Tour.");
 }
 
 void checkPortalTransitions() {
@@ -71,8 +86,12 @@ void checkPortalTransitions() {
 }
 
 void draw() {
-  // 1. Update camera & convert coordinates BEFORE rendering so crossing is 0-jump, 0-flash!
-  engine.updateCamera(currentRoomId, room1, room2, room3);
+  // 1. Update camera (Auto-Tour or manual) & convert portal coordinates BEFORE rendering
+  if (autoTourActive) {
+    updateAutoTour();
+  } else {
+    engine.updateCamera(currentRoomId, room1, room2, room3);
+  }
   checkPortalTransitions();
 
   // 2. Begin 3D scene for the active room
@@ -214,9 +233,32 @@ void draw() {
   }
 
   engine.drawHUD(currentRoomId, activeRoomTitle, activeCurators, activePainting, activeStatue, activeDoorway, s1, s2, currentLight);
+  if (autoTourActive) {
+    drawAutoTourBadge();
+  }
 }
 
 void keyPressed() {
+  if (key == 't' || key == 'T') {
+    if (autoTourActive) {
+      stopAutoTour("Auto-Tour stopped — manual control");
+    } else {
+      startAutoTour();
+    }
+    return;
+  }
+
+  // Any manual movement, turn, or room-jump key gracefully yields control from Auto-Tour
+  boolean manualNavKey = (key == 'w' || key == 'W' || key == 's' || key == 'S'
+                       || key == 'a' || key == 'A' || key == 'd' || key == 'D'
+                       || key == 'q' || key == 'Q' || key == 'e' || key == 'E'
+                       || key == 'v' || key == 'V'
+                       || key == '1' || key == '2' || key == '3'
+                       || (key == CODED && (keyCode == UP || keyCode == DOWN || keyCode == LEFT || keyCode == RIGHT)));
+  if (autoTourActive && manualNavKey) {
+    stopAutoTour("Auto-Tour paused — manual control");
+  }
+
   engine.handleKeyPressed(key, keyCode);
 
   GalleryLight activeLight = (currentRoomId == 1) ? room1.getRoomLight()
@@ -279,5 +321,314 @@ void keyReleased() {
 }
 
 void mouseDragged() {
+  if (autoTourActive) {
+    stopAutoTour("Auto-Tour paused — manual control");
+  }
   engine.handleMouseDragged();
+}
+
+
+// ============================================================================
+// EXHIBITION AUTO-TOUR (Continuous [V]-Style Cinematic Glide Across 3 Rooms)
+// Never hard-stops: uses [V] full-frame viewing distances, dynamic 3D pitch
+// (looking up at tall works / arches / sky, down at sculptures / water),
+// gentle lateral painting sweeps, and curved [V]-style 3D statue orbits.
+// ============================================================================
+void startAutoTour() {
+  autoTourActive = true;
+  tourElapsed = 0.0f;
+  tourLastMillis = millis();
+  if (currentRoomId == 1) {
+    tourShot = 0;
+  } else if (currentRoomId == 3) {
+    tourShot = 15;
+  } else {
+    tourShot = 6;
+  }
+  engine.showToast("Auto-Tour ON — press [T] or move to stop", 150);
+}
+
+void stopAutoTour(String message) {
+  autoTourActive = false;
+  tourElapsed = 0.0f;
+  engine.showToast(message, 120);
+}
+
+void updateAutoTour() {
+  int now = millis();
+  float dt = constrain((now - tourLastMillis) / 1000.0f, 0.001f, 0.05f);
+  tourLastMillis = now;
+
+  if (engine.toastTimer > 0) {
+    engine.toastTimer--;
+  }
+
+  // Evaluate current shot at current progress to check room ownership
+  evaluateTourShot(tourShot, 0.0f);
+  if (currentRoomId != tourShotRoom) {
+    // Just crossed a doorway portal into the next room: advance seamlessly!
+    tourShot = (tourShot + 1) % TOUR_SHOT_COUNT;
+    tourElapsed = 0.0f;
+    evaluateTourShot(tourShot, 0.0f);
+    if (currentRoomId != tourShotRoom) {
+      if (currentRoomId == 1) tourShot = 0;
+      else if (currentRoomId == 3) tourShot = 15;
+      else tourShot = 6;
+      evaluateTourShot(tourShot, 0.0f);
+    }
+  }
+
+  // Evaluate shot at current progress first to measure arrival distance
+  float rawT = (tourShotDuration > 0.01f) ? constrain(tourElapsed / tourShotDuration, 0.0f, 1.0f) : 1.0f;
+  evaluateTourShot(tourShot, rawT);
+
+  float remDx = tourTargetX - engine.camX;
+  float remDz = tourTargetZ - engine.camZ;
+  float remDist = sqrt(remDx * remDx + remDz * remDz);
+
+  // While transitioning across the room between artworks, advance the shot clock
+  // slowly so the transition feels calm and unhurried, and the full sweep plays on arrival.
+  float clockRate = (tourIsPortalShot || remDist < 85.0f) ? 1.0f : 0.20f;
+  tourElapsed += dt * clockRate;
+  rawT = (tourShotDuration > 0.01f) ? constrain(tourElapsed / tourShotDuration, 0.0f, 1.0f) : 1.0f;
+  evaluateTourShot(tourShot, rawT);
+
+  // Smooth Steadicam tracking with capped transition speed (no fast zip or whip-pan!)
+  float posRate = tourIsPortalShot ? 2.8f : 1.65f;
+  float rotRate = 2.0f;
+  float posAlpha = 1.0f - exp(-posRate * dt);
+  float rotAlpha = 1.0f - exp(-rotRate * dt);
+
+  float stepX = (tourTargetX - engine.camX) * posAlpha;
+  float stepZ = (tourTargetZ - engine.camZ) * posAlpha;
+  float stepLen = sqrt(stepX * stepX + stepZ * stepZ);
+  float maxMoveStep = (tourIsPortalShot ? 185.0f : 140.0f) * dt;
+  if (stepLen > maxMoveStep && stepLen > 0.0001f) {
+    float s = maxMoveStep / stepLen;
+    stepX *= s;
+    stepZ *= s;
+  }
+  engine.camX += stepX;
+  engine.camZ += stepZ;
+
+  // Dynamic 3D yaw & pitch aimed directly at the 3D look target (real 抬头 / 低头!)
+  float lookDx = tourLookTargetX - engine.camX;
+  float lookDy = tourLookTargetY - engine.camY;
+  float lookDz = tourLookTargetZ - engine.camZ;
+  float horizDist = max(12.0f, sqrt(lookDx * lookDx + lookDz * lookDz));
+  float desiredYaw = atan2(lookDz, lookDx);
+  float desiredPitch = constrain(atan2(lookDy, horizDist), -0.45f, 0.45f);
+
+  float yawStep = wrapAngleDiff(desiredYaw - engine.yaw) * rotAlpha;
+  float maxYawStep = 0.95f * dt; // ~54 deg/sec max turn -> calm, cinematic pan
+  yawStep = constrain(yawStep, -maxYawStep, maxYawStep);
+  engine.yaw += yawStep;
+
+  float pitchStep = (desiredPitch - engine.pitch) * rotAlpha;
+  float maxPitchStep = 0.45f * dt;
+  pitchStep = constrain(pitchStep, -maxPitchStep, maxPitchStep);
+  engine.pitch += pitchStep;
+
+  // Advance immediately when shot finishes (no dead stop!).
+  // Portal shots keep gliding gently until checkPortalTransitions() switches rooms.
+  if (tourElapsed >= tourShotDuration && !tourIsPortalShot) {
+    tourShot = (tourShot + 1) % TOUR_SHOT_COUNT;
+    tourElapsed = 0.0f;
+  }
+}
+
+// [V]-style full-frame painting shot: computes exact full-frame distance from
+// the 60-deg lens, glides smoothly parallel to the wall without stopping, and
+// gently tilts pitch from upper canvas to lower canvas/plaque so 100% is visible.
+void setPaintingShot(int roomId, float duration, float t,
+                     String wallSide, float artX, float artY, float artZ,
+                     float artW, float artH, float maxBack, float lateralSweep) {
+  tourShotRoom = roomId;
+  tourShotDuration = duration;
+  tourIsPortalShot = false;
+
+  float halfLens = tan(PI / 6.0f);
+  float aspect = (float) width / (float) height;
+  float back = max(artH * 0.86f / halfLens, artW * 0.82f / (halfLens * aspect));
+  if (maxBack > 0.0f) {
+    back = min(back, maxBack);
+  }
+
+  float outX = 0.0f;
+  float outZ = 0.0f;
+  float tangX = 0.0f;
+  float tangZ = 0.0f;
+  if (wallSide.equals("WEST")) {
+    outX = 1.0f; tangZ = -1.0f;
+  } else if (wallSide.equals("EAST")) {
+    outX = -1.0f; tangZ = 1.0f;
+  } else if (wallSide.equals("NORTH")) {
+    outZ = 1.0f; tangX = 1.0f;
+  } else {
+    outZ = -1.0f; tangX = -1.0f;
+  }
+
+  float u = t * t * (3.0f - 2.0f * t);
+  float shift = lerp(-lateralSweep, lateralSweep, u);
+  // Subtle dolly-in then out (+14 -> -6 -> +10) so the camera always feels alive
+  float depthWave = 10.0f * cos(t * TWO_PI);
+
+  tourTargetX = artX + outX * (back + depthWave) + tangX * shift;
+  tourTargetZ = artZ + outZ * (back + depthWave) + tangZ * shift;
+  tourLookTargetX = artX + tangX * (shift * 0.22f);
+  tourLookTargetY = artY + lerp(-14.0f, 10.0f, u);
+  tourLookTargetZ = artZ + tangZ * (shift * 0.22f);
+}
+
+// [V]-style continuous 3D statue orbit: sweeps a smooth curved arc around the
+// sculpture while gently tilting pitch up/down to showcase full 3D silhouette.
+void setStatueOrbitShot(int roomId, float duration, float t,
+                        float sx, float sz, float radius,
+                        float angleStart, float angleEnd,
+                        float lookYStart, float lookYEnd) {
+  tourShotRoom = roomId;
+  tourShotDuration = duration;
+  tourIsPortalShot = false;
+
+  float u = t * t * (3.0f - 2.0f * t);
+  float angle = lerp(angleStart, angleEnd, u);
+  tourTargetX = sx + radius * cos(angle);
+  tourTargetZ = sz + radius * sin(angle);
+  tourLookTargetX = sx;
+  tourLookTargetY = lerp(lookYStart, lookYEnd, u);
+  tourLookTargetZ = sz;
+}
+
+// Continuous panorama / corridor / portal-crossing shot with smooth 3D look sweep.
+void setGlideShot(int roomId, float duration, float t, boolean isPortal,
+                  float x0, float z0, float x1, float z1,
+                  float lx0, float ly0, float lz0,
+                  float lx1, float ly1, float lz1) {
+  tourShotRoom = roomId;
+  tourShotDuration = duration;
+  tourIsPortalShot = isPortal;
+
+  float u = isPortal ? t : (t * t * (3.0f - 2.0f * t));
+  tourTargetX = lerp(x0, x1, u);
+  tourTargetZ = lerp(z0, z1, u);
+  tourLookTargetX = lerp(lx0, lx1, u);
+  tourLookTargetY = lerp(ly0, ly1, u);
+  tourLookTargetZ = lerp(lz0, lz1, u);
+}
+
+void evaluateTourShot(int shot, float t) {
+  switch (shot) {
+    // ---- ROOM 1 (Botticelli Reference) ----
+    case 0: // Room 1 entrance panorama: look slightly up at coffered ceiling & archway
+      setGlideShot(1, 3.6f, t, false, 0, 340, -120, 140, 0, -90, -250, -350, -20, 0);
+      break;
+    case 1: // Primavera (West wall, w=310, h=205, y=-15)
+      setPaintingShot(1, 4.4f, t, "WEST", -492, -15, 0, 310, 205, 340, 34);
+      break;
+    case 2: // Venus de' Medici statue orbit (West pedestal -210, -190)
+      setStatueOrbitShot(1, 4.4f, t, -210, -190, 165, 1.55f, 0.25f, 15, -20);
+      break;
+    case 3: // Palette of King Narmer orbit (East pedestal +210, -190)
+      setStatueOrbitShot(1, 4.4f, t, 210, -190, 165, 2.85f, 1.55f, 15, -18);
+      break;
+    case 4: // The Birth of Venus (East wall, w=290, h=190, y=-15)
+      setPaintingShot(1, 4.4f, t, "EAST", 492, -15, 0, 290, 190, 340, 34);
+      break;
+    case 5: // Approach & glide seamlessly through Room 1 North Archway -> Room 2
+      setGlideShot(1, 4.2f, t, true, 140, -220, 0, -645, 0, -35, -750, 0, -25, -950);
+      break;
+
+    // ---- ROOM 2 (Our Team: nature) ----
+    case 6: // Room 2 meadow entrance panorama: tilt up toward sky & hills, then toward West wing
+      setGlideShot(2, 4.0f, t, false, 0, 460, -100, 355, 0, -135, -200, -380, -65, 320);
+      break;
+    case 7: // Work I: THE CUT (West wall, y=-60, w=160, h=200 -> full branch frame + label!)
+      setPaintingShot(2, 4.6f, t, "WEST", -466, -60, 365, 160, 200, 300, 28);
+      break;
+    case 8: // Cy's Water Stone Sculpture: [V]-style orbit looking down into ripples & water drops!
+      setStatueOrbitShot(2, 5.2f, t, -180, 0, 175, 2.30f, 4.25f, 18, -12);
+      break;
+    case 9: // Work II: THE OVERGROWN (West wall, y=-60, w=320, h=196 -> full wide frame!)
+      setPaintingShot(2, 4.8f, t, "WEST", -466, -60, -129, 320, 196, 295, 28);
+      break;
+    case 10: // Work III: THE COEXIST (North-West wall, y=-50, w=164, h=200 -> full acrylic frame!)
+      setPaintingShot(2, 4.6f, t, "NORTH", -398, -50, -566, 164, 200, 300, 30);
+      break;
+    case 11: // Qxy's Cabinet (Wrong Classification): smooth [V]-style curved orbit across front!
+      setStatueOrbitShot(2, 5.2f, t, 180, 0, 175, -1.95f, 1.95f, -18, 12);
+      break;
+    case 12: // Qxy's Dragon (Rhodophaga insectivora, East wall, y=-50, w=290, h=132)
+      setPaintingShot(2, 4.6f, t, "EAST", 466, -50, 0, 290, 132, 210, 32);
+      break;
+    case 13: // Smooth approach to North white door (slow glide so door swings open into dusk!)
+      setGlideShot(2, 3.8f, t, false, 180, -210, 0, -405, 0, -65, -620, 0, -35, -800);
+      break;
+    case 14: // Continuous glide straight through open white door -> Room 3!
+      setGlideShot(2, 2.2f, t, true, 0, -415, 0, -610, 0, -35, -850, 0, -60, -1000);
+      break;
+
+    // ---- ROOM 3 (The Unwritten Atlas) ----
+    case 15: // Dusk Courtyard panorama: tilt UP to showcase bronze arch, sunset sun & evening sky!
+      setGlideShot(3, 4.2f, t, false, 0, 490, -120, 250, 0, -165, -700, -350, -35, 30);
+      break;
+    case 16: // West Painting: Leporungula (w=415, h=195, diagonal clear view South of West plinth!)
+      setGlideShot(3, 4.6f, t, false, -210, 165, -245, 75, -492, -45, 10, -492, -18, -20);
+      break;
+    case 17: // Ethereal Woman sculpture: smooth curved orbit looking gently down & up!
+      setStatueOrbitShot(3, 5.0f, t, -165, 0, 165, 1.55f, -0.85f, 18, -16);
+      break;
+    case 18: // North-Left Painting: Interwoven Life (w=192, h=224, y=-30 -> full frame!)
+      setPaintingShot(3, 4.6f, t, "NORTH", -280, -30, -592, 192, 224, 325, 30);
+      break;
+    case 19: // Bronze Arch & Dusk Sun panorama: slow tilt UP toward glowing sunset!
+      setGlideShot(3, 3.8f, t, false, -90, -290, 45, -220, 0, -130, -750, 40, -185, -900);
+      break;
+    case 20: // Fantasy Gown 3D garment: smooth curved orbit from hem up to shoulders!
+      setStatueOrbitShot(3, 5.2f, t, 165, 0, 175, 2.35f, 4.05f, 22, -32);
+      break;
+    case 21: // East Painting: Volanpisces (w=415, h=195, clear diagonal view South of East plinth!)
+      setGlideShot(3, 4.6f, t, false, 245, 75, 210, 175, 492, -45, -15, 492, -18, 20);
+      break;
+    case 22: // South-Right Painting: Nature Reclaims (organic vine frame, w=210, h=216, y=-30!)
+      setPaintingShot(3, 4.8f, t, "SOUTH", 258, -30, 592, 210, 216, 315, 32);
+      break;
+    case 23: // Slow glide toward South white door (opens into Room 2's meadow!) & cross!
+      setGlideShot(3, 4.6f, t, true, 120, 340, 0, 650, 0, -45, 750, 0, -30, 950);
+      break;
+
+    // ---- RETURN GLIDE THROUGH ROOM 2 -> ROOM 1 (Loops back to Shot 0!) ----
+    default:
+      setGlideShot(2, 6.2f, t, true, 0, -420, 0, 650, 0, -70, 500, 0, -20, 950);
+      break;
+  }
+}
+
+float wrapAngleDiff(float diff) {
+  while (diff > PI) diff -= TWO_PI;
+  while (diff < -PI) diff += TWO_PI;
+  return diff;
+}
+
+void drawAutoTourBadge() {
+  hint(DISABLE_DEPTH_TEST);
+  camera();
+  ortho();
+  noLights();
+  textFont(engine.uiFont);
+  noStroke();
+  fill(20, 26, 28, 220);
+  rect(width - 216, height - 74, 196, 30, 6);
+  stroke(216, 174, 118, 210);
+  strokeWeight(1.2f);
+  noFill();
+  rect(width - 216, height - 74, 196, 30, 6);
+  float pulse = 0.55f + 0.45f * sin(millis() * 0.005f);
+  noStroke();
+  fill(116, 220, 148, 255 * pulse);
+  ellipse(width - 199, height - 59, 8, 8);
+  fill(244, 230, 196);
+  textAlign(LEFT, CENTER);
+  textSize(12);
+  text("AUTO-TOUR  ([T] Stop)", width - 187, height - 59);
+  hint(ENABLE_DEPTH_TEST);
 }

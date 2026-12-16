@@ -331,3 +331,7 @@ Day 18 Follow-up 5 (2026-12-15) | Milestone: Large intro card removed
 Day 19 (2026-12-16) | Milestone: Portal frustum and closed-door culling
 - Done: Added conservative 60-degree half-FOV portal view culling (isPortalInView / isPointInViewCone) in APCSA_GalleryStarter.pde and closed-door culling (isExitDoorOpen + single-frame guard lastDoorUpdateFrame + closed door leaf fallback in displayDoorFrameAt) in Room2_StudentTemplate.pde so closed or off-screen neighbour rooms skip stencil and vertex submission with zero visual change.
 - Verification: check_room.sh PASS (0 FAIL, 0 WARN); Processing 4.5.8 --build PASS; live 3-room run verified smooth opening from both sides with zero pop-in.
+
+Day 19 Follow-up (2026-12-16) | Milestone: Exhibition Auto-Tour ([T]) across all 3 rooms
+- Done: Added a continuous [V]-style cinematic Auto-Tour mode (press [T] to toggle; any walk/look/room key or mouse drag yields manual control) in APCSA_GalleryStarter.pde, plus "Tour: [T]" in the GalleryEngine.pde bottom help bar. Uses [V] full-frame painting distances with dynamic 3D pitch (looking up at tall works/arches/sky and down at sculptures/water), continuous lateral painting sweeps, curved 3D sculpture orbits, capped calm transition speeds between artworks, and seamless portal crossings across Rooms 1, 2, and 3. Room2_StudentTemplate.pde untouched.
+- Verification: Processing 4.5.8 --build PASS; live 3-room run verified framing, smooth transitions, and portal crossings.

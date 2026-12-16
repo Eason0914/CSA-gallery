@@ -1306,7 +1306,7 @@ class GalleryEngine {
       fill(206, 198, 184);
       textAlign(CENTER, CENTER);
       textSize(12);
-      text("Move: [W][A][S][D]/Arrows  |  Look: Drag Mouse or [Q]/[E]  |  Light: [L] Preset, [ / ] Dim/Bright  |  Plaque: [I]  |  Rooms: [1]/[2]/[3]",
+      text("Move: [W][A][S][D]/Arrows  |  Look: Drag Mouse or [Q]/[E]  |  Light: [L] Preset, [ / ] Dim/Bright  |  Plaque: [I]  |  Rooms: [1]/[2]/[3]  |  Tour: [T]",
            width * 0.5f, height - 17);
     }
 
