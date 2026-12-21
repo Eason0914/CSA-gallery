@@ -144,6 +144,7 @@ void draw() {
     }
 
   } else if (currentRoomId == 2) {
+    room2.setSuppressViewHint(autoTourActive);
     room2.display(engine);
     room2SouthDoor.display(engine);
 
@@ -329,7 +330,7 @@ void mouseDragged() {
 
 
 // ============================================================================
-// EXHIBITION AUTO-TOUR (Continuous [V]-Style Cinematic Glide Across 3 Rooms)
+// EXHIBITION AUTO-TOUR (Continuous [V]-Style Cinematic Glide Across Rooms 2 & 3)
 // Never hard-stops: uses [V] full-frame viewing distances, dynamic 3D pitch
 // (looking up at tall works / arches / sky, down at sculptures / water),
 // gentle lateral painting sweeps, and curved [V]-style 3D statue orbits.
@@ -532,25 +533,25 @@ void evaluateTourShot(int shot, float t) {
       setGlideShot(2, 4.0f, t, false, 0, 460, -100, 355, 0, -135, -200, -380, -65, 320);
       break;
     case 1: // Work I: THE CUT (West wall, y=-60, w=160, h=200 -> full branch frame + label!)
-      setPaintingShot(2, 4.6f, t, "WEST", -466, -60, 365, 160, 200, 300, 28);
+      setPaintingShot(2, 4.6f, t, "WEST", -466, -60, 365, 160, 200, 225, 28);
       break;
-    case 2: // Cy's Water Stone Sculpture: [V]-style orbit looking down into ripples & water drops!
-      setStatueOrbitShot(2, 5.2f, t, -180, 0, 175, 2.30f, 4.25f, 18, -12);
+    case 2: // Cy's Water Stone Sculpture: [V]-style orbit West-to-North (clears CyStand at z=245!)
+      setStatueOrbitShot(2, 5.2f, t, -180, 0, 175, 3.05f, 4.60f, 18, -12);
       break;
     case 3: // Work II: THE OVERGROWN (West wall, y=-60, w=320, h=196 -> full wide frame!)
       setPaintingShot(2, 4.8f, t, "WEST", -466, -60, -129, 320, 196, 295, 28);
       break;
     case 4: // Work III: THE COEXIST (North-West wall, y=-50, w=164, h=200 -> full acrylic frame!)
-      setPaintingShot(2, 4.6f, t, "NORTH", -398, -50, -566, 164, 200, 300, 30);
+      setPaintingShot(2, 4.6f, t, "NORTH", -398, -50, -566, 164, 200, 280, 30);
       break;
-    case 5: // Qxy's Cabinet (Wrong Classification): smooth [V]-style curved orbit across front!
-      setStatueOrbitShot(2, 5.2f, t, 180, 0, 175, -1.95f, 1.95f, -18, 12);
+    case 5: // Qxy's Cabinet (Wrong Classification): sweep NW -> center aisle -> South front -> East
+      setStatueOrbitShot(2, 6.2f, t, 180, 0, 175, 3.98f, 0.05f, -18, 12);
       break;
-    case 6: // Qxy's Dragon (Rhodophaga insectivora, East wall, y=-50, w=290, h=132)
-      setPaintingShot(2, 4.6f, t, "EAST", 466, -50, 0, 290, 132, 210, 32);
+    case 6: // Qxy's Dragon (Rhodophaga insectivora, East wall, South -> North sweep clears cabinet)
+      setPaintingShot(2, 4.6f, t, "EAST", 466, -50, 0, 290, 132, 195, -32);
       break;
     case 7: // Smooth approach to North white door (slow glide so door swings open into dusk!)
-      setGlideShot(2, 3.8f, t, false, 180, -210, 0, -405, 0, -65, -620, 0, -35, -800);
+      setGlideShot(2, 3.8f, t, false, 240, -210, 0, -405, 0, -65, -620, 0, -35, -800);
       break;
     case 8: // Continuous glide straight through open white door -> Room 3!
       setGlideShot(2, 2.2f, t, true, 0, -415, 0, -610, 0, -35, -850, 0, -60, -1000);
@@ -572,8 +573,8 @@ void evaluateTourShot(int shot, float t) {
     case 13: // Bronze Arch & Dusk Sun panorama: slow tilt UP toward glowing sunset!
       setGlideShot(3, 3.8f, t, false, -90, -290, 45, -220, 0, -130, -750, 40, -185, -900);
       break;
-    case 14: // Fantasy Gown 3D garment: smooth curved orbit from hem up to shoulders!
-      setStatueOrbitShot(3, 5.2f, t, 165, 0, 175, 2.35f, 4.05f, 22, -32);
+    case 14: // Fantasy Gown 3D garment: sweep NW -> center aisle -> South front -> SE (clears plinth!)
+      setStatueOrbitShot(3, 5.8f, t, 165, 0, 175, 3.85f, 0.50f, 22, -32);
       break;
     case 15: // East Painting: Volanpisces (w=415, h=195, clear diagonal view South of East plinth!)
       setGlideShot(3, 4.6f, t, false, 245, 75, 210, 175, 492, -45, -15, 492, -18, 20);

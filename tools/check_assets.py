@@ -289,7 +289,7 @@ def main():
             continue  # deleted in working tree
         size = os.path.getsize(path)
         total += size
-        parts = os.path.normpath(os.path.relpath(path, os.getcwd())).split(os.sep)
+        parts = os.path.normpath(os.path.relpath(path, REPO_ROOT)).split(os.sep)
         team = parts[1] + "/" if len(parts) > 2 and parts[0] == "data" else "(shared data/ root)"
         team_totals[team] = team_totals.get(team, 0) + size
         ext = os.path.splitext(path)[1].lower()

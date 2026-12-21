@@ -49,7 +49,7 @@ class Room2_StudentTemplate {
   private final float INTRO_W = 160.0f;         // wall label width (bilingual: English
                                                 // left, Chinese right; height from the text)
   private final float STAND_X = -165.0f;        // slanted stand for cy's sculpture
-  private final float STAND_Z = 235.0f;        // slanted plate reaches z >= 176 > orbit 175
+  private final float STAND_Z = 245.0f;         // slanted plate stays outside [V] orbit (10-unit clearance to north collision at z=185)
   private final float EAST_WALL_X = 479.0f;     // East wall: qxy's work
   private final float EAST_WALL_Z = -80.0f;     // runs z = -360..+200 (longer to the
   private final float EAST_WALL_LENGTH = 560.0f; // North for qxy's label)
@@ -159,6 +159,7 @@ class Room2_StudentTemplate {
   private int lastViewMillis = 0;
   private boolean vKeyWasDown = false;
   private String lastViewHint = "";
+  private boolean suppressViewHint = false;
 
   // === STUDENT TODO 2 (AP CSA Unit 3: Constructor & Overloading) ===
   // Overloaded 1-parameter constructor (required by teacher integration) chains via this(...)
@@ -190,7 +191,7 @@ class Room2_StudentTemplate {
     // TODO 2A: 4 Painting objects, from the art team's sketch (2026-12-09).
     // x, z = the point on the wall surface where the work hangs; width/height
     // follow each image's pixel ratio (1639x2048, 2048x1253, 1678x2048) so
-    // nothing is stretched. Titles and texts are drafts for the art team.
+    // nothing is stretched. Final titles and FFCC texts from the art team.
     this.westSouthPainting = new Painting(
       engine,
       "THE CUT",
@@ -422,7 +423,10 @@ class Room2_StudentTemplate {
                         String date, String medium, String meaning, String mediumZh, String meaningZh) {
     // cy's texts have two headed parts; qxy's are two plain paragraphs
     boolean byCy = (work != QXY_PAINTING && work != QXY_STATUE);
-    String artist = byCy ? "CAOYI" : "QIAN YIXI";
+    String artist = "QIAN YIXI";
+    if (byCy) {
+      artist = "CAOYI";
+    }
     if (work == WORK_I) {
       this.introWorkI = makeIntroLabel(regular, bold, chinese, 1280, 1200, artist, byCy, title, titleZh, date, medium, meaning, mediumZh, meaningZh);
     } else if (work == WORK_II) {
@@ -584,12 +588,15 @@ class Room2_StudentTemplate {
     if (statue == null || statue.getPreviewImage() == null) {
       return;
     }
+    if (!new File(dataPath(fileName)).exists()) {
+      return;
+    }
     PImage picture = loadImage(fileName);
     if (picture == null) {
       return;
     }
     PImage thumb = statue.getPreviewImage();
-    thumb.copy(picture, 0, 0, picture.width, picture.height, 0, 0, thumb.width, thumb.height);
+    thumb.copy(picture, 0, 0, picture.pixelWidth, picture.pixelHeight, 0, 0, thumb.pixelWidth, thumb.pixelHeight);
   }
 
   // ---- Size and height of each painting: ONE place for these numbers ------
@@ -739,6 +746,10 @@ class Room2_StudentTemplate {
   // (used by portal culling so a closed door skips rendering the neighbour room).
   public boolean isExitDoorOpen() {
     return this.doorOpen > 0.005f;
+  }
+
+  public void setSuppressViewHint(boolean suppress) {
+    this.suppressViewHint = suppress;
   }
 
   // Draws Room 2's exact weathered white door frame & threshold at targetZ
@@ -928,10 +939,19 @@ class Room2_StudentTemplate {
   public Painting getActivePainting(float visitorX, float visitorZ) {
     boolean inFrontOfWestWall = visitorX > WEST_WALL_X + WALL_THICKNESS * 0.5f;
     boolean inFrontOfEastWall = visitorX < EAST_WALL_X - WALL_THICKNESS * 0.5f;
-    if (viewingPainting()) {
+    if (viewingStatue()) {
+      return null;
+    } else if (viewingPainting()) {
       return paintingFor(this.viewWork);
     } else if (this.westPainting != null && inFrontOfWestWall && this.westPainting.isVisitorNear(visitorX, visitorZ)) {
-      return this.westPainting;
+      float westDist = this.westPainting.distanceToVisitor(visitorX, visitorZ);
+      if (this.northLeftPainting != null && this.northLeftPainting.distanceToVisitor(visitorX, visitorZ) < westDist) {
+        return this.northLeftPainting;
+      } else if (this.westSouthPainting != null && this.westSouthPainting.distanceToVisitor(visitorX, visitorZ) < westDist) {
+        return this.westSouthPainting;
+      } else {
+        return this.westPainting;
+      }
     } else if (this.eastPainting != null && inFrontOfEastWall && this.eastPainting.isVisitorNear(visitorX, visitorZ)) {
       return this.eastPainting;
     } else if (this.northLeftPainting != null && this.northLeftPainting.isVisitorNear(visitorX, visitorZ)) {
@@ -944,9 +964,12 @@ class Room2_StudentTemplate {
   }
 
   public Statue getActiveStatue(float visitorX, float visitorZ) {
-    // While [V] shows a painting, its card wins over any sculpture nearby
-    // (work II's and the dragon's viewing points are inside a sculpture's zone)
-    if (viewingPainting()) {
+    // While [V] orbits a sculpture or shows a painting, lock the HUD card to that work
+    if (this.viewWork == CY_STATUE) {
+      return this.westFloorStatue;
+    } else if (this.viewWork == QXY_STATUE) {
+      return this.eastFloorStatue;
+    } else if (viewingPainting()) {
       return null;
     }
     boolean nearWest = this.westFloorStatue != null && this.westFloorStatue.isVisitorNear(visitorX, visitorZ);
@@ -1043,6 +1066,10 @@ class Room2_StudentTemplate {
     return this.viewWork >= WORK_I && this.viewWork <= QXY_PAINTING;
   }
 
+  private boolean viewingStatue() {
+    return this.viewWork == CY_STATUE || this.viewWork == QXY_STATUE;
+  }
+
   // display() runs after the engine has placed the camera, so changes made here
   // show from the next frame on (1/60 s later, not visible).
   private void updateViewing(GalleryEngine engine) {
@@ -1103,7 +1130,7 @@ class Room2_StudentTemplate {
       } else if (nearPainting != null) {
         near = nearPainting.getTitle();
       }
-      if (near.length() > 0 && !near.equals(this.lastViewHint)) {
+      if (!this.suppressViewHint && near.length() > 0 && !near.equals(this.lastViewHint)) {
         engine.showToast("Press [V] to view " + near, 110);
       }
       this.lastViewHint = near;
@@ -1224,7 +1251,10 @@ class Room2_StudentTemplate {
   private float pathDistance(float x, float z) {
     float oval = (float) Math.sqrt((x / RING_RADIUS_X) * (x / RING_RADIUS_X) + (z / RING_RADIUS_Z) * (z / RING_RADIUS_Z));
     float toRing = Math.abs(oval - 1.0f) * 340.0f;
-    float toGateLink = (Math.abs(z) > 300.0f) ? Math.abs(x) : 9999.0f;
+    float toGateLink = 9999.0f;
+    if (Math.abs(z) > 300.0f) {
+      toGateLink = Math.abs(x);
+    }
     return Math.min(toRing, toGateLink);
   }
 
@@ -1233,7 +1263,10 @@ class Room2_StudentTemplate {
     float angle = (float) Math.atan2(z / RING_RADIUS_Z, x / RING_RADIUS_X);
     int i = Math.round(angle / (TWO_PI / RING_STONES));
     boolean onRingStone = dist(x, z, ringStoneX(i), ringStoneZ(i)) < 21.0f;
-    float side = (z > 0) ? 1.0f : -1.0f;
+    float side = -1.0f;
+    if (z > 0) {
+      side = 1.0f;
+    }
     int k = constrain(Math.round((Math.abs(z) - GATE_START_Z) / GATE_STEP_Z), 0, 3);
     boolean onGateStone = dist(x, z, 0.0f, side * (GATE_START_Z + GATE_STEP_Z * k)) < 21.0f;
     return onRingStone || onGateStone;
@@ -1391,7 +1424,10 @@ class Room2_StudentTemplate {
     float radius = 2300.0f;
     int rings = 18;
     int slices = 24;
-    float startAngle = (half > 0) ? 0.0f : PI;
+    float startAngle = PI;
+    if (half > 0) {
+      startAngle = 0.0f;
+    }
 
     PShape s = createShape();
     s.beginShape(QUADS);
@@ -1461,7 +1497,10 @@ class Room2_StudentTemplate {
     int rings = 72;
     int slices = 160;
     float maxRadius = 2050.0f;
-    float startAngle = (half > 0) ? 0.0f : PI;
+    float startAngle = PI;
+    if (half > 0) {
+      startAngle = 0.0f;
+    }
 
     PShape s = createShape();
     s.beginShape(QUADS);
@@ -1539,7 +1578,10 @@ class Room2_StudentTemplate {
   // about as dense as the meadow grass (art team, 2026-12-10: "at least as
   // dense as inside"), without costing millions of blades.
   private PShape buildHillGrass(int half) {
-    float startAngle = (half > 0) ? 0.0f : PI;
+    float startAngle = PI;
+    if (half > 0) {
+      startAngle = 0.0f;
+    }
     int slices = 300;
     PShape s = createShape();
     s.beginShape(QUADS);
@@ -1775,7 +1817,11 @@ class Room2_StudentTemplate {
             float facing = -0.5f * radialDotSun - 1.6f * slope * tangentDotSun;
             float brush = (valueNoise(x / 10.0f, below / 26.0f, 21 + layer) * 0.65f
                          + valueNoise(x / 4.0f, below / 9.0f, 31 + layer) * 0.35f) - 0.5f;
-            float v = facing + brush * 0.3f + ((below < 10.0f) ? 0.08f : 0.0f);
+            float edgeBoost = 0.0f;
+            if (below < 10.0f) {
+              edgeBoost = 0.08f;
+            }
+            float v = facing + brush * 0.3f + edgeBoost;
             float lit = 0.7f * smooth01(-0.05f, 0.05f, v) + 0.3f * smooth01(-0.45f, 0.45f, v);
 
             // Snow on top, bare rock below it, grassy slopes at the foot
@@ -1799,7 +1845,10 @@ class Room2_StudentTemplate {
             // Blend over whatever farther layer is already painted here
             int under = img.get(x, y);
             float underAlpha = alpha(under) / 255.0f;
-            int mixed = (underAlpha > 0.0f) ? lerpColor(under, c, cover) : c;
+            int mixed = c;
+            if (underAlpha > 0.0f) {
+              mixed = lerpColor(under, c, cover);
+            }
             float outAlpha = Math.max(underAlpha, cover);
             img.set(x, y, color(red(mixed), green(mixed), blue(mixed), outAlpha * 255.0f));
           }
@@ -1817,7 +1866,10 @@ class Room2_StudentTemplate {
     s.texture(tex);
     s.noStroke();
     int segments = 96;
-    float start = (half > 0) ? 0.0f : PI;
+    float start = PI;
+    if (half > 0) {
+      start = 0.0f;
+    }
     for (int j = 0; j < segments; j++) {
       float a0 = start + PI * j / segments;
       float a1 = start + PI * (j + 1) / segments;
