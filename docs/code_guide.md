@@ -9,11 +9,11 @@
 
 - 整个展厅是**一个类** `Room2_StudentTemplate`（文件 `Room2_StudentTemplate.pde`）。
 - 老师的主程序 `APCSA_GalleryStarter.pde` 在开始时 `new` 出这个对象一次，然后**每一帧**（一秒约 50-60 次）调用它的方法：
-  1. `engine.updateCamera(...)` 里调用我们的 `canMoveTo(...)`：判断访客能不能走到下一个位置；
-  2. `room2.display(engine)`：把整个展厅画一遍；
-  3. `room2.drawNorthClosedWall(engine)`：老师规定的"北边封闭墙"。我们是中间展厅，接上 3 号展厅后老师会换成他的门拱，所以这里什么都不画，门改在 `display` 里画；
-  4. `getActivePainting(...)` / `getActiveStatue(...)`：决定屏幕下方显示哪件作品的介绍卡；
-  5. `isEnteringNorthDoor` / `isEnteringSouthDoor`：判断是不是走进了门，要换房间。
+  1. `engine.updateCamera(...)` 里调用我们的 `canMoveTo(...)`：判断访客能不能走到下一个位置。
+  2. `checkPortalTransitions()` 检查访客坐标有没有穿过门洞并完成房间坐标换算。
+  3. `room2.display(engine)`：把整个展厅画一遍。
+  4. `getActivePainting(...)` / `getActiveStatue(...)`：决定屏幕下方显示哪件作品的介绍卡。
+  5. `drawNorthClosedWall`、`isEnteringNorthDoor`、`isEnteringSouthDoor` 仍保留并完全匹配老师原版接口，供单房间合入老师原版主程序时使用（三房间合展版由 `checkPortalTransitions` 接管过门判断，且门画在 `display` 中）。
 - 所以这个类的结构是：**常量（final）+ 数据（instance variables）+ 老师要求的公开方法（public）+ 我们自己的辅助方法（private）**。
 - 文件从上到下的顺序：命名常量 → 实例变量 → 两个构造器（以及构造器用到的建场景小方法、画作尺寸方法）→ `display` → 门 → `getActivePainting` / `getActiveStatue` / `canMoveTo` → 一键观赏 → 各种画图辅助方法 → 文件最后是老师的门口接口和 getter。
 
@@ -49,16 +49,16 @@ private final int WORK_I = 1;            // 作品编号：WORK_I .. QXY_PAINTIN
 | :--- | :--- | :--- |
 | 展厅信息 | `roomTitle`、`curatorNames`（String） | 屏幕左上角显示的展厅名和策展人 |
 | 4 幅画 | `westSouthPainting`、`westPainting`、`northLeftPainting`、`eastPainting`（Painting） | 作品 I、II、III 和 qxy 的东墙作品。**组合（has-a）关系**：展厅"有"4 幅画 |
-| 画的铭牌 | `westSouthPlaque` 等 4 个（PImage） | 画下面的小牌子图片，构造器里做一次，之后每帧直接用 |
+| 画的铭牌与双语展板 | `westSouthPlaque` 等 4 个、`introWorkI`..`introQxyStatue`（PImage） | 画下面的铭牌图片与双语亚克力展板贴图，构造器里做一次，之后每帧直接用 |
 | 2 座雕塑 | `westFloorStatue`（cy）、`eastFloorStatue`（qxy）（Statue） | 两座雕塑对象 |
-| 灯光 | `roomLight`（GalleryLight） | 阳光；按 L 切换预设（白天/晚霞） |
-| 场景形状 | `skyNorth/skySouth`、`landNorth/landSouth`、`hillGrassNorth/South`、`farRangeNorth/South`、`cloudsNorth/South`、`meadowGround`、`meadowProps`、`grassBand0~3`（PShape） | 天空、山丘、山上的草、远山、云、草地、石头、四组随风摆的草。**构造器里只建一次**，每帧只画，所以快 |
-| 开关 | `showDistantLandscape`（boolean） | 合展时如果出问题，改成 false 就不画房间外的天空和山 |
+| 灯光 | `roomLight`（GalleryLight） | 傍晚光，按 L 切换预设（白天/暖光/晚霞） |
+| 场景形状 | `skyNorth/skySouth`、`landNorth/landSouth`、`hillGrassNorth/South`、`farRangeNorth/South`、`cloudsNorth/South`、`meadowGround`、`meadowProps`、`grassBand0~3`、`outerGrass0~3`（PShape） | 天空、山丘、山上的草、远山、云、草地、石头、四组室内与四组外围随风摆的草。**构造器里只建一次**，每帧只画，所以快 |
+| 开关 | `showDistantLandscape`、`portalRenderMode`（boolean） | 合展回退开关（改成 false 不画房间外的天空和山）与传送门视图标记 |
 | cy 的雕塑底座 | `cyStone`、`cyStoneGrass`（PShape）、`cyStoneTop`、`cyTurn`（float） | 石头底座、石头脚下的草、石头顶面高度、整体转的角度 |
-| 门 | `doorWear`（PImage）、`doorIvy`、`doorRubble`（PShape）、`doorOpen`（float） | 掉漆贴图、藤蔓、碎砖、门打开的程度（0 关 ~ 1 开） |
-| 着色器 | `toonShader`、`paintShader`（PShader）、`shaderReady`（boolean） | 卡通上色的小程序；文件找不到时 `shaderReady = false`，改用普通画法，不会崩 |
+| 门 | `doorWear`（PImage）、`doorIvy`、`doorRubble`（PShape）、`doorOpen`、`doorSwing`（float）、`lastDoorUpdateFrame`（int）、`visitorLastX/Z`（float） | 掉漆贴图、藤蔓、碎砖、门打开程度（0 关 ~ 1 开）、当前角度、每帧只更新一次的帧号与上一帧访客坐标（碰撞与防卡死用） |
+| 着色器 | `toonShader`、`paintShader`（PShader）、`shaderReady`（boolean） | 卡通上色的小程序，文件找不到时 `shaderReady = false`，改用普通画法，不会崩 |
 | 时间 | `sunsetAmount`（float） | 0 = 白天，1 = 晚霞，每帧慢慢靠近目标值 |
-| 一键观赏 | `viewWork`（int，取值是上面的作品编号常量）、`orbitAngle`（float）、`lastViewMillis`（int）、`vKeyWasDown`（boolean）、`lastViewHint`（String） | 正在看哪件作品（0 = 没在看，1-4 画，5-6 雕塑）、绕雕塑转到的角度、上一帧时间、上一帧 V 键是否按着、上次提示过哪件作品 |
+| 一键观赏 | `viewWork`（int）、`orbitAngle`（float）、`lastViewMillis`（int）、`vKeyWasDown`、`suppressViewHint`（boolean）、`lastViewHint`（String） | 正在看哪件作品（0 = 没在看，1-4 画，5-6 雕塑）、绕雕塑转到的角度、上一帧时间、V 键状态、Auto-Tour 静音开关、上次提示过的作品 |
 
 ### 1.2 举例说明（考试答法）
 
@@ -141,7 +141,7 @@ public Room2_StudentTemplate(GalleryEngine engine, float sunIntensity) {
 
 - **构造器的小帮手**：`createPlaques`、`buildScenery`、`loadShaders`、`buildMeadow`、`buildDoorDecor`。
 - **每幅画的尺寸（只写在一处）**：`paintingY`、`paintingWidth`、`paintingHeight`（构造器、`display`、一键观赏都问这三个方法，所以画框和画的尺寸永远一致）、`paintingFor`、`workNumberFor`。
-- **门**：`display` 最后调用 `drawExitDoor`，它按顺序调用 `updateDoorSwing`（算门开多大）、`drawDoorFrame`、`drawDoorLeaf`、`drawDoorFrameWear`、`drawDoorIvyAndRubble`。
+- **门与传送门接口**：`display` 最后调用 `drawExitDoor`，它按顺序调用 `updateDoorSwing`（调用 `updateDoorSwingFromCoords` 算门开多大并保存 `visitorLastX/Z` 与 `doorSwing`）、`drawDoorFrame`、`drawDoorLeaf`、`drawDoorFrameWear`、`drawDoorIvyAndRubble`。另外提供 `isExitDoorOpen`、`displayDoorFrameAt`、`displayInPortal` 和 `setSuppressViewHint` 供三房间合展主程序调用（老师原版忽略未调用的 public 方法）。
 - **画方块**：`boxAt(x, y, z, w, h, d)`：在 (x, y, z) 画一个 w×h×d 的方块。原来"挪过去—画方块—挪回来"的 4 行代码写了 30 遍，现在每处 1 行。
 - **其他小帮手**：`isMyRoom`（这是不是访客所在的房间）、`rockX` / `rockZ`（三块大石头的位置，画石头和碰撞都用它）、`grassBand`（第几组草）。
 - **一键观赏**：`updateViewing`（读 V 键、决定开始/结束）、`glideToPainting`（镜头移到画的正前方）、`orbitStatue`（绕雕塑转圈）、`easeCamera`（每帧往目标靠近 8%，所以是平滑移动）。
@@ -193,24 +193,36 @@ private float hash01(int i, int j) {
 ```java
 boolean inFrontOfWestWall = visitorX > WEST_WALL_X + WALL_THICKNESS * 0.5f;   // x > -466
 boolean inFrontOfEastWall = visitorX < EAST_WALL_X - WALL_THICKNESS * 0.5f;   // x < 466
-if (viewingPainting()) {                       // 正在按 [V] 看一幅画
+if (viewingStatue()) {                         // 正在按 [V] 绕看雕塑，锁定雕塑卡片
+  return null;
+} else if (viewingPainting()) {                // 正在按 [V] 看一幅画
   return paintingFor(this.viewWork);
 } else if (this.westPainting != null && inFrontOfWestWall && this.westPainting.isVisitorNear(visitorX, visitorZ)) {
-  return this.westPainting;
+  float westDist = this.westPainting.distanceToVisitor(visitorX, visitorZ);
+  if (this.northLeftPainting != null && this.northLeftPainting.distanceToVisitor(visitorX, visitorZ) < westDist) {
+    return this.northLeftPainting;
+  } else if (this.westSouthPainting != null && this.westSouthPainting.distanceToVisitor(visitorX, visitorZ) < westDist) {
+    return this.westSouthPainting;
+  } else {
+    return this.westPainting;
+  }
 } else if (this.eastPainting != null && inFrontOfEastWall && this.eastPainting.isVisitorNear(visitorX, visitorZ)) {
   return this.eastPainting;
-} else if (...northLeftPainting...) {
-  ...
+} else if (this.northLeftPainting != null && this.northLeftPainting.isVisitorNear(visitorX, visitorZ)) {
+  return this.northLeftPainting;
+} else if (this.westSouthPainting != null && inFrontOfWestWall && this.westSouthPainting.isVisitorNear(visitorX, visitorZ)) {
+  return this.westSouthPainting;
 } else {
   return null;
 }
 ```
 
 说出一二三：
-1. 从上往下检查，**第一个成立的分支执行后就结束**，后面的不看；所以写在前面的画优先。第一支是 [V] 观赏：看哪幅就显示哪幅的卡（观赏时镜头站得比 250 稍远，作品 II 的观赏点还落在雕塑的范围里，不这样写会弹错卡）；
-2. `this.westPainting != null && ...`：先检查不是 null 再调用方法。`&&` 是**短路求值**：左边是 false 就不算右边，所以不会出现 NullPointerException；
-3. `inFrontOfWestWall`：人要站在墙的正面才算，站在墙背后的草地上不弹卡（2026-12-14 修）；
-4. 都不成立走 `else`，返回 `null` 表示"附近没有画"。`getActiveStatue` 开头也一样：正在看画时返回 `null`，让画的卡显示。
+1. 从上往下检查，**第一个成立的分支执行后就结束**。正在 `[V]` 绕看雕塑时先返回 `null`（配合 `getActiveStatue` 锁住雕塑卡，避免环绕到墙边时被画作卡抢占）。正在看画时直接返回正在看的那幅画。
+2. `this.westPainting != null && ...`：先检查不是 null 再调用方法。`&&` 是**短路求值**，左边是 false 就不算右边，所以不会出现 NullPointerException。
+3. 西墙《蔓》同时和西北墙《合》、西墙南侧《伐》比较距离，谁更近就显示谁。
+4. `inFrontOfWestWall` / `inFrontOfEastWall`：人要站在墙的正面才算，站在墙背后的草地上不弹卡。
+5. 都不成立走 `else`，返回 `null` 表示"附近没有画"。`getActiveStatue` 开头也用 `if / else if` 锁定 `[V]` 观赏状态，并在东、西两侧同时靠近画与雕塑时让更近的一方显示卡片。
 
 **`updateTimeOfDay`**：按灯光预设名选晚霞程度，用 `"DRAMATIC_CHIAROSCURO".equals(preset)` 比较字符串。
 
@@ -227,33 +239,36 @@ if (viewingPainting()) {                       // 正在按 [V] 看一幅画
 boolean insideEastWestWalls = (nextX > -445.0f && nextX < 445.0f);
 boolean insideNorthSouthWalls = (nextZ > -545.0f && nextZ < 545.0f);
 boolean inSouthDoorwayRecess = (nextX > -80.0f && nextX < 80.0f && nextZ >= 545.0f && nextZ < 625.0f);
-boolean onMeadowEdge = Math.abs(nextX) >= 445.0f && Math.abs(nextX) < 640.0f
+boolean inNorthDoorwayRecess = (nextX > -50.0f && nextX < 50.0f && nextZ <= -545.0f && nextZ > -585.0f);
+boolean onMeadowEdge = this.showDistantLandscape && Math.abs(nextX) >= 445.0f && Math.abs(nextX) < 640.0f
                     && nextX * nextX + nextZ * nextZ < 680.0f * 680.0f;
 
-boolean insideRoomOrDoor = (insideEastWestWalls && insideNorthSouthWalls) || inSouthDoorwayRecess || onMeadowEdge;
+boolean insideRoomOrDoor = (insideEastWestWalls && insideNorthSouthWalls) || inSouthDoorwayRecess
+                         || inNorthDoorwayRecess || onMeadowEdge;
 boolean hitsWall = insideBox(nextX, nextZ, WEST_WALL_X, WEST_WALL_Z, WALL_THICKNESS, WEST_WALL_LENGTH)
                 || insideBox(nextX, nextZ, EAST_WALL_X, EAST_WALL_Z, WALL_THICKNESS, EAST_WALL_LENGTH);
 boolean hitsRock = dist(nextX, nextZ, rockX(0), rockZ(0)) < 34.0f
                 || dist(nextX, nextZ, rockX(1), rockZ(1)) < 34.0f
                 || dist(nextX, nextZ, rockX(2), rockZ(2)) < 34.0f;
-boolean hitsStatue = (westFloorStatue != null && westFloorStatue.collidesWithVisitor(nextX, nextZ))
-                  || (eastFloorStatue != null && eastFloorStatue.collidesWithVisitor(nextX, nextZ));
-
+boolean hitsDoor = blockedByDoor(nextX, nextZ) && !blockedByDoor(this.visitorLastX, this.visitorLastZ);
 boolean hitsStand = insideBox(nextX, nextZ, STAND_X, STAND_Z, 120.0f, 90.0f)
-                 || insideBox(nextX, nextZ, -STAND_X, STAND_Z, 120.0f, 90.0f);   // 雕塑介绍的斜面展台
-return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsStand && !hitsStatue;
+                 || insideBox(nextX, nextZ, -STAND_X, STAND_Z, 120.0f, 90.0f);   // STAND_Z = 245.0f
+boolean hitsStatue = (this.westFloorStatue != null && this.westFloorStatue.collidesWithVisitor(nextX, nextZ))
+                  || (this.eastFloorStatue != null && this.eastFloorStatue.collidesWithVisitor(nextX, nextZ));
+
+return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsDoor && !hitsStand && !hitsStatue;
 ```
 
-大白话：**"在房间里，或在南门凹进去的地方，或在东西两边的草地边缘"，并且"不撞墙、不撞石头、不撞雕塑"，才能走。**
+大白话：**"在房间里，或在南/北门洞里，或在（开启远景时的）东西两侧草地边缘"，并且"不撞墙、不撞石头、不撞门、不撞展台、不撞雕塑"，才能走。**
 
 说出一二三：
-1. 用 `&&`（并且）、`||`（或者）、`!`（不是）组合多个条件；
-2. 先把每个小条件存成**有名字的 boolean 变量**，最后一行一目了然；
+1. 用 `&&`（并且）、`||`（或者）、`!`（不是）组合多个条件。
+2. 先把每个小条件存成**有名字的 boolean 变量**，最后一行一目了然。
 3. 括号决定先算谁：`(A && B) || C` 和 `A && (B || C)` 意思不一样。
 
 **手算练习（考试常见"trace"题）**：
-- `canMoveTo(0, 300)`：在房间里 → true；不撞墙、不撞石头；离 cy 雕塑 (-180, 0) 距离约 350 > 72 → 不撞 → **返回 true**。
-- `canMoveTo(500, 0)`：`insideEastWestWalls` 是 false，但 `onMeadowEdge` 是 true（|500| 在 445~640 之间，500² = 250000 < 680² = 462400），所以 `insideRoomOrDoor` 为 true；可是东墙 `insideBox(500, 0, 479, 0, 26, 400)` 为 true（|500-479| = 21 < 26/2+15 = 28），撞到东墙 → **返回 false**。
+- `canMoveTo(0, 300)`：在房间里 → true，不撞墙、不撞石头、不撞门与展台，离 cy 雕塑 (-180, 0) 距离约 350 > 72 → **返回 true**。
+- `canMoveTo(500, 0)`：`insideEastWestWalls` 是 false，但 `onMeadowEdge` 是 true（|500| 在 445~640 之间，500² = 250000 < 680² = 462400），所以 `insideRoomOrDoor` 为 true。可是东墙 `insideBox(500, 0, 479, -80, 26, 560)` 为 true（|500-479| = 21 < 26/2+15 = 28，|0-(-80)| = 80 < 560/2+15 = 295），撞到东墙 → **返回 false**。
 - `canMoveTo(-180, 50)`：在房间里，但离 cy 雕塑只有 50 < 72 → `hitsStatue` 为 true → **返回 false**。
 
 > De Morgan 定律（也可能考）：`!(A || B)` 等于 `!A && !B`。我们的 `!hitsWall` 就等于"不撞西墙 并且 不撞东墙"。
@@ -379,8 +394,8 @@ return 1.4f * this.doorOpen * this.doorOpen * (3.0f - 2.0f * this.doorOpen);
 - `pushMatrix / translate / rotateY / popMatrix`：先"挪到某个位置、转个角度"再画东西，画完回到原位；
 - `PShape / createShape / shape(...)`：把很多三角形提前装进一个"形状"对象，之后一句话画出来（快）；
 - `PShader`、`.glsl` 文件：让显卡上色的小程序（卡通风格、晚霞颜色）；
-- `fill / emissive / tint / noLights / lights`：设置颜色和光照；
-- `条件 ? A : B`（三元运算符）：是 Java 语法，但 AP CSA 不考；意思等于一个 if/else。
+- `fill / emissive / tint / noLights / lights`：设置颜色和光照。
+（注：2026-12-21 已将 `Room2_StudentTemplate.pde` 内全部 9 处三元运算符 `? :` 替换为标准 `if / else`。）
 
 答法模板：
 > "这部分是 Processing 的绘图库，不属于 AP CSA。我负责的逻辑部分（数据怎么存、什么时候画什么、碰撞和选择作品）都用的是 Unit 1-3 的知识：private 实例变量、构造器重载、if/else、复合布尔和循环。"

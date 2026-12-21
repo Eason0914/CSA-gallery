@@ -3,22 +3,24 @@
 Run this checklist before every milestone commit (automated checks) and before the Dec 12 feature freeze / Dec 16 exhibition / Dec 23 submission (full runtime walkthrough).
 
 ## 1. Automated Gate (Pre-Commit)
-- [ ] Branch check: `git branch --show-current` is NOT `main`
-- [ ] Static AP CSA & namespace check: `bash tools/check_room.sh` passes with 0 failures
-- [ ] Asset budget check: `python3 tools/check_assets.py` passes with 0 failures
-- [ ] CLI compile check: `/Applications/Processing.app/Contents/MacOS/Processing cli --sketch="$(pwd)" --output=/tmp/csa_build_check --force --build` exits `0`
-- [ ] Repo hygiene: `git status` clean (no `.DS_Store`, `out/`, raw assets, or unintended teacher-file edits)
+- [x] Branch check: `git branch --show-current` is `team-new-gallery` (NOT `main`; `main` remains at `starter-baseline`)
+- [x] Static AP CSA & namespace check: `bash tools/check_room.sh` passes with 0 FAIL, 0 WARN
+- [x] Strict AP CSA subset scan (no arrays, `ArrayList`, `Map`/`Set`, lambdas, streams, ternary `? :`, `try/catch`, `switch`, `import`): 0 hits
+- [x] Asset budget check: `python tools/check_assets.py` passes with 0 FAIL (3 advisory WARN > 2.5 MB) from both repo root and parent directory
+- [x] CLI compile check (Windows): `Processing.exe cli --sketch="<repo>" --output="<tmp>" --force --build` exits `0` (macOS equivalent: `/Applications/Processing.app/Contents/MacOS/Processing cli --sketch="$(pwd)" --output=/tmp/csa_build_check --force --build`)
+- [x] Unmodified `starter-baseline` + Room 2 compile and live parity check: builds with exit `0`, 12/12 runtime assertions pass
+- [x] Repo hygiene: `git status` clean (no `.DS_Store`, `out/`, raw assets, or unintended edits)
 
 ## 2. Processing 4 Runtime Walkthrough (`4096 MB` Heap)
-- [ ] Launches cleanly with zero console errors or warnings
-- [ ] Controls verified: `W/A/S/D` & `Up/Down` move, mouse-drag & `Q/E`/`Left/Right` look, `[L]`/`[`/`-`/`]`/`=`/`+` light, `[I]` HUD toggle, `[H]` help toggle, `[1]`/`[2]` teleport
-- [ ] Standing in Room 1 looking North: Room 2 artworks & rotating statues visible through open archway
-- [ ] Seamless walkthrough Room 1 → North archway → Room 2, and Room 2 → South archway → Room 1
-- [ ] All 4 paintings render sharp, properly proportioned (no stretching), no z-fighting, no glare/whiteout
-- [ ] All 4 painting HUD cards display full `formAndContent` and `historicalContext` with zero text clipping
-- [ ] Both floor statues render upright, textured/shaded properly, and rotate smoothly
-- [ ] Both statue HUD cards display cleanly without hijacking adjacent wall paintings
-- [ ] Wall collision solid on all 4 walls; circular pedestal collision (`radius 72`) blocks walking through both statues
+- [x] Launches cleanly with zero crashes or script errors (4 harmless teacher-engine basename messages for subfolder `.obj` textures documented in `SUBMISSION_README.md`)
+- [x] Controls verified: `W/A/S/D` & `Up/Down` move, mouse-drag & `Q/E`/`Left/Right` look, `[L]`/`[`/`-`/`]`/`=`/`+` light presets (`DRAMATIC_CHIAROSCURO` sunset verified), `[I]` HUD toggle, `[H]` help toggle, `[1]/[2]/[3]` room teleport, `[V]` view/orbit lock, `[T]` Auto-Tour (Rooms 2 & 3, 0 collisions in 2-cycle 60 FPS sim)
+- [x] Standing in Room 1 looking North: Room 2 white walls, exit door, grass, sky, and statues visible through open archway (verified in `01_room1_north_archway_to_room2.jpg`)
+- [x] Seamless walkthrough Room 1 `<->` Room 2 archway and Room 2 `<->` Room 3 white-door stencil portal (verified in `10_room2_north_portal_to_room3.jpg` and Auto-Tour sim crossing logs)
+- [x] All 4 paintings render sharp, properly proportioned (aspect error <= 0.11%), no z-fighting, no glare/whiteout
+- [x] All 4 painting HUD cards display full `formAndContent` and `historicalContext` (`137-188` chars, `<= 240`) with zero text clipping; titles `7-22` chars (`<= 30`)
+- [x] Both floor statues render upright, textured/shaded properly, and display full-frame HiDPI preview thumbnails (fixed `pixelWidth/pixelHeight` copy bug caught in visual QA)
+- [x] Both statue HUD cards stay locked during `[V]` orbit at worst-case West `(-355, 0)` and East `(+355, 0)` angles; adjacent paintings cleanly win when closer in normal walk mode (`THE OVERGROWN`, `THE COEXIST`, `Rhodophaga insectivora`)
+- [x] Wall collision solid on West/East walls; circular pedestal collision (`radius 72`) blocks walking through both statues; intro stand collision (`STAND_Z = 245`) leaves 10-unit clearance outside `[V]` orbit; closed North door blocks while open door allows passage through `(0, -560)` and `(0, -570)`
 
 ## 3. Test Execution Log
 | Date | Commit / Milestone | Automated Gate | Runtime Walkthrough | Notes / Issues Found |
@@ -58,3 +60,6 @@ Run this checklist before every milestone commit (automated checks) and before t
 | 2026-12-15 | Bilingual labels + large intro card (Rooms 2 and 3) | `check_room.sh` + `check_assets.py` + teacher-engine build + 3-room render run | Two-column labels fit beside works I-III and on the stand; large cards for cy's works and Room 3's works; qxy keeps the engine card; [I] hides the card | Check: walk to each work, press [I] |
 | 2026-12-15 | qxy bilingual labels + cards, Room 3 02 bilingual | `check_room.sh` + `check_assets.py` + teacher-engine build + 3-room render run | East-wall label fits left of the painting; cabinet stand mirrors cy's; cards for both qxy works; Room 3 02 card bilingual | Check: walk the East side, the stand is solid |
 | 2026-12-15 | Large intro card removed | `check_room.sh` + `check_assets.py` + teacher-engine build + 3-room run | Engine card again at Room 2 and Room 3 works; labels unchanged | Check: walk to a work, press [I] |
+| 2026-12-16 | Portal frustum & closed-door culling (`80340f9`) | `check_room.sh` PASS + Processing 4.5.8 `--build` PASS | Live 3-room run verified smooth opening from both sides | No pop-in on white door opening |
+| 2026-12-16 | Exhibition Auto-Tour `[T]` (`b56673d`, `10b9bd2`) | Processing 4.5.8 `--build` PASS | Live run; later restricted loop to Rooms 2 & 3 only (`19` shots) | Pre-audit sim found 4 inter-shot obstacle clips (fixed 2026-12-21) |
+| 2026-12-21 | Pre-submission blind rubric audit fixes & final verification | `check_room.sh` PASS (0/0), strict AP CSA scan 0 hits, `check_assets.py` PASS (0 FAIL, 3 WARN from both CWDs), 3-room & `starter-baseline` `--build` PASS | Live Processing 4.5.8 (Windows, `4096 MB` heap): 30/30 assertions PASS (`39.3 FPS` steady in Room 2, JVM `2231/4096 MB`); 10 live screenshots inspected; `starter-baseline` live parity 12/12 PASS; Auto-Tour 2-cycle 60 FPS sim 0 hits | Caught & fixed HiDPI statue thumbnail quarter-frame clipping (`pixelWidth/pixelHeight`) during visual QA |

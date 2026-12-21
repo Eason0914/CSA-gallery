@@ -840,3 +840,38 @@
 > 不用靠近的作品的时候会有右下角这种作品的简介的放大版了，删了，看这个亚克力介绍够了
 
 - **Accepted:** large card code removed from both rooms, ExhibitInfo and the main sketch; acrylic labels kept.
+
+## Entry 56 — 2026-12-16 · Portal frustum and closed-door culling (`80340f9`)
+
+- **Goal:** Skip stencil and vertex submission for off-screen or closed-door neighbour rooms without changing visible output.
+- **Changes:** Added `isExitDoorOpen()` and single-frame `lastDoorUpdateFrame` guard in `Room2_StudentTemplate.pde` plus conservative 60-degree view-cone checks (`isPortalInView` / `isPointInViewCone`) in `APCSA_GalleryStarter.pde`.
+- **Verification:** `check_room.sh` PASS, Processing 4.5.8 `--build` PASS, live 3-room run verified smooth opening from both sides.
+
+## Entry 57 — 2026-12-16 · Exhibition Auto-Tour `[T]` (`b56673d`)
+
+- **Goal:** Add a continuous `[V]`-style automated exhibition tour mode for gym exhibition viewing.
+- **Changes:** Added Auto-Tour state machine, full-frame painting sweeps, curved statue orbits, portal crossings, manual-input yield, and on-screen badge in `APCSA_GalleryStarter.pde`, plus `"Tour: [T]"` in the `GalleryEngine.pde` bottom help bar.
+- **Verification:** Processing 4.5.8 `--build` PASS and live 3-room walkthrough.
+
+## Entry 58 — 2026-12-16 · Restrict Auto-Tour to Rooms 2 and 3 (`10b9bd2`)
+
+- **Goal:** Loop exhibition Auto-Tour strictly through the team's showcase rooms (Rooms 2 and 3, 19 shots).
+- **Changes:** Updated `startAutoTour`, `updateAutoTour`, and `evaluateTourShot` in `APCSA_GalleryStarter.pde` to skip Room 1 (jumping to Room 2 entrance if started from Room 1).
+
+## Entry 59 — 2026-12-21 · Independent Blind Rubric Audit, Bug Fixes, Live QA & Packaging
+
+- **Goal:** Audit the repo blindly against the official Unit 3 Lab 4 rubric before the Dec 23 turn-in, fix all defects found, run live Processing 4.5.8 verification and screenshot QA, and package submission materials.
+- **Agents:** Antigravity `research` subagent (context-free blind rubric audit, initial score 91.0/100) + main execution session (fixes, live verification, docs sync, packaging).
+- **Accepted:**
+  - `viewingStatue()` HUD lock (prevents West/East painting cards hijacking `[V]` sculpture orbits).
+  - Nearest-painting distance tie-breaker for West/NW painting overlap (`THE OVERGROWN` vs `THE COEXIST` vs `THE CUT`).
+  - `STAND_Z` moved `235 -> 245` (`10`-unit clearance outside `175`-unit `[V]` orbit).
+  - Replaced all 9 ternary (`? :`) operators in `Room2_StudentTemplate.pde` with `if / else`.
+  - Added `setSuppressViewHint(boolean)` (starter-compatible) to mute `[V]` toasts during Auto-Tour.
+  - Added `usePreviewPicture` existence check and switched `thumb.copy(...)` to `pixelWidth/pixelHeight` after live screenshot QA caught quarter-frame clipping on 2x HiDPI displays.
+  - Restored `size(1440, 900, P3D)` in `APCSA_GalleryStarter.pde` (removed uncommitted `1280x800` edit that overlapped Auto-Tour badge with the exhibit card by 6 px).
+  - Rerouted Auto-Tour Shots 1, 2, 4, 5, 6, 7, and 14 so 2 full 60 FPS simulated cycles (11,715 frames) report 0 obstacle collisions at both `1440x900` and `1280x800`.
+  - Fixed `tools/check_assets.py` to compute per-team subfolder budgets relative to `REPO_ROOT` instead of `os.getcwd()`.
+  - Synced `engineering_log.txt`, `docs/design_contract.md`, `docs/test_checklist.md`, `docs/code_guide.md`, `docs/defense_qa.md`, saved `docs/ai/agents_snapshot_20261221.md`, and created `SUBMISSION_README.md`.
+- **Rejected / Documented as Known Tradeoffs:** Leaving partner team's Room 3 structure and joint PR #1 portal engine changes intact for the live 3-room showcase (while confirming `Room2_StudentTemplate.pde` + `data/new_gallery/` drop cleanly into unmodified `starter-baseline`); leaving teacher engine `loadNormalizedObjStatue` untouched despite harmless startup basename warnings for subfolder OBJ textures.
+- **Verification:** `check_room.sh` PASS (0 FAIL, 0 WARN); strict AP CSA scan 0 hits; `check_assets.py` PASS from both CWDs (0 FAIL, 3 WARN); Auto-Tour 2-cycle sim 0 hits; Processing 4.5.8 `--build` PASS on both 3-room and `starter-baseline` + Room 2; live 3-room run 30/30 assertions PASS (`39.3 FPS`, JVM `2231/4096 MB`); live `starter-baseline` parity run 12/12 PASS; visual inspection of screenshots verified.

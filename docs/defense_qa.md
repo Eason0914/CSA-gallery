@@ -77,7 +77,7 @@
 > 每幅画是一个 `Painting` 对象，构造器里传标题、作者、图片文件、挂在哪面墙（`wallSide`）、x/y/z 坐标、画框宽和高。宽高比按图片的像素比算，不然画会被拉变形。要指定朝向，是因为画是一个平面：引擎根据 `"WEST"` / `"EAST"` / `"NORTH"` 决定把它转多少度，让画面朝向房间里面。不指定的话，挂在西墙的画会侧着对着你，只看得到一条边。
 
 **展开**
-- 例子（构造器在 `Room2_StudentTemplate.pde` 约 188 行）：
+- 例子（构造器在 `Room2_StudentTemplate.pde` 第 166 行，`westSouthPainting` 在第 195 行）：
   ```java
   new Painting(engine, "THE CUT", "Cao Yi", "2026, Digital illustration",
                "new_gallery/cy_work_1.jpg", "WEST",
@@ -86,8 +86,8 @@
   ```
 - **宽高**：图片是 1639×2048 像素，比例 0.8，所以画框 160×200。`paintingWidth` / `paintingHeight` 用 `if / else if / else` 给每幅作品返回尺寸。
 - **位置**：西墙中心在 x = -479，厚 26，墙面在 -466，所以画放在 x = -466。`paintingY` 让画的中心离地高度合适。
-- **朝向**：引擎里（`GalleryEngine.pde` 约 855 行）根据 `wallSide` 选 `rotY`：NORTH = 0，WEST = 90°，EAST = -90°，SOUTH = 180°。同时给出"墙的法线"，也就是垂直于墙、指向房间里的方向。画框和铭牌沿这个方向往外挪一点，就不会和墙面打架闪烁（Z-fighting）。
-- **靠近判断**：`isVisitorNear` 用到画的距离小于 250 来判断，`getActivePainting` 用 `if / else if / else` 选出离你最近的那幅，显示到下面的讲解卡上。
+- **朝向**：本房间的定制画框由 `wallTurn`（`Room2_StudentTemplate.pde` 第 2810 行）根据 `wallSide` 返回旋转角（NORTH = 0，WEST = 90°，EAST = -90°，SOUTH = 180°）。老师引擎默认画框（`GalleryEngine.pde` 约 855 行）也是同样原理，同时给出"墙的法线"，避免画框和铭牌与墙面产生 Z-fighting。
+- **靠近判断**：`isVisitorNear` 用到画的距离小于 250 来判断，`getActivePainting` 用 `if / else if / else`（并在西/西北画作重叠区按更近距离选择，同时在 `[V]` 观赏雕塑时锁定雕塑卡）返回当前作品。
 
 ---
 
@@ -102,11 +102,11 @@
   if (room2.canMoveTo(nextX, camZ)) camX = nextX;
   if (room2.canMoveTo(camX, nextZ)) camZ = nextZ;
   ```
-- 我们的 `canMoveTo`（`Room2_StudentTemplate.pde` 约 829 行）：
+- 我们的 `canMoveTo`（`Room2_StudentTemplate.pde` 第 1008 行）：
   ```java
   return insideRoomOrDoor && !hitsWall && !hitsRock && !hitsDoor && !hitsStand && !hitsStatue;
   ```
-  - `insideRoomOrDoor`：x 在 (-445, 445)、z 在 (-545, 545) 之内，**或者**在南 / 北门洞里（`||`）。
+  - `insideRoomOrDoor`：x 在 (-445, 445)、z 在 (-545, 545) 之内，**或者**在南/北门洞里，**或者**在开启远景时的东西草地边缘（`||`）。
   - `hitsWall`：`insideBox` 判断点是不是在墙的方块里，再多算 15 的余量。相机离墙太近会"看穿"墙，因为相机能看到的最近距离是 5。
   - `hitsRock`：`dist(...) < 34`，圆形碰撞。
   - `hitsStatue`：调用雕塑自己的 `collidesWithVisitor`（半径 72）。
@@ -148,7 +148,7 @@
 ## 9. 你如何让 AI 辅助你做这个项目的？
 
 **30 秒版本（照实说）**
-> 我用了两个 AI 编程助手：Claude Code 和 Antigravity。我们先写了一份规则文件 `AGENTS.md`：只能用 AP CSA Unit 1–3 的语法，不能改老师的文件，每次提交前必须跑检查脚本，每次都要写日志。我的工作是：把艺术组的要求翻译成具体需求，让 AI 出方案并解释给我听，我决定用哪个；然后在 Processing 里自己走一遍，检查效果。另一个 AI 专门做测试、写报告，第一个 AI 按报告修。每次 AI 协作都记在 `docs/ai/ai_log.md` 里，现在有 50 多条。
+> 我用了两个 AI 编程助手：Claude Code 和 Antigravity。我们先写了一份规则文件 `AGENTS.md`：只能用 AP CSA Unit 1–3 的语法，不能改老师的文件，每次提交前必须跑检查脚本，每次都要写日志。我的工作是：把艺术组的要求翻译成具体需求，让 AI 出方案并解释给我听，我决定用哪个；然后在 Processing 里自己走一遍，检查效果。另一个 AI 专门做测试、写报告，第一个 AI 按报告修。每次 AI 协作都记在 `docs/ai/ai_log.md` 里（接近 60 条）。
 
 **展开（可以举的例子）**
 - **拒绝过的 AI 建议**：
@@ -168,11 +168,11 @@
 > Git 是版本控制：每次提交（commit）都是项目的一张快照，随时可以看改了什么、退回到以前的版本。我们在 `team-new-gallery` 分支上开发，不动 `main`；用 `starter-baseline` 标签记住老师最初给的版本，随时能对比我们有没有误改老师的文件。代码放在 GitHub 上，队友 Chris 可以推他的模型，另一个房间通过 Pull Request 提交，审查过才合并。
 
 **展开**
-- 现在有 56 个提交，作者有 Eason、Chris，以及老师的初始提交。
+- 当前共 68 个提交（含老师基线 3 个与团队分支 65 个，提交后核对 `git rev-list --count HEAD`），作者有 Eason、Chris 和老师的初始提交。
 - 具体用法：
   - `git status`：引擎遇到拼错的图片文件名不会报错，而是悄悄在 `data/` 里生成一张示例图。用 `git status` 就能看到多出来的文件，说明文件名写错了。
   - `git diff`：提交前确认没有误改老师的文件。
-  - `git restore`：改坏了，退回上一次提交。
+  - `git restore`：默认把工作区指定文件恢复到暂存区状态（或用 `git restore --source=HEAD` 恢复到上次提交）。
   - Pull Request #1：另一个房间加上"任意门"，我们先审查、修了两个问题，然后合并。
 - `engineering_log.txt` 和 `docs/ai/ai_log.md` 跟代码放在同一个提交里，老师能按时间看到整个过程。
 
