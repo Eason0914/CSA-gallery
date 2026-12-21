@@ -1,4 +1,4 @@
-# Submission Guide — Team `new Gallery()` (`nature`)
+# Submission Guide: Team `new Gallery()` (`nature`)
 
 **Course:** AP Computer Science A Unit 3 Lab 4 Capstone (Joint with AP 2D Art)  
 **Repository:** `https://github.com/Eason0914/CSA-gallery` (branch: `team-new-gallery`, baseline tag: `starter-baseline`)  

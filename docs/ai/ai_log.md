@@ -841,24 +841,24 @@
 
 - **Accepted:** large card code removed from both rooms, ExhibitInfo and the main sketch; acrylic labels kept.
 
-## Entry 56 — 2026-12-16 · Portal frustum and closed-door culling (`80340f9`)
+## Entry 56 (2026-12-16): Portal frustum and closed-door culling (`80340f9`)
 
 - **Goal:** Skip stencil and vertex submission for off-screen or closed-door neighbour rooms without changing visible output.
 - **Changes:** Added `isExitDoorOpen()` and single-frame `lastDoorUpdateFrame` guard in `Room2_StudentTemplate.pde` plus conservative 60-degree view-cone checks (`isPortalInView` / `isPointInViewCone`) in `APCSA_GalleryStarter.pde`.
 - **Verification:** `check_room.sh` PASS, Processing 4.5.8 `--build` PASS, live 3-room run verified smooth opening from both sides.
 
-## Entry 57 — 2026-12-16 · Exhibition Auto-Tour `[T]` (`b56673d`)
+## Entry 57 (2026-12-16): Exhibition Auto-Tour `[T]` (`b56673d`)
 
 - **Goal:** Add a continuous `[V]`-style automated exhibition tour mode for gym exhibition viewing.
 - **Changes:** Added Auto-Tour state machine, full-frame painting sweeps, curved statue orbits, portal crossings, manual-input yield, and on-screen badge in `APCSA_GalleryStarter.pde`, plus `"Tour: [T]"` in the `GalleryEngine.pde` bottom help bar.
 - **Verification:** Processing 4.5.8 `--build` PASS and live 3-room walkthrough.
 
-## Entry 58 — 2026-12-16 · Restrict Auto-Tour to Rooms 2 and 3 (`10b9bd2`)
+## Entry 58 (2026-12-16): Restrict Auto-Tour to Rooms 2 and 3 (`10b9bd2`)
 
 - **Goal:** Loop exhibition Auto-Tour strictly through the team's showcase rooms (Rooms 2 and 3, 19 shots).
 - **Changes:** Updated `startAutoTour`, `updateAutoTour`, and `evaluateTourShot` in `APCSA_GalleryStarter.pde` to skip Room 1 (jumping to Room 2 entrance if started from Room 1).
 
-## Entry 59 — 2026-12-21 · Independent Blind Rubric Audit, Bug Fixes, Live QA & Packaging
+## Entry 59 (2026-12-21): Independent Blind Rubric Audit, Bug Fixes, Live QA & Packaging
 
 - **Goal:** Audit the repo blindly against the official Unit 3 Lab 4 rubric before the Dec 23 turn-in, fix all defects found, run live Processing 4.5.8 verification and screenshot QA, and package submission materials.
 - **Agents:** Antigravity `research` subagent (context-free blind rubric audit, initial score 91.0/100) + main execution session (fixes, live verification, docs sync, packaging).

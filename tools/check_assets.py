@@ -293,7 +293,7 @@ def main():
         team = parts[1] + "/" if len(parts) > 2 and parts[0] == "data" else "(shared data/ root)"
         team_totals[team] = team_totals.get(team, 0) + size
         ext = os.path.splitext(path)[1].lower()
-        rel = os.path.relpath(path, os.getcwd())
+        rel = os.path.relpath(path, REPO_ROOT)
         print("  %s" % (path if rel.startswith("..") else rel))
         if ext in IMAGE_EXT:
             check_image(path, size, report)
